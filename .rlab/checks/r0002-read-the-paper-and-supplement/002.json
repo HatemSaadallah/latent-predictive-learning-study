@@ -1,0 +1,55 @@
+{
+  "number": 2,
+  "card": "r0002-read-the-paper-and-supplement",
+  "passed": false,
+  "results": [
+    {
+      "checker": "codex",
+      "passed": false,
+      "verdict": {
+        "verdict": "fail",
+        "summary": "The notes cover the LPL objective, architecture and training protocol, and their SHA-256 matches the final file-produced event in the 104-entry trace. Several numerical targets and one baseline value are still unsupported. This was a reading card. No runs were launched, no run.lock was present, and scope and budget were explicitly deferred to r0004.",
+        "findings": [
+          {
+            "severity": "major",
+            "file": "research/papers/halvagal-zenke-2023-notes.md",
+            "line": 163,
+            "message": "The ED Fig. 8a target says LPL selectivity stays near 0.73. At crossover probability 0.2, the published orange curve dips and its band widens at high σ_y. At σ_y = 100 the mean is about 0.6. A reproduction that captured this loss of selectivity could be judged against the wrong target.",
+            "suggested_fix": "Record the central plateau and the high-noise decline separately. Label the endpoint as a visual estimate and retain the caption-versus-code distinction for the band."
+          },
+          {
+            "severity": "major",
+            "file": "research/papers/halvagal-zenke-2023-notes.md",
+            "line": 316,
+            "message": "Table S1 prints the malformed value “77.8.5 ± 0.3” for the supervised STL-10 end-to-end baseline. The notes turn it into 77.8 ± 0.3 and present that as a numerical target. The printed entry does not establish which digit is erroneous.",
+            "suggested_fix": "Mark the central estimate as unresolved and preserve the printed entry. Supply a corrected number only with an independently identifiable source for that baseline."
+          },
+          {
+            "severity": "major",
+            "file": "research/papers/halvagal-zenke-2023-notes.md",
+            "line": 159,
+            "message": "Fig. 2b is described as measuring selectivity near zero exactly at σ_y = 1. The official notebook uses 50 evenly spaced log values from 10⁻² to 10². The two points bracketing 1 are about 0.910 and 1.099. Neither measures the value at 1. Under the stated generator, the population variances cross at σ_y = √1.01.",
+            "suggested_fix": "Describe the observed drop as occurring between the two sampled values. Keep the theoretical crossover separate from the measured panel targets."
+          },
+          {
+            "severity": "major",
+            "file": "research/papers/halvagal-zenke-2023-notes.md",
+            "line": 345,
+            "message": "The CIFAR-10 pixel reference of 0.36 correctly describes ED Fig. 9, but the cited plotting notebook defaults to CIFAR-10 and hard-codes pixel_readout_acc = 0.32. Using the notebook as directed would draw the wrong baseline and change which layers appear to beat pixel decoding.",
+            "suggested_fix": "Document the discrepancy alongside the panel target. Use Table 1's dataset-specific values of 0.359 for CIFAR-10 and 0.316 for STL-10 when reproducing the reference lines."
+          },
+          {
+            "severity": "minor",
+            "file": "research/papers/halvagal-zenke-2023-notes.md",
+            "line": 107,
+            "message": "The paper reports ten random seeds, while the released toy notebook implements ten repetitions without recording or setting ten seed values. The notes leave that reproducibility limit implicit.",
+            "suggested_fix": "Distinguish the paper's reported seed count from the notebook's repetition loop and state that the original seed values are unavailable from that notebook."
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": {
+    "research/papers/halvagal-zenke-2023-notes.md": "5a2ee385397cafa11aae128769ca633cdb16c8c18d46c1e139dd510222093c8f"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "number": 3,
+  "card": "r0002-read-the-paper-and-supplement",
+  "passed": true,
+  "results": [
+    {
+      "checker": "codex",
+      "passed": true,
+      "verdict": {
+        "verdict": "pass",
+        "summary": "Reviewed the card and all 138 trace entries under .rlab, the completed notes, retained source outputs and figure images, and relevant official code. Required content is present, previous major findings are resolved, and researcher decisions remain explicitly deferred. No runs or frozen plan exist; experiment and implementation tests are not applicable.",
+        "findings": [
+          {
+            "severity": "minor",
+            "file": "research/papers/halvagal-zenke-2023-notes.md",
+            "line": 73,
+            "message": "The expanded weight-update rule uses α and β without defining them. The preceding objectives specify the method, but this equation is not self-contained.",
+            "suggested_fix": "Define both normalization constants consistently with the stated objective scaling, or omit the expanded update and refer to the fully specified objectives."
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": {
+    "research/papers/halvagal-zenke-2023-notes.md": "ff330042d284853242f63deccce8f95b54fac1f771d603490b8357c8392c3af2"
+  }
+}

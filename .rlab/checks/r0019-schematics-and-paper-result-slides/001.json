@@ -1,0 +1,54 @@
+{
+  "number": 1,
+  "card": "r0019-schematics-and-paper-result-slides",
+  "passed": true,
+  "results": [
+    {
+      "checker": "codex",
+      "passed": true,
+      "verdict": {
+        "verdict": "pass",
+        "summary": "Reviewed the card and full trace under .rlab/, all 28 assets, and their generating code. Schematics and paper-panel selections meet scope; crops retain controls and ablations, and the PDF checksum matches. Ruff reports 'All checks passed!' and '9 files already formatted'. Independent pytest/pyright reruns were blocked by read-only uv cache access; the trace records successful checks. No experiments or frozen plan apply.",
+        "findings": [
+          {
+            "severity": "minor",
+            "file": "presentation/assets/README.md",
+            "line": 79,
+            "message": "The statement that every schematic carries its references is inaccurate: lpl_rule, lpl_rule_takeaways, layer_local, and the LPL portion of lpl_mapping lack a Halvagal & Zenke citation on the image.",
+            "suggested_fix": "Add a short paper citation to these schematics, or explicitly require that credit beside them when assembling the deck."
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": {
+    "presentation/assets/README.md": "c9258daab2666aaa653bce3817cc3ffea84bb54474aa1de1cd3b1ce2c1ecb371",
+    "presentation/assets/paper/panels.json": "375c607a561a8ac5c70e8404c7d0637fa33fe33c174d9eb0e823e49515147821",
+    "presentation/assets/paper/paper_edfig8ab_noise.png": "2f574584f36f5260ac968a2ea840866f28e19ff42da8b980318e2fbd8a837345",
+    "presentation/assets/paper/paper_edfig9_cifar10_full.png": "bbc08984561707a67543d95ab701a9030158505e12a53477fedcebdc089e6ec9",
+    "presentation/assets/paper/paper_edfig9b_cifar10_readout_by_layer.png": "3d9ae0e781ae7d710c8e310cbb8e36ff87371677349e33528177057c14b80d20",
+    "presentation/assets/paper/paper_fig2abc_single_neuron.png": "19125cf703f89f96f0908de82af61a853ea7bb002099d6f45842f2d683f11e18",
+    "presentation/assets/paper/paper_fig4_swap.png": "dad39ff509051ce982dc6429c19b2a63390dd86db2df62393dd206f0b435cebc",
+    "presentation/assets/paper/paper_fig5_snn.png": "9d5eb94ec38fa2a16835b9c7614c6b60dc79c5fd42cfe5d1a0559f55883efe9d",
+    "presentation/assets/paper/paper_fig6a_stdp.png": "06b05487ea5f887f833101255d70a459800157d1f81e959e086292b9bf876b36",
+    "presentation/assets/paper/paper_table1_readout.png": "3d4122ba0b2a582f5dabe746f03a7446d53ae9a29dc3828dfa7c337b69203e56",
+    "presentation/assets/schematics/hebbian_bcm.png": "9f6def896f2d84ebc4e73c034b02c290cca5c41047a00ba803941ef9b2bf9399",
+    "presentation/assets/schematics/hebbian_bcm.svg": "a01612fa81ed9c8f36f2ae8a56198d544f17a8df7a4dade2356e7d2c2e1a4116",
+    "presentation/assets/schematics/layer_local.png": "1bbf7bf41baa0aad0576bfe9021c0bbc940ce773ad3bb66f6eba95deb8928d5e",
+    "presentation/assets/schematics/layer_local.svg": "4ecbc1dacb6e9121b98a040b04f636069f2503de0d3c54694e547d0ceb74a334",
+    "presentation/assets/schematics/lpl_mapping.png": "39326fe4be75c3bb4051f7a99bc495a3dea1655662869bea407f412441135fa2",
+    "presentation/assets/schematics/lpl_mapping.svg": "31e360a7a556428dc5882b6d3d3a1458a9f138a37ad24cb731aa2a56b3310773",
+    "presentation/assets/schematics/lpl_rule.png": "652987ebb1984c70ac47a3971971e9a6ff8c69f0b9e844778a40ae79498a2fdd",
+    "presentation/assets/schematics/lpl_rule.svg": "c2229d06f675023276bd61fe5e840e5d00c70e1815d1398cbe62fa61742f4c4a",
+    "presentation/assets/schematics/lpl_rule_takeaways.png": "dc8ae206ada191acfade612361aab3fafaa14cae417957e6612cf894f2e14a39",
+    "presentation/assets/schematics/lpl_rule_takeaways.svg": "ea6ccbc1a5178c72e5ad8ca2abd34ac25d4257bec8c36c0ce14df22c4d1f39ac",
+    "presentation/assets/schematics/slowness.png": "fa71c47cf3d46d0af02af64a86e55ff257429c63426abf5f2541c766cec014e7",
+    "presentation/assets/schematics/slowness.svg": "813921bc334843f8d07e60ada5b70d54834dfb41eefd854d154946228f9db782",
+    "presentation/assets/schematics/ssl_collapse.png": "7bd72501ff3603f2f1f444ddb1009ceb4ad0eab67518df8d47f17fa111d02d53",
+    "presentation/assets/schematics/ssl_collapse.svg": "643d55b58f03f9237d8a8e83d66228be872c8d4b1e8093b0bc1923d6e7aea182",
+    "presentation/assets/schematics/swap_protocol.png": "8f484f12d48d3e6af4aee02d1a42b43e9bb50c896f35b3d738d00dae6c525e28",
+    "presentation/assets/schematics/swap_protocol.svg": "5289d8dbd5b4d88ebecc2b4603433ea2346ccd48a68ae06e8217dc4da8321ca5",
+    "presentation/assets/schematics/ventral_stream.png": "5aca26b08d5012f0c1027b3c3c100851d5f223287d62403470605c34b24b6298",
+    "presentation/assets/schematics/ventral_stream.svg": "894204913d0386ed7944ac83af7a0506533b4dbc548b6cc734728b8449941d6b"
+  }
+}

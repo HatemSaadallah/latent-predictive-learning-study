@@ -1,0 +1,17 @@
+{
+  "number": 2,
+  "card": "r0011-toy-runs-lpl-hebbian-only",
+  "passed": true,
+  "results": [
+    {
+      "checker": "codex",
+      "passed": true,
+      "verdict": {
+        "verdict": "pass",
+        "summary": "r4 records all three conditions over seeds 0–9 with matching data, initialization and budgets. Recomputed aggregates support every numeric claim and T3; collapse and misleadingly high predictive-only selectivity are reported correctly. Earlier runs and the sampling correction are disclosed. Researcher approvals are recorded. Ruff and shell checks passed. Independent pytest/pyright verification was blocked by read-only uv storage and unavailable imports; the trace reports passing checks. No run.lock was present.",
+        "findings": []
+      }
+    }
+  ],
+  "reviewed": {}
+}

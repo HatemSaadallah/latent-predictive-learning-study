@@ -10,6 +10,10 @@ torch-SGD weight decay. Oja's rule is the notebook's manual update with the same
 
 Every run (one rule at one grid point) is independent, but all runs of a seed are simulated
 together: weights are an (R, 2) tensor and inputs (R, B, 2), so one step advances all runs.
+
+The rules at one grid point of a panel form a data group: every random draw (initial
+weights, chains, crossovers, noise, validation set) is made once per group and copied to
+its runs, so the rules are compared on identical inputs and differ only in the update.
 """
 
 import logging
@@ -60,6 +64,40 @@ def rule_blocks(specs: list[RunSpec]) -> dict[Rule, slice]:
         if indices:
             blocks[rule] = slice(indices[0], indices[-1] + 1)
     return blocks
+
+
+@dataclass(frozen=True)
+class DataGroups:
+    """Runs that share their random draws: the rules at one grid point of one panel."""
+
+    # Group index of every run (R,), into the per-group tensors below.
+    run_group: Tensor
+    sigma_y: Tensor
+    crossover_probability: Tensor
+
+    @property
+    def count(self) -> int:
+        return self.sigma_y.shape[0]
+
+
+def build_data_groups(specs: list[RunSpec], device: str) -> DataGroups:
+    """One group per (panel, grid point), in order of first appearance in `specs`."""
+    group_of_key: dict[tuple[str, int], int] = {}
+    group_specs: list[RunSpec] = []
+    run_group: list[int] = []
+    for spec in specs:
+        key = (spec.panel, spec.grid_index)
+        if key not in group_of_key:
+            group_of_key[key] = len(group_specs)
+            group_specs.append(spec)
+        run_group.append(group_of_key[key])
+    sigma_y = [spec.sigma_y for spec in group_specs]
+    probabilities = [spec.crossover_probability for spec in group_specs]
+    return DataGroups(
+        run_group=torch.tensor(run_group, device=device),
+        sigma_y=torch.tensor(sigma_y, device=device),
+        crossover_probability=torch.tensor(probabilities, device=device),
+    )
 
 
 def sample_balanced_points(
@@ -176,21 +214,24 @@ class SingleNeuronSimulation:
         self.config = config
         self.specs = specs
         self.blocks = rule_blocks(specs)
+        self.groups = build_data_groups(specs, device)
+        run_group = self.groups.run_group
         self.generator = torch.Generator(device).manual_seed(seed)
         validation_generator = torch.Generator(device)
         validation_generator.manual_seed(seed + config.validation_seed_offset)
-        self.sigma_y = torch.tensor([spec.sigma_y for spec in specs], device=device)
-        probabilities = [spec.crossover_probability for spec in specs]
-        self.crossover_probability = torch.tensor(probabilities, device=device)
         self.learning_rates = learning_rates(specs, config.training.base_learning_rate, device)
-        self.weights = default_linear_init(len(specs), self.generator, device)
+        group_weights = default_linear_init(self.groups.count, self.generator, device)
+        self.weights = group_weights[run_group]
         data = config.data
-        self.points, self.signs = sample_balanced_points(
-            self.sigma_y, data.chains, data, self.generator
+        group_points, self.group_signs = sample_balanced_points(
+            self.groups.sigma_y, data.chains, data, self.generator
         )
-        self.validation_points, self.validation_signs = sample_balanced_points(
-            self.sigma_y, data.validation_points, data, validation_generator
+        self.points = group_points[run_group]
+        validation_points, validation_signs = sample_balanced_points(
+            self.groups.sigma_y, data.validation_points, data, validation_generator
         )
+        self.validation_points = validation_points[run_group]
+        self.validation_signs = validation_signs[run_group]
 
     def loss_config(self, rule: Rule) -> LPLConfig:
         coefficients = rule.coefficients()
@@ -223,8 +264,12 @@ class SingleNeuronSimulation:
     def step(self) -> Tensor:
         """One step of every run; returns z(t) (R × B) computed before the update."""
         data = self.config.data
-        signs_now = next_cluster_signs(self.signs, self.crossover_probability, self.generator)
-        points_now = points_in_clusters(signs_now, self.sigma_y, data, self.generator)
+        groups = self.groups
+        signs_now = next_cluster_signs(
+            self.group_signs, groups.crossover_probability, self.generator
+        )
+        group_points_now = points_in_clusters(signs_now, groups.sigma_y, data, self.generator)
+        points_now = group_points_now[groups.run_group]
         weights = self.weights.clone().requires_grad_(True)
         z_past = neuron_output(weights, self.points)
         z_now = neuron_output(weights, points_now)
@@ -235,7 +280,7 @@ class SingleNeuronSimulation:
             direction + decay * old_weights
         )
         self.points = points_now
-        self.signs = signs_now
+        self.group_signs = signs_now
         return z_now.detach()
 
     def snapshot(self, step: int, z_now: Tensor) -> Snapshot:

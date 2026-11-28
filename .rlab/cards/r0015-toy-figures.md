@@ -4,12 +4,13 @@ kind: reproduce
 title: Toy figures
 playbook: generated-r0015-toy-figures
 step: check
-status: check
-gates: {}
+status: done
+gates:
+  G4: pass
 baseline: null
 parent: workflow-f0001-computational-neuroscience-course-20882-final
 links: []
-bound_hash: null
+bound_hash: 835c6eed817d60d4d53f984d6288df52bedd14fd4e32673cd2f69fdcfb25b149
 questions: []
 budget_hours: null
 ---

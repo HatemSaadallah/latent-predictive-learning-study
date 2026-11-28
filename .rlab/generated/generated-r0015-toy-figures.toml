@@ -1,0 +1,21 @@
+id = "generated-r0015-toy-figures"
+title = "Analysis and results · Toy figures"
+summary = "Reproduce the single-neuron panels with the spread across seeds and compare them with the paper qualitatively. Plot with the dataviz skill."
+
+[[steps]]
+id = "work"
+title = "Toy figures"
+kind = "work"
+summary = "Reproduce the single-neuron panels with the spread across seeds and compare them with the paper qualitatively. Plot with the dataviz skill."
+produces = ["research/experiments/toy/figures/"]
+tools = []
+ask = []
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

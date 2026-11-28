@@ -1,0 +1,21 @@
+id = "generated-r0004-map-figures-to-experiments-hypotheses"
+title = "Read the paper and fix the scope · Map figures to experiments, hypotheses and deviations"
+summary = "Map each target panel to the experiment, conditions, metric and seeds that will reproduce it. State each hypothesis and what result would falsify it. Set the compute budget and list every deviation from the paper (dataset, network size, epochs)."
+
+[[steps]]
+id = "work"
+title = "Map figures to experiments, hypotheses and deviations"
+kind = "work"
+summary = "Pull the exact model, hyperparameters and target numbers out of the paper before writing any code. Map each target panel to the experiment, conditions, metric and seeds that will reproduce it. State each hypothesis and what result would falsify it. Set the compute budget and list every deviation from the paper (dataset, network size, epochs)."
+produces = ["research/experiments/reproduction-plan.md"]
+tools = []
+ask = []
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

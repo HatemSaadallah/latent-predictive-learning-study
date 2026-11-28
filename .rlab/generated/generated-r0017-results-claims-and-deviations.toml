@@ -1,0 +1,22 @@
+id = "generated-r0017-results-claims-and-deviations"
+title = "Analysis and results · Results, claims and deviations"
+summary = "Write the results, stating which hypotheses held and which failed. Tie every number to its run and aggregate, flag differences that fall inside the seed noise, and list every deviation from the paper."
+
+[[steps]]
+id = "work"
+title = "Results, claims and deviations"
+kind = "work"
+summary = "Write the results, stating which hypotheses held and which failed. Tie every number to its run and aggregate, flag differences that fall inside the seed noise, and list every deviation from the paper."
+produces = ["research/experiments/results.md"]
+tools = []
+ask = []
+gate = "G3"
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

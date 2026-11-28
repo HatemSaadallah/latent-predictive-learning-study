@@ -1,0 +1,22 @@
+id = "generated-r0011-toy-runs-lpl-hebbian-only"
+title = "Simulations · Toy runs: LPL, Hebbian-only, predictive-only"
+summary = "Three conditions, at least 5 seeds each (cheap). Log selectivity to the slow feature, output variance and collapse."
+
+[[steps]]
+id = "work"
+title = "Toy runs: LPL, Hebbian-only, predictive-only"
+kind = "run"
+summary = "Each condition is run over at least 3 seeds with the same data and budget. Three conditions, at least 5 seeds each (cheap). Log selectivity to the slow feature, output variance and collapse."
+produces = []
+tools = []
+ask = []
+gate = "G2"
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

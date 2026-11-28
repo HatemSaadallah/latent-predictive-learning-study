@@ -1,0 +1,21 @@
+id = "generated-r0021-prepare-for-the-10-minute"
+title = "20-minute presentation · Prepare for the 10-minute Q&A"
+summary = "Write likely questions with short answers: biological plausibility of the stop-gradient and the decorrelation term, the link to BCM, the comparison with SSL methods, why collapse happens without the Hebbian term, and the limits and deviations of my reproduction."
+
+[[steps]]
+id = "work"
+title = "Prepare for the 10-minute Q&A"
+kind = "work"
+summary = "Write likely questions with short answers: biological plausibility of the stop-gradient and the decorrelation term, the link to BCM, the comparison with SSL methods, why collapse happens without the Hebbian term, and the limits and deviations of my reproduction."
+produces = ["presentation/qa-prep.md"]
+tools = []
+ask = []
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

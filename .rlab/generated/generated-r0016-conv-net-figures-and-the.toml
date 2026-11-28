@@ -1,0 +1,25 @@
+id = "generated-r0016-conv-net-figures-and-the"
+title = "Analysis and results · Conv net figures and the one-time test evaluation"
+summary = "Plot per-layer probe accuracy, dimensionality and dead units for each condition (mean ± sd over seeds). Then run the test-set probe once on the final models. Make a table set side by side with the paper's numbers."
+
+[[steps]]
+id = "work"
+title = "Conv net figures and the one-time test evaluation"
+kind = "work"
+summary = "Plot per-layer probe accuracy, dimensionality and dead units for each condition (mean ± sd over seeds). Then run the test-set probe once on the final models. Make a table set side by side with the paper's numbers."
+produces = [
+    "research/experiments/convnet/figures/",
+    "research/experiments/convnet/results.md",
+]
+tools = []
+ask = []
+subagent = "eval-runner"
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

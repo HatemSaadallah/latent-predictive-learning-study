@@ -1,0 +1,21 @@
+id = "generated-r0018-talk-outline-and-time-budget"
+title = "20-minute presentation · Talk outline and time budget"
+summary = "Plan about 15-18 slides with minutes per section: motivation and background (about 5 min), the LPL rule and the paper's main results (about 7 min), my simulations (about 6 min), limitations and takeaways (about 2 min)."
+
+[[steps]]
+id = "work"
+title = "Talk outline and time budget"
+kind = "work"
+summary = "Plan about 15-18 slides with minutes per section: motivation and background (about 5 min), the LPL rule and the paper's main results (about 7 min), my simulations (about 6 min), limitations and takeaways (about 2 min)."
+produces = ["presentation/outline.md"]
+tools = []
+ask = []
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

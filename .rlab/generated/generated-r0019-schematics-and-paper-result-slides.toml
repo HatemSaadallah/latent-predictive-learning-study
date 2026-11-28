@@ -1,0 +1,21 @@
+id = "generated-r0019-schematics-and-paper-result-slides"
+title = "20-minute presentation · Schematics and paper-result slides"
+summary = "Draw the LPL rule schematic (predictive, Hebbian and decorrelation terms; layer-local) and the background diagrams. Choose the paper panels to show, with citations."
+
+[[steps]]
+id = "work"
+title = "Schematics and paper-result slides"
+kind = "work"
+summary = "Draw the LPL rule schematic (predictive, Hebbian and decorrelation terms; layer-local) and the background diagrams. Choose the paper panels to show, with citations."
+produces = ["presentation/assets/"]
+tools = []
+ask = []
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

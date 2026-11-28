@@ -1,0 +1,21 @@
+id = "generated-r0005-python-environment-with-cuda-torch"
+title = "Environment and data · Python environment with CUDA torch"
+summary = "uv add the CUDA build of torch, plus torchvision, numpy and matplotlib. Add a helper that records the environment (uv.lock hash, torch and CUDA versions, driver, GPU) into each run's output. Keep the disk footprint small."
+
+[[steps]]
+id = "work"
+title = "Python environment with CUDA torch"
+kind = "work"
+summary = "uv add the CUDA build of torch, plus torchvision, numpy and matplotlib. Add a helper that records the environment (uv.lock hash, torch and CUDA versions, driver, GPU) into each run's output. Keep the disk footprint small."
+produces = ["src/neuroscience_project/envinfo.py"]
+tools = []
+ask = []
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

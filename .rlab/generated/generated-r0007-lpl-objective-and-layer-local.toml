@@ -1,0 +1,25 @@
+id = "generated-r0007-lpl-objective-and-layer-local"
+title = "Implement LPL · LPL objective and layer-local training step"
+summary = "Implement the LPL loss terms (predictive, Hebbian variance, decorrelation) with switchable coefficients for the ablations, and enforce layer-locality with detach. Add pytest tests: no gradient flows between layers; each term vanishes when its coefficient is 0; the variance term pushes small-variance outputs up."
+
+[[steps]]
+id = "work"
+title = "LPL objective and layer-local training step"
+kind = "work"
+summary = "Implement the LPL loss terms (predictive, Hebbian variance, decorrelation) with switchable coefficients for the ablations, and enforce layer-locality with detach. Add pytest tests: no gradient flows between layers; each term vanishes when its coefficient is 0; the variance term pushes small-variance outputs up."
+produces = [
+    "src/neuroscience_project/lpl/rule.py",
+    "tests/test_lpl_rule.py",
+]
+tools = []
+ask = []
+gate = "G3"
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

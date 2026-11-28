@@ -1,0 +1,372 @@
+{
+  "id": "workflow-f0001-computational-neuroscience-course-20882-final",
+  "prompt": "Computational Neuroscience (course 20882) final project on Halvagal & Zenke (2023), The combination of Hebbian and predictive plasticity learns invariant object representations in deep sensory networks (Nature Neuroscience).\nRequirements are in the attached course PDF: read the paper thoroughly, implement a model from the paper and simulate it to reproduce some (not all) of its figures, then prepare a 20-minute presentation (background, main results, my own simulation results) given over Zoom, followed by 10 minutes of questions.\nCompute: one laptop RTX 4060 (8 GB), so keep the networks and datasets small. Python with uv.\n\nAttached local files:\n- /home/hatem/Downloads/FinalProjects (1).pdf",
+  "proposal": {
+    "title": "Reproduce Halvagal & Zenke (2023) LPL: single-neuron + small conv net, and a 20-min talk",
+    "kind": "reproduce",
+    "summary": "Core scope, chosen by the researcher: (1) a single neuron trained with LPL on synthetic data, comparing Hebbian-only, predictive-only and full LPL; (2) a small layer-local VGG-style conv net on CIFAR-10 with ablations, measuring per-layer linear readout, dimensionality and dead units. Then a 20-minute Zoom talk with speaker notes and Q&A prep. Assumptions, each recorded as a deviation from the paper: CIFAR-10 instead of STL-10; a smaller net, fewer epochs and mixed precision to fit 8 GB; at least 3 seeds per condition; a fixed train/val split from the CIFAR-10 train set, with the official test set used once, in analyze-convnet. The deck is a .pptx with speaker notes and a PDF backup for Zoom. Code goes in src/neuroscience_project/lpl/ (src layout, pydantic configs, MetricsWriter for $RLAB_METRICS). Every run starts from run.sh plus a frozen config.yaml.",
+    "phases": [
+      {
+        "id": "lit",
+        "title": "Read the paper and fix the scope",
+        "summary": "Pull the exact model, hyperparameters and target numbers out of the paper before writing any code.",
+        "substeps": [
+          {
+            "id": "read-paper",
+            "title": "Read the paper and supplement",
+            "kind": "work",
+            "summary": "Read the Nature Neuroscience paper, its Methods and supplement, and the bioRxiv version. Extract the LPL rule (predictive term, Hebbian variance term, decorrelation term, stop-gradient, layer-local objective), the single-neuron synthetic-input setup, the conv-net architecture, augmentations, optimiser and hyperparameters, and the exact numbers and panels of the target figures. Note the official code repo, if any.",
+            "depends_on": [],
+            "produces": [
+              "research/papers/halvagal-zenke-2023-notes.md"
+            ],
+            "tools": [],
+            "ask": [],
+            "subagent": "lit-reviewer"
+          },
+          {
+            "id": "background-notes",
+            "title": "Background reading for the talk",
+            "kind": "work",
+            "summary": "Write short notes on the background: Hebbian learning, Oja and BCM, slow feature analysis and temporal slowness, predictive coding, self-supervised learning and representational collapse (BYOL, VICReg, Barlow Twins), invariance in the ventral stream, and Li & DiCarlo. Cite each source.",
+            "depends_on": [],
+            "produces": [
+              "research/papers/background-notes.md"
+            ],
+            "tools": [],
+            "ask": [],
+            "subagent": "lit-reviewer"
+          },
+          {
+            "id": "choose-figures",
+            "title": "Map figures to experiments, hypotheses and deviations",
+            "kind": "work",
+            "summary": "Map each target panel to the experiment, conditions, metric and seeds that will reproduce it. State each hypothesis and what result would falsify it. Set the compute budget and list every deviation from the paper (dataset, network size, epochs).",
+            "depends_on": [
+              "read-paper"
+            ],
+            "produces": [
+              "research/experiments/reproduction-plan.md"
+            ],
+            "tools": [],
+            "ask": []
+          }
+        ]
+      },
+      {
+        "id": "setup",
+        "title": "Environment and data",
+        "summary": "",
+        "substeps": [
+          {
+            "id": "env-setup",
+            "title": "Python environment with CUDA torch",
+            "kind": "work",
+            "summary": "uv add the CUDA build of torch, plus torchvision, numpy and matplotlib. Add a helper that records the environment (uv.lock hash, torch and CUDA versions, driver, GPU) into each run's output. Keep the disk footprint small.",
+            "depends_on": [],
+            "produces": [
+              "src/neuroscience_project/envinfo.py"
+            ],
+            "tools": [],
+            "ask": []
+          },
+          {
+            "id": "data-cifar",
+            "title": "CIFAR-10 split and augmentation pipeline",
+            "kind": "work",
+            "summary": "Download CIFAR-10 to data/ (gitignored). Make a seeded, fixed 45k/5k train/val split from the train set and keep the official test set for the end. Build the two-view augmentation pipeline that the paper uses as its stand-in for temporal transitions. Audit the splits for overlap.",
+            "depends_on": [
+              "env-setup",
+              "choose-figures"
+            ],
+            "produces": [
+              "src/neuroscience_project/lpl/data.py",
+              "research/datasets/cifar10-split.md"
+            ],
+            "tools": [],
+            "ask": [],
+            "subagent": "data-auditor"
+          }
+        ]
+      },
+      {
+        "id": "impl",
+        "title": "Implement LPL",
+        "summary": "",
+        "substeps": [
+          {
+            "id": "lpl-rule",
+            "title": "LPL objective and layer-local training step",
+            "kind": "work",
+            "summary": "Implement the LPL loss terms (predictive, Hebbian variance, decorrelation) with switchable coefficients for the ablations, and enforce layer-locality with detach. Add pytest tests: no gradient flows between layers; each term vanishes when its coefficient is 0; the variance term pushes small-variance outputs up.",
+            "depends_on": [
+              "choose-figures",
+              "env-setup"
+            ],
+            "produces": [
+              "src/neuroscience_project/lpl/rule.py",
+              "tests/test_lpl_rule.py"
+            ],
+            "tools": [],
+            "ask": [],
+            "gate": "G3"
+          },
+          {
+            "id": "toy-model",
+            "title": "Single-neuron synthetic experiment",
+            "kind": "work",
+            "summary": "Build the synthetic input generator from the paper's single-neuron figure (slow vs fast/high-variance features) and the single-neuron training loop. Use a pydantic config and a run.sh entry point, and log weights and feature selectivity over time.",
+            "depends_on": [
+              "lpl-rule"
+            ],
+            "produces": [
+              "src/neuroscience_project/lpl/toy.py",
+              "research/experiments/toy/config.yaml",
+              "research/experiments/toy/run.sh"
+            ],
+            "tools": [],
+            "ask": [],
+            "gate": "G3"
+          },
+          {
+            "id": "convnet",
+            "title": "Small layer-local conv net and probes",
+            "kind": "work",
+            "summary": "Build a small VGG-style conv net trained greedily or in parallel per layer with LPL. Add a per-layer linear-probe evaluation on the val split, plus representation metrics (participation-ratio dimensionality, fraction of dead units, augmentation invariance). A config flag selects the ablation.",
+            "depends_on": [
+              "lpl-rule",
+              "data-cifar"
+            ],
+            "produces": [
+              "src/neuroscience_project/lpl/convnet.py",
+              "src/neuroscience_project/lpl/probe.py",
+              "research/experiments/convnet/run.sh"
+            ],
+            "tools": [],
+            "ask": [],
+            "gate": "G3"
+          },
+          {
+            "id": "smoke-run",
+            "title": "Smoke run and VRAM/time budget",
+            "kind": "run",
+            "summary": "Run 1-2 short epochs to choose the batch size and precision that fit 8 GB, and measure time per epoch. Check that metrics reach $RLAB_METRICS. Fix the epoch count so the whole sweep fits the budget in reproduction-plan.md.",
+            "depends_on": [
+              "convnet"
+            ],
+            "produces": [
+              "research/experiments/convnet/budget.md"
+            ],
+            "tools": [],
+            "ask": [],
+            "gate": "G2",
+            "subagent": "vram-planner"
+          }
+        ]
+      },
+      {
+        "id": "runs",
+        "title": "Simulations",
+        "summary": "Each condition is run over at least 3 seeds with the same data and budget.",
+        "substeps": [
+          {
+            "id": "run-toy",
+            "title": "Toy runs: LPL, Hebbian-only, predictive-only",
+            "kind": "run",
+            "summary": "Three conditions, at least 5 seeds each (cheap). Log selectivity to the slow feature, output variance and collapse.",
+            "depends_on": [
+              "toy-model"
+            ],
+            "produces": [],
+            "tools": [],
+            "ask": [],
+            "gate": "G2"
+          },
+          {
+            "id": "run-convnet-lpl",
+            "title": "Conv net with full LPL",
+            "kind": "run",
+            "summary": "Full LPL over 3 seeds. Log the per-layer val probe accuracy, dimensionality and dead units during training.",
+            "depends_on": [
+              "smoke-run"
+            ],
+            "produces": [],
+            "tools": [],
+            "ask": [],
+            "gate": "G2"
+          },
+          {
+            "id": "run-convnet-ablations",
+            "title": "Conv net ablations",
+            "kind": "run",
+            "summary": "No Hebbian term, no predictive term and no decorrelation term, 3 seeds each, at the same budget as full LPL.",
+            "depends_on": [
+              "smoke-run"
+            ],
+            "produces": [],
+            "tools": [],
+            "ask": [],
+            "gate": "G2"
+          },
+          {
+            "id": "run-convnet-baselines",
+            "title": "Conv net baselines",
+            "kind": "run",
+            "summary": "A random-init frozen net and a supervised backprop net with the same architecture, budget and 3 seeds, as the floor and ceiling for the probe accuracy.",
+            "depends_on": [
+              "smoke-run"
+            ],
+            "produces": [],
+            "tools": [],
+            "ask": [],
+            "gate": "G2"
+          }
+        ]
+      },
+      {
+        "id": "analysis",
+        "title": "Analysis and results",
+        "summary": "",
+        "substeps": [
+          {
+            "id": "analyze-toy",
+            "title": "Toy figures",
+            "kind": "work",
+            "summary": "Reproduce the single-neuron panels with the spread across seeds and compare them with the paper qualitatively. Plot with the dataviz skill.",
+            "depends_on": [
+              "run-toy"
+            ],
+            "produces": [
+              "research/experiments/toy/figures/"
+            ],
+            "tools": [],
+            "ask": []
+          },
+          {
+            "id": "analyze-convnet",
+            "title": "Conv net figures and the one-time test evaluation",
+            "kind": "work",
+            "summary": "Plot per-layer probe accuracy, dimensionality and dead units for each condition (mean ± sd over seeds). Then run the test-set probe once on the final models. Make a table set side by side with the paper's numbers.",
+            "depends_on": [
+              "run-convnet-lpl",
+              "run-convnet-ablations",
+              "run-convnet-baselines"
+            ],
+            "produces": [
+              "research/experiments/convnet/figures/",
+              "research/experiments/convnet/results.md"
+            ],
+            "tools": [],
+            "ask": [],
+            "subagent": "eval-runner"
+          },
+          {
+            "id": "results-writeup",
+            "title": "Results, claims and deviations",
+            "kind": "work",
+            "summary": "Write the results, stating which hypotheses held and which failed. Tie every number to its run and aggregate, flag differences that fall inside the seed noise, and list every deviation from the paper.",
+            "depends_on": [
+              "analyze-toy",
+              "analyze-convnet"
+            ],
+            "produces": [
+              "research/experiments/results.md"
+            ],
+            "tools": [],
+            "ask": [],
+            "gate": "G3"
+          }
+        ]
+      },
+      {
+        "id": "deck",
+        "title": "20-minute presentation",
+        "summary": "",
+        "substeps": [
+          {
+            "id": "deck-outline",
+            "title": "Talk outline and time budget",
+            "kind": "work",
+            "summary": "Plan about 15-18 slides with minutes per section: motivation and background (about 5 min), the LPL rule and the paper's main results (about 7 min), my simulations (about 6 min), limitations and takeaways (about 2 min).",
+            "depends_on": [
+              "read-paper",
+              "background-notes"
+            ],
+            "produces": [
+              "presentation/outline.md"
+            ],
+            "tools": [],
+            "ask": []
+          },
+          {
+            "id": "deck-paper-figures",
+            "title": "Schematics and paper-result slides",
+            "kind": "work",
+            "summary": "Draw the LPL rule schematic (predictive, Hebbian and decorrelation terms; layer-local) and the background diagrams. Choose the paper panels to show, with citations.",
+            "depends_on": [
+              "deck-outline"
+            ],
+            "produces": [
+              "presentation/assets/"
+            ],
+            "tools": [],
+            "ask": []
+          },
+          {
+            "id": "deck-build",
+            "title": "Build the deck with speaker notes",
+            "kind": "work",
+            "summary": "Build the .pptx with the pptx skill, including my result figures and speaker notes timed to about 20 minutes. Export a PDF backup for Zoom screen-share and render the slides to check the layout.",
+            "depends_on": [
+              "deck-paper-figures",
+              "results-writeup"
+            ],
+            "produces": [
+              "presentation/lpl-talk.pptx",
+              "presentation/lpl-talk.pdf"
+            ],
+            "tools": [],
+            "ask": []
+          },
+          {
+            "id": "qa-prep",
+            "title": "Prepare for the 10-minute Q&A",
+            "kind": "work",
+            "summary": "Write likely questions with short answers: biological plausibility of the stop-gradient and the decorrelation term, the link to BCM, the comparison with SSL methods, why collapse happens without the Hebbian term, and the limits and deviations of my reproduction.",
+            "depends_on": [
+              "results-writeup",
+              "background-notes"
+            ],
+            "produces": [
+              "presentation/qa-prep.md"
+            ],
+            "tools": [],
+            "ask": []
+          }
+        ]
+      }
+    ]
+  },
+  "cards": {
+    "analyze-convnet": "r0016-conv-net-figures-and-the",
+    "analyze-toy": "r0015-toy-figures",
+    "background-notes": "r0003-background-reading-for-the-talk",
+    "choose-figures": "r0004-map-figures-to-experiments-hypotheses",
+    "convnet": "r0009-small-layer-local-conv-net",
+    "data-cifar": "r0006-cifar-10-split-and-augmentation",
+    "deck-build": "r0020-build-the-deck-with-speaker",
+    "deck-outline": "r0018-talk-outline-and-time-budget",
+    "deck-paper-figures": "r0019-schematics-and-paper-result-slides",
+    "env-setup": "r0005-python-environment-with-cuda-torch",
+    "lpl-rule": "r0007-lpl-objective-and-layer-local",
+    "qa-prep": "r0021-prepare-for-the-10-minute",
+    "read-paper": "r0002-read-the-paper-and-supplement",
+    "results-writeup": "r0017-results-claims-and-deviations",
+    "run-convnet-ablations": "r0013-conv-net-ablations",
+    "run-convnet-baselines": "r0014-conv-net-baselines",
+    "run-convnet-lpl": "r0012-conv-net-with-full-lpl",
+    "run-toy": "r0011-toy-runs-lpl-hebbian-only",
+    "smoke-run": "r0010-smoke-run-and-vram-time",
+    "toy-model": "r0008-single-neuron-synthetic-experiment"
+  }
+}

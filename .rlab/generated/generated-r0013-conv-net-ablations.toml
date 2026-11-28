@@ -1,0 +1,22 @@
+id = "generated-r0013-conv-net-ablations"
+title = "Simulations · Conv net ablations"
+summary = "No Hebbian term, no predictive term and no decorrelation term, 3 seeds each, at the same budget as full LPL."
+
+[[steps]]
+id = "work"
+title = "Conv net ablations"
+kind = "run"
+summary = "Each condition is run over at least 3 seeds with the same data and budget. No Hebbian term, no predictive term and no decorrelation term, 3 seeds each, at the same budget as full LPL."
+produces = []
+tools = []
+ask = []
+gate = "G2"
+
+[[steps]]
+id = "check"
+title = "Independent check"
+kind = "check"
+summary = "Verify the substep is complete and its outputs meet the request."
+produces = []
+tools = []
+ask = []

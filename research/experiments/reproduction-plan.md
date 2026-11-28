@@ -1,0 +1,289 @@
+# Reproduction plan: Halvagal & Zenke (2023), LPL
+
+Card `r0004-map-figures-to-experiments-hypotheses`, written 2026-11-28.
+
+This plan turns the reading notes (`research/papers/halvagal-zenke-2023-notes.md`, abbreviated
+**N§x** below) into experiments. Every panel we target is mapped to its experiment, conditions,
+metric and seeds; every hypothesis has a falsification criterion fixed **before** any run; the
+compute budget and every deviation from the paper and its code are listed. The paper is the
+source of truth for what is claimed, the official code (`fmi-basel/latent-predictive-learning`,
+HEAD `0210f55d72f1`) for what was run.
+
+## 0. Researcher decisions (asked 2026-11-28 via `ask_user`)
+
+| Question | Answer |
+|---|---|
+| Target panels | **Toy + CIFAR-10 layer-local**: Fig. 2b, 2c, ED Fig. 8a, 8b; ED Fig. 9a–d (layer-local) with LPL, Pred. off, Hebb. off, Decorr. off, LPL shuffled, plus random-init and supervised baselines |
+| Compute | **HPC, ~48 GPU slice-hours** (two MIG `4g.40gb` slices for ~24 h); laptop for the toy experiment and smoke runs |
+| Network | **Full VGG-11 conv stack** (the paper's architecture) |
+| Seeds | **3 per CIFAR-10 condition** (paper: 4). Toy: 10, as in the paper |
+| CIFAR-10 split | **Paper's 40k / 10k** (pretrain / probe-fit), official 10k test set used once |
+| Evaluation metrics (asked after check 001) | **Approved as proposed**: toy χ (Eq. 9) on 10k fresh points and mean `|z|` for Fig. 2c; CIFAR-10 per-block linear-probe test accuracy (primary), with per-block participation ratio and mean activity on the val split (secondary). Dead-unit fraction stays a diagnostic, not a judged metric |
+| Toy cutoffs (asked after check 001) | **Approved as proposed**: T1–T5 and T4b in §2.1 (χ ≥ 0.65 selective, ≤ 0.05 not selective, transition grid points not judged; Fig. 2c activity bands) |
+| CIFAR-10 cutoffs (asked after check 001) | **Approved as proposed**: C1–C7, C1q (59.4 ± 3 pp) and C5b in §2.2 |
+| Seed aggregation (asked after check 001) | **All-seed separation**: a CIFAR-10 difference is claimed only if the mean gap exceeds the margin and every seed agrees; toy criteria use the 10-seed mean per grid point |
+
+These answers override the earlier wording of three downstream cards: r0006 ("45k/5k" →
+40k/10k), r0009 ("small VGG-style net" → full VGG-11 conv stack) and r0010 ("fit 8 GB" → time
+on the HPC slice; the laptop is not the production target).
+
+---
+
+## 1. Panel → experiment map
+
+### 1.1 Single neuron (Fig. 2, ED Fig. 8) — experiment `toy` (cards r0008, r0011, r0015)
+
+Shared setup, copied from the notebook `2 - Toy 2D.ipynb` (N§2):
+- Data: 2-D input, two clusters at x = ±1 with σ_x = 0.1, y ~ N(0, σ_y²) i.i.d. per step.
+  B = 200 parallel chains (100 per cluster at start); each step redraws a point from the same
+  cluster, except that with probability P a chain switches cluster.
+- Neuron: linear `z = W·x`, `nn.Linear(2, 1, bias=False)`, default PyTorch init.
+- Loss: `MSE(z(t), SG(z(t−1)))` (mean over batch, no ½) `− log(var_b z(t) + 1e-8)`;
+  weight decay +0.15·W through `torch.optim.SGD(weight_decay=0.15)`.
+- Optimiser: plain SGD, lr = min(1e-2, 1e-2/σ_y), steps = max(10 000, 100·σ_y) = 10 000 on the
+  whole grid. Fig. 2c uses max(10 000, 10·σ_y) = 10 000 as well.
+- Oja baseline: manual update `ΔW = lr·mean_b[z (x − z W)] − lr·0.15·W`.
+- Selectivity χ (Eq. 9): `|⟨z⟩_{x=+1} − ⟨z⟩_{x=−1}| / (z_max − z_min)` on a fresh set of 10 000
+  points drawn for that σ_y (and P), after training.
+- **Seeds:** 10 per (condition, grid point), seeds 0–9, each seeding Python, NumPy and torch;
+  the validation set uses a separate recorded seed stream. The notebook's 10 repetitions were
+  unseeded (N§2.1), so only the statistics can be matched, not the curves.
+
+| Panel | Conditions | Sweep | Metric logged | Band (as in the plotting code, N§2.3) |
+|---|---|---|---|---|
+| **Fig. 2b** | LPL, Pred. off (Hebbian + decay), Oja | σ_y = `logspace(−2, 2, 50)`, P = 0 | χ per seed and grid point | mean ± 1 s.d. |
+| **Fig. 2c** | LPL, Pred. off, Hebb. off (predictive + decay) | σ_y = 1, P = 0, 10 000 steps | `mean_b |z(t+1)|` every 100 steps | mean ± SEM |
+| **ED Fig. 8a** | LPL, Pred. off, Oja | σ_y = `logspace(−2, 2, 50)`, P = 0.2 | χ | mean ± 1 s.d. (caption says SEM; see deviations) |
+| **ED Fig. 8b** | LPL | P = `linspace(0, 1, 50)`, σ_y = 1 | χ | mean ± 1 s.d. (caption says SEM) |
+
+Every reproduced panel states its band type in the caption. Also logged for each run: the final
+weight vector and its cosine with the x-axis, so a χ value can be traced to the learned
+direction.
+
+Run count: 2b 1 500 + 8a 1 500 + 8b 500 + 2c 30 = 3 530 runs of 10 000 SGD steps on a 2-weight
+model. Card r0008 vectorises runs across seeds/grid points and **times** this on the laptop;
+nothing here has been timed yet.
+
+### 1.2 CIFAR-10 conv net (ED Fig. 9a–d) — experiment `convnet` (cards r0006, r0007, r0009, r0010, r0012–r0014, r0016)
+
+Shared setup (N§3; code values unless marked):
+- **Network:** VGG-11 conv stack, 8 blocks `Conv3×3(pad 1, bias) → ReLU → [MaxPool 2×2]`,
+  channels 64, 128, 256, 256, 512, 512, 512, 512, pools after blocks 1, 2, 4, 6, 8; no BN, no
+  dropout, no FC; default PyTorch init; ~9.2 M parameters. z^(l) = `AdaptiveAvgPool2d(1)` of
+  each block's output.
+- **Layer-local training:** the loss is applied at every block's z^(l) and summed; each block's
+  output is `.detach()`ed before entering the next block.
+- **Loss per block (code form):** `L = MSE(z1, z2) + 1·L_Hebb + 10·L_decorr`, where
+  - `MSE` is `F.mse_loss` over B·M with gradients into **both** views (code; the paper's Eq. 4
+    has a stop-gradient on the past, see D-C1),
+  - `L_Hebb = mean_i −log(σ_i² + 1e-4)` with the mean detached, within-batch estimates,
+    averaged over the two views,
+  - `L_decorr` = mean of squared off-diagonal covariance entries (erratum form), averaged over
+    the two views.
+- **Pairs:** two independent SimCLR augmentations of the same image (RandomResizedCrop(32),
+  HorizontalFlip 0.5, ColorJitter(0.8, 0.8, 0.8, 0.2) with p = 0.8, RandomGrayscale 0.2,
+  Gaussian blur p = 0.5 with kernel 3 and σ ~ U(0.1, 2), normalise with the pl_bolts CIFAR-10
+  mean/std). Evaluation transform: Resize(35) → CenterCrop(32) → normalise.
+- **Optimiser:** Adam (0.9, 0.999), lr 1e-3, 10-epoch linear warmup from 0, then cosine to
+  1e-6 at the last epoch, stepped per epoch; coupled L2 weight decay 1.5e-6 on weights, not on
+  biases; batch 1 024 pairs (2 048 images per step).
+- **Epochs:** E, fixed by r0010 (see §3). The same E for every condition and seed.
+- **Data:** CIFAR-10 train set split once with a fixed seed (42, as in pl_bolts) into
+  **40 000 pretraining** and **10 000 validation** images; the official 10 000-image test set is
+  untouched until the final evaluation. The validation split is further split once (fixed
+  seed) into **8 000 probe-fit / 2 000 probe-eval** for monitoring.
+- **Seeds:** 0, 1, 2 per condition. Each seed sets Python, NumPy, torch (CPU and CUDA) and the
+  data-loader worker seeds; the split seed is separate and fixed across all runs.
+
+**Conditions** (one config each; only the flags change):
+
+| Condition | Coefficients (pred, Hebb, decorr) | Other | Paper reference |
+|---|---|---|---|
+| LPL | 1, 1, 10 | – | ED 9a–d |
+| Pred. off | 0, 1, 10 | – | ED 9a–d |
+| Hebb. off | 1, 0, 10 | – | ED 9a, 9b, 9d |
+| Decorr. off | 1, 1, 0 | – | ED 9a–d |
+| LPL shuffled | 1, 1, 10 | view 2 permuted within the batch (`--shuffle_positives`) | ED 9b |
+| Supervised (layer-local) | – | per-block linear head on z^(l), cross-entropy on both views, blocks detached; same optimiser, augmentation and E (code's `SupervisedBaseline`) | Table 1 / S1 (81.7 ± 0.2) |
+| Random-init (frozen) | – | no training; seeds 0–2 set the init | **not in the paper** (our floor) |
+| Pixels | – | the probe on flattened normalised pixels | Table 1 (35.9) |
+
+**Metrics** (eval transform, encoder frozen):
+
+| Metric | Definition | Data | Panel |
+|---|---|---|---|
+| `probe_acc_l{1..8}` (final) | pl_bolts-style logistic regression: Adam lr 1e-3, 20 epochs, batch 512, no regularisation, on z^(l); probe seed = run seed | fit on all 10 000 val images, scored **once** on the 10 000 test images | ED 9a (block 8), 9b (blocks 1–8) |
+| `val_probe_acc_l8` (monitoring) | same probe on block 8 | fit on 8 000 val, scored on 2 000 val; every 25 epochs and at the end | diagnostics only |
+| `dim_pr_l{1..8}` | participation ratio `(Σλ)²/Σλ²` of the centred Gram matrix, per batch of 256, averaged over batches | 10 000 val images | ED 9c (block 8) |
+| `mean_act_l{1..8}` | mean of z^(l) over images and units | 10 000 val images | ED 9d |
+| `dead_frac_l{1..8}` | fraction of units whose z^(l) is 0 on every val image (card r0009; not in the paper) | 10 000 val images | extra |
+| training losses | each term per block, per step | training batches | diagnostics |
+
+All metrics go to `$RLAB_METRICS` as JSON lines with a `step` field. Final-epoch weights are
+evaluated, as in the code (no checkpoint selection, N§3.4). There is no hyperparameter search:
+every hyperparameter is the paper's or the code's, so nothing is selected on validation data
+except that monitoring can flag a broken run (see §3).
+
+**Reporting:** per condition, mean ± s.d. over the 3 seeds with each seed drawn as a point
+(card r0016); tables also give mean ± s.e.m. next to the paper's mean ± s.e.m. (n = 4). The
+pixel reference line is our measured value next to Table 1's 0.359 (not the notebook's 0.32,
+N§3.5). Chance = 0.10.
+
+### 1.3 Panels not reproduced (talk background only)
+
+Fig. 1 (schematic), Fig. 3 and Table 1 STL-10 column (STL-10), Fig. 4 (IT swap; needs the
+STL-10 net), Figs 5–6 and ED Figs 6–7 (spiking network in Auryn), ED Figs 4–5 (3D Shapes),
+ED Figs 1–3 and 10, end-to-end bars of ED Fig. 9a and the end-to-end column of Table 1, the
+negative-sample baseline, Table S2 variants, Supp. Notes S3 (naive variance / VICReg variants)
+and S4 (MNIST digits).
+
+---
+
+## 2. Hypotheses and falsification criteria (approved by the researcher)
+
+The metrics, every numerical cutoff below and the seed aggregation rule were proposed by the
+agent and **approved by the researcher on 2026-11-28** (four `ask_user` questions after check
+001; see §0 and the decision log). They are frozen at pre-registration; any change after that
+goes through the researcher.
+
+Rules for every criterion:
+- "Mean" is over seeds. For the toy, a criterion "at every grid point in a range" uses the
+  10-seed mean at each grid point.
+- A difference between two CIFAR-10 conditions is claimed only if it exceeds the stated margin
+  **and** holds for every seed (min of the better condition > max of the worse). Otherwise it is
+  reported as inside the seed noise.
+- The CIFAR-10 hypotheses are judged on the single final test evaluation; monitoring numbers
+  are never used to judge them.
+- Toy grid points between the thresholds (σ_y ∈ {0.910, 1.099}; P ∈ {0.449–0.551}) are reported
+  but not judged, because the paper's drop lies between grid points (N§2.4).
+
+### 2.1 Single neuron
+
+| ID | Panel | Hypothesis (paper's claim) | Supported if | Falsified if |
+|---|---|---|---|---|
+| **T1** | Fig. 2b | LPL learns the slow feature x regardless of the fast feature's variance | LPL mean χ ≥ 0.65 at all 50 σ_y grid points (paper ≈ 0.73, ceiling ≈ 0.72; N§2.4) | mean χ < 0.65 at any grid point |
+| **T2** | Fig. 2b | Without prediction (Pred. off) and with Oja, the neuron follows the first PC | for **both** rules: mean χ ≥ 0.65 for σ_y ≤ 0.754 and ≤ 0.05 for σ_y ≥ 1.326 | either rule breaks either bound at any grid point in those ranges |
+| **T3** | Fig. 2c | The Hebbian term prevents activity collapse; prediction alone collapses | at σ_y = 1, mean `|z|` over the last 1 000 steps: LPL in [2.9, 3.9] (fixed point 3.43, N§2.4), Hebb. off < 0.05, Pred. off > 1.0 | any of the three conditions fails its bound |
+| **T4** | ED 8a | With 20 % crossover transitions LPL still prefers x over most of the noise range | LPL mean χ ≥ 0.65 for every σ_y ≤ 20; Pred. off and Oja satisfy the T2 bounds at P = 0.2 | any of these bounds fails |
+| **T4b** (descriptive) | ED 8a | LPL partially loses selectivity at the highest noise | reported against the paper's read-offs (first dip ≈ 0.59 near σ_y ≈ 30; endpoint ≈ 0.57 at σ_y = 100). Agreement if the endpoint mean is within ±0.15 of 0.57 | not a pass/fail claim; a flat curve or a collapse to 0 is reported as a mismatch |
+| **T5** | ED 8b | LPL tracks whichever feature is temporally predictable: x for P < 0.5, not x for P > 0.5 | LPL mean χ ≥ 0.65 for P ≤ 0.429 and ≤ 0.05 for P ≥ 0.571 | either bound fails at any grid point |
+
+### 2.2 CIFAR-10 conv net (layer-local, E epochs, 3 seeds; block 8 = last layer)
+
+| ID | Panel | Hypothesis | Supported if | Falsified if |
+|---|---|---|---|---|
+| **C1** | ED 9a | Layer-local LPL learns linearly decodable object features | LPL block-8 accuracy > our pixel baseline + 5 pp **and** > random-init block 8 + 5 pp, every seed | either margin fails |
+| **C1q** | ED 9a / Table 1 | Quantitative match of the headline number | LPL block-8 mean accuracy within **59.4 ± 3 pp** | outside the band. If E < 800 a miss is reported as "not reproduced at E epochs"; the epoch cut is a plausible cause but would be untested, and we will not claim it is the cause |
+| **C2** | ED 9b | LPL readout improves with depth and does not degrade | mean accuracy block 4 − block 1 ≥ 15 pp, and block 8 within 5 pp of the best block | either fails |
+| **C3** | ED 9a, 9d | Hebb. off → representational collapse | mean activity < 1 % of LPL's at every block **and** block-8 accuracy ≤ 15 % | either fails |
+| **C4** | ED 9a, 9c, 9d | Decorr. off → dimensional (not activity) collapse | block-8 PR ≤ 3, block-8 mean activity ≥ 10 % of LPL's, block-8 accuracy ≤ LPL − 15 pp | any fails |
+| **C5** | ED 9a–c | Pred. off learns poor features without collapsing | block-8 accuracy ≤ LPL − 15 pp; block-8 PR > LPL's; the best block is ≤ 4 and block 8 is ≥ 5 pp below it | any fails |
+| **C5b** (secondary) | ED 9a | Pred. off falls below pixel level at the last layer (paper 0.21 vs 0.359) | block-8 accuracy < pixel baseline, every seed | otherwise (reported, not a headline claim) |
+| **C6** | ED 9b | Temporal contiguity is needed: LPL shuffled is worse than LPL | shuffled block-8 accuracy ≤ LPL − 10 pp | margin fails |
+| **C7** (sanity) | Table S1 | Supervised layer-local is the ceiling | supervised block-8 accuracy > LPL's; compared to 81.7 ± 0.2 | supervised ≤ LPL (would point to a bug in the baseline) |
+
+PR for Hebb. off is undefined when all units are silent (0/0). It is reported as "undefined
+(silent)", not plotted as 0 as the notebook does.
+
+---
+
+## 3. Compute budget
+
+| Item | Where | Budget | Basis |
+|---|---|---|---|
+| Toy, all 3 530 runs | laptop (RTX 4060 or CPU) | ≤ 2 h wall | unmeasured; r0008 times it. If it exceeds 2 h, ask before cutting anything |
+| Conv smoke / timing (r0010) | HPC `4g.40gb` | ≤ 4 slice-h | 1–2 epochs per condition type, fp32 vs bf16 check |
+| **Conv production: 18 runs** (6 trained conditions × 3 seeds) | HPC `4g.40gb` | **≤ 40 slice-h**, i.e. ≤ 2.2 slice-h per run including in-run monitoring and final evaluation | researcher's ~48 slice-h |
+| Random-init and pixel probes, reruns of crashed jobs | HPC or laptop | ≤ 4 slice-h | reserve |
+| **Total HPC** | | **48 slice-h** | |
+
+**How r0010 fixes E.** Measure `t_epoch` (training + amortised monitoring) on a `4g.40gb` slice
+at batch 1 024 pairs, then set `E = min(800, floor(2.0 h / t_epoch))` (0.2 h per run kept for
+the final 8-block evaluation and start-up). E is rounded down to a multiple of 25 and written
+into this plan's deviation D-C2 and the frozen config before any production run. If **E < 100**,
+or batch 1 024 does not fit on the slice, stop and ask the researcher rather than shrinking the
+network, batch or seeds.
+
+**HPC facts** (read-only probe, 2026-11-28): Slurm partition `stud`, MIG slices
+`4g.40gb` / `3g.40gb` / one `7g.80gb` (80 GB data-centre GPU; model not visible from the login
+node), student QoS = at most 2 GPUs and 2 running jobs (4 submitted), 12 CPUs per user, 24 h
+wall limit; CUDA modules 12.1–12.8; no `uv` installed; BeeGFS scratch. So at most 2 runs execute
+at once: 18 runs × ≤ 2.2 h / 2 ≈ 20 h of wall time plus queue waits. Jobs request
+`gpu:4g.40gb` explicitly, so all runs see the same hardware; 6 CPUs per job (two jobs share the
+12-CPU cap). r0010 must check whether CPU augmentation with 6 workers keeps the GPU busy; moving
+the same augmentations to the GPU is allowed only if their distributions match the CPU
+pipeline (recorded as a decision).
+
+**Not yet set up:** the HPC is not an rlab target (`~/.config/rlab/targets.toml` does not
+exist), and `uv` must be installed in user space there. Configuring the target is a remote
+action and needs the researcher's approval; no card owns it yet. It must happen before r0010.
+
+**Precision:** the paper's code trains in fp32 (Lightning default). r0010 may switch the conv
+layers to bf16 autocast only if a short fp32-vs-bf16 comparison shows matching loss curves;
+the variance, log and covariance terms always run in fp32.
+
+---
+
+## 4. Deviations from the paper and its code
+
+### 4.1 Scope and budget (decided by the researcher)
+
+| ID | Paper / code | This reproduction | Expected effect |
+|---|---|---|---|
+| D-S1 | STL-10 (Fig. 3, Table 1) and CIFAR-10 (ED Fig. 9) | CIFAR-10 only | STL-10 numbers are not reproduced |
+| D-S2 | Layer-local and end-to-end | layer-local only | the 11-point end-to-end gain is not tested |
+| D-S3 | Baselines: negative-sample (contrastive), supervised (layer-local and end-to-end), pixels | supervised layer-local and pixels; negative-sample and end-to-end supervised dropped; **random-init frozen net added** | no contrastive comparison |
+| D-S4 | n = 4 seeds (conv) | n = 3 | wider s.e.m.; criteria require all-seed agreement instead |
+| D-S5 | Hardware: Quadro RTX 5000 / V100 / A100 | MIG `4g.40gb` slices (HPC) | none expected beyond nondeterminism |
+| D-S6 | IT swap, SNN, 3D Shapes, Supp. S3/S4 | not run | talk background only |
+
+### 4.2 Training budget (fixed by r0010)
+
+| ID | Paper / code | This reproduction |
+|---|---|---|
+| **D-C2** | 800 epochs (~32 000 steps at 40 steps/epoch) | **E epochs, E = TBD by r0010** (≤ 800). The 10-epoch warmup is kept and the cosine runs over E epochs. Lower accuracy is likely if E < 800 |
+
+### 4.3 Method choices where paper and code disagree (code followed unless stated)
+
+| ID | Paper | Code | Ours | Why |
+|---|---|---|---|---|
+| D-C1 | Eq. 4: stop-gradient on z(t−Δt) | symmetric `mse(z1, z2)`, gradient into both views | **code** (conv net); the toy keeps the SG, as its notebook does | the published conv numbers come from the symmetric form; the two views are exchangeable |
+| D-C3 | Eq. 6/7 decorrelation (wrong, per erratum) | mean squared off-diagonal covariance | **code / erratum** | official erratum |
+| D-C4 | ½ factors, 1/(2M) | no ½; Hebb and decorr averaged over the two views | **code** | reported results use the code's scaling |
+| D-C5 | ε = 1e-6 | 1e-4 (net), 1e-8 (toy) | **code** | as above |
+| D-C6 | lr cosine to 0 | 10-epoch warmup from 0, cosine to 1e-6 | **code** (over E epochs) | as above |
+| D-C7 | Eq. 8 decay "− η_w ΣW²" (sign typo) | + decay | **code** | the printed sign would make weights grow |
+| D-C8 | augmentations: crop, blur, jitter, flip | + RandomGrayscale(0.2) | **code** | as above |
+| D-C9 | activity on the "validation set"; PR split unnamed | activity and PR on the **test** set | **paper text: 10k validation split** | keeps the test set untouched until the one final evaluation; PR still per batch of 256 as in the code |
+| D-C10 | – | online probe scored on the **test** set every epoch | monitoring probe on the 8k/2k **validation** split only | never look at test to choose anything |
+| D-C11 | – | Hebb. off PR NaN plotted as 0 | reported as undefined | NaN is not 0 |
+| D-C12 | ED 9a pixel line ≈ 0.36 | notebook hard-codes 0.32 | our measured pixel probe next to Table 1's 0.359 | the 0.32 is the STL-10 value |
+| D-C13 | ED 8a/8b caption: ± SEM | plots ± 1 s.d. | **code** (± 1 s.d.), labelled | the published curves show s.d. |
+| D-C14 | "ten random seeds" (toy) | 10 unseeded repetitions | 10 explicit seeds (0–9) | original seeds are unavailable; we record ours |
+| D-C15 | conv error bars ± s.e.m. (n = 4) | – | figures ± s.d. with seed points (card r0016); tables also give s.e.m. | n = 3 makes s.e.m. look tighter than the evidence |
+
+### 4.4 Software and data handling
+
+| ID | Code | Ours | Expected effect |
+|---|---|---|---|
+| D-E1 | PyTorch 1.11, Lightning 1.6.1, pl_bolts 0.5.0, Python 3.8 | PyTorch 2.14.1+cu126, plain PyTorch loops, Python 3.12; pl_bolts pieces (split, normalisation, LR schedule, logistic regression) re-implemented to match their 0.5.0 source | small numerical differences |
+| D-E2 | `random_split` seed 42 inside pl_bolts | our own seeded 40k/10k split (seed 42) | the image indices may not equal the paper's; the split sizes do |
+| D-E3 | Gaussian blur via cv2 | torchvision `GaussianBlur` with the same kernel size and σ range | small differences in blurred pixels |
+| D-E4 | – | 8k/2k sub-split of validation for monitoring | none on the final numbers (the final probe uses all 10k) |
+| D-E5 | fp32 | fp32, or bf16 autocast for convs if r0010 shows no difference | none expected; recorded either way |
+
+Any further deviation found during implementation is added here and to the decision log
+before the affected run starts.
+
+---
+
+## 5. Order of work and freeze points
+
+1. r0006 (split, transforms) → r0007 (loss, tests) → r0008 (toy loop) → r0009 (VGG-11, probes).
+2. HPC rlab target and `uv` install (needs the researcher's approval; not yet a card).
+3. r0010: smoke runs and timing on `4g.40gb`; fix E and precision; record them in D-C2/D-E5.
+4. Pre-registration freezes hypotheses (§2), configs and `run.sh`. After that, changes go
+   through the researcher.
+5. r0011 toy runs; r0012–r0014 conv runs, all seeds reported, including failures.
+6. r0015/r0016 figures; the test-set probe runs **once** in r0016; r0017 writes results against
+   §2, including the criteria that fail.

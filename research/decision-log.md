@@ -22,3 +22,10 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
 - 14:02 · rlab `r0003-background-reading-for-the-talk`: The checker passed it (verdict 004): passed with 1 findings
 - 14:03 · rlab `r0005-python-environment-with-cuda-torch`: The checker failed it (verdict 001): failed with 2 findings
 - 14:03 · rlab `r0003-background-reading-for-the-talk`: The checker passed it (verdict 004): passed with 2 findings
+- 14:03 · rlab `r0003-background-reading-for-the-talk`: Committed the substep's work as 85cd74e
+- 14:03 · rlab `r0005-python-environment-with-cuda-torch`: The checker failed it (verdict 001): failed with 1 findings
+- 14:03 · rlab `r0002-read-the-paper-and-supplement`: The checker failed it (verdict 003): failed with 2 findings
+- 14:05 · rlab `r0002-read-the-paper-and-supplement`: The checker passed it (verdict 003): passed with 1 findings
+- 14:05 · agent `r0005-python-environment-with-cuda-torch`: Keep validation evidence in research/evidence/r0005-python-environment-with-cuda-torch/, produced by scripts/verify_env.sh. The script records each command's full output and exit status (set -euo pipefail, no pipes hiding status), plus env.json, cuda_check.json and sources.sha256. The GPU smoke test is now a tested module (neuroscience_project.cudacheck) comparing CUDA against the CPU. — because Checker 001 could not reach the GPU and found no retained proof of CUDA execution or of the gates passing. The CPU comparison makes the CUDA check a correctness test, not just "it ran". The run on 2026-11-28 passed every check: conv weight-grad relative error 2.5e-5, matmul 3.1e-7, 11/11 pytest PASSED with no GPU skips, pyright 0 errors. nvidia-smi is queried in fields-only form because the default table lists local process paths.
+- 14:05 · rlab `r0005-python-environment-with-cuda-torch`: Finished step `work`; handed to the independent checker
+- 14:06 · rlab `r0005-python-environment-with-cuda-torch`: The checker passed it (verdict 002): passed with 1 findings

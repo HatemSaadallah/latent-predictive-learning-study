@@ -1,0 +1,28 @@
+{
+  "number": 2,
+  "card": "r0007-lpl-objective-and-layer-local",
+  "passed": true,
+  "results": [
+    {
+      "checker": "codex",
+      "passed": true,
+      "verdict": {
+        "verdict": "pass",
+        "summary": "Reviewed the .rlab card and complete trace, reproduction plan, produced files, and archived reference code. The objective matches the plan; locality, coefficient ablations, and variance growth are tested. Both prior findings are fixed. Independent pytest: 26 passed; Ruff lint and formatting passed. Pyright verification was limited by environment import resolution. No runs or run.lock exist; empirical comparisons and frozen-run checks are inapplicable.",
+        "findings": [
+          {
+            "severity": "minor",
+            "file": "tests/test_lpl_rule.py",
+            "line": 126,
+            "message": "Tests use getattr on project-owned dataclasses, contrary to the explicit project rule. The same pattern appears in the ablation test.",
+            "suggested_fix": "Parameterize explicit field accessors or compare explicitly constructed tuples of dataclass fields."
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": {
+    "src/neuroscience_project/lpl/rule.py": "4e6879fac8bd0bfb123e049a4e4edf1bdcfee62a03d1cface885eb9c3d16af75",
+    "tests/test_lpl_rule.py": "869ca26a09244ea74c2724aa702e2a8c0a5c32963ac0fc51020bbcaef03b3002"
+  }
+}

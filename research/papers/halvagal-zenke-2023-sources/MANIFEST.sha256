@@ -1,0 +1,24 @@
+c82ffe723c18d5f88065d50538d25244902c19a4f3ae30bd2de765d72421a4e5  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/callbacks/ssl_callbacks.py
+f967f4dc34ef404383a0d78e8ac6eca3e44652176b08d9bf763bd67ae984f698  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/datasets/simclr_transforms.py
+2b9e93daa698f71035f09ec31b620855cb64d0b359000aeb4db9d7da42c0a19b  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/erratum/erratum.md
+1e1b732d6c068ad1feda04db3b954fc6533abb2435a9aacc122ff3a43f82b7a0  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/eval.py
+3dd331a5e7dd9796637f25ba70f20524aa52c79c021a1ee8d87671fc53f0f998  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/LICENSE
+10d8780c1cdaf3b00a95d01f123b26a1ae80004e9fb74ffaf7ca50d4d2fef9a8  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/lpl_main.py
+96a7736b1e8b36ae6a3372cb4dcdebf55e5bf128f2bb878c07c55b948f1a1682  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/metrics/metrics.py
+d116ff4f7785e9b60d0305580503ddfa77f326831509323328d588c4f5f80030  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/models/encoders.py
+bab85745b29630ee20fa93c17382dba617a6fc049bd30ce669c47c8051baad9b  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/models/module.py
+1f6702ef71a48d84cf048adec19be66ec06fabd13c6528fdf7217250768fba08  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/models/networks.py
+dae16b5b17b926edb8304ae5e667daf1c6a8e3cd4fbe594d6fe0f442e2b5bb8b  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/notebooks/2 - Toy 2D.ipynb
+ee017ea91268fa59e5d94366f54b0469662006fbc856e819d8cd02a21135dce8  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/notebooks/3 - Deep nets.ipynb
+58751bbfaef99fb94dc06a8606c063e1b348267e00a9b96d675ca75d7e217f2b  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/README.md
+d3a617fc87528515c2ea1c1b681fcc35da609097f790721d22a950d0b475bfa9  research/papers/halvagal-zenke-2023-sources/code/latent-predictive-learning/requirements.txt
+a41e2fae9915ae56028f8dbd0bf27995f1907613cbcd2d81a61b010ad34e9fe9  research/papers/halvagal-zenke-2023-sources/code/lightning-bolts-0.5.0/LICENSE
+456d02daf26c96de9c7b15efd0790c05bf50af2ebcd06e1b6a8097a8278d11d2  research/papers/halvagal-zenke-2023-sources/code/lightning-bolts-0.5.0/pl_bolts/datamodules/cifar10_datamodule.py
+a95ab22f49fc2d8c63b8c1bb66751aed0d6bb36924acc76c0383ff4d98463cd4  research/papers/halvagal-zenke-2023-sources/code/lightning-bolts-0.5.0/pl_bolts/datamodules/stl10_datamodule.py
+ae9af0facbc8104b4decacab57eee540fabdc8f14fd40b92d16f720277f8584a  research/papers/halvagal-zenke-2023-sources/code/lightning-bolts-0.5.0/pl_bolts/datamodules/vision_datamodule.py
+22bbd1cc16b20276ac03ab7b18691da694013a0879f54acfe27e4ec64baaa9cc  research/papers/halvagal-zenke-2023-sources/code/lightning-bolts-0.5.0/pl_bolts/models/regression/logistic_regression.py
+39c5b3613a0ad42e35dd51abe98da7883d12dd712e40161a6abf5e8ceaddfa52  research/papers/halvagal-zenke-2023-sources/code/lightning-bolts-0.5.0/pl_bolts/optimizers/lr_scheduler.py
+cd6fff11369ead7b1c76107a503ca6e10d5870ae2afb133827e2c73634f58503  research/papers/halvagal-zenke-2023-sources/code/lightning-bolts-0.5.0/pl_bolts/transforms/dataset_normalizations.py
+1b1cbf83efbd69ba40fbfe1b2c71b6f6aaffc2af352725e578c030e36f08b8e4  research/papers/halvagal-zenke-2023-sources/pdf/biorxiv-v3.pdf
+81eb9b7d08d9e4a3ca5fc051fc6226164af37669f4bab5705a891e457bfe588f  research/papers/halvagal-zenke-2023-sources/pdf/nature-neuroscience-2023.pdf
+1b6ef4db3bf8a081affde27153119682909ac4997958ecea45d7051ad29cc1e5  research/papers/halvagal-zenke-2023-sources/pdf/supplementary-information.pdf

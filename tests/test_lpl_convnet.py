@@ -1,0 +1,155 @@
+import math
+from pathlib import Path
+
+import pytest
+import torch
+from torch import Tensor, nn
+from torch.nn import functional
+
+from neuroscience_project.lpl.convnet import (
+    VGG11_CHANNELS,
+    Condition,
+    LearningRateSchedule,
+    classifier_heads,
+    parameter_groups,
+    supervised_step,
+    vgg11_blocks,
+)
+from neuroscience_project.lpl.convnet_config import load_convnet_config
+from neuroscience_project.lpl.convnet_train import (
+    EpochMeans,
+    Network,
+    build_optimizer,
+    train_epoch,
+)
+from neuroscience_project.lpl.rule import Ablation, layer_local_forward
+
+CONFIG_PATH = Path("research/experiments/convnet/config.yaml")
+# Conv weights plus biases of the eight VGG-11 blocks.
+VGG11_PARAMETER_COUNT = 9_220_480
+
+
+def _views(batch_size: int, seed: int) -> tuple[Tensor, Tensor]:
+    generator = torch.Generator().manual_seed(seed)
+    first = torch.randn(batch_size, 3, 32, 32, generator=generator)
+    second = first + 0.1 * torch.randn(batch_size, 3, 32, 32, generator=generator)
+    return first, second
+
+
+def test_vgg11_blocks_have_paper_channels_and_map_sizes() -> None:
+    blocks = vgg11_blocks()
+    hidden = torch.zeros(2, 3, 32, 32)
+    shapes = []
+    for block in blocks:
+        hidden = block(hidden)
+        shapes.append(tuple(hidden.shape[1:]))
+    map_sizes = (16, 8, 8, 4, 4, 2, 2, 1)
+    expected = [
+        (channels, size, size) for channels, size in zip(VGG11_CHANNELS, map_sizes, strict=True)
+    ]
+    assert shapes == expected
+
+
+def test_vgg11_blocks_have_the_paper_parameter_count() -> None:
+    parameter_count = sum(parameter.numel() for parameter in vgg11_blocks().parameters())
+    assert parameter_count == VGG11_PARAMETER_COUNT
+
+
+def test_parameter_groups_exempt_only_biases_from_weight_decay() -> None:
+    blocks = vgg11_blocks()
+    decayed, not_decayed = parameter_groups([blocks])
+    assert "weight_decay" not in decayed
+    assert not_decayed["weight_decay"] == 0.0
+    decayed_parameters = decayed["params"]
+    not_decayed_parameters = not_decayed["params"]
+    assert isinstance(decayed_parameters, list)
+    assert isinstance(not_decayed_parameters, list)
+    assert all(parameter.dim() == 4 for parameter in decayed_parameters)
+    assert all(parameter.dim() == 1 for parameter in not_decayed_parameters)
+    assert len(decayed_parameters) + len(not_decayed_parameters) == 16
+
+
+def test_schedule_warms_up_linearly_from_the_start_rate() -> None:
+    schedule = LearningRateSchedule(1e-3, 0.0, 1e-6, warmup_epochs=10, max_epochs=800)
+    assert schedule.at_epoch(0) == 0.0
+    assert schedule.at_epoch(3) == pytest.approx(3e-3 / 9)
+    assert schedule.at_epoch(9) == pytest.approx(1e-3)
+
+
+def test_schedule_follows_the_pl_bolts_cosine_after_warmup() -> None:
+    schedule = LearningRateSchedule(1e-3, 0.0, 1e-6, warmup_epochs=10, max_epochs=800)
+    assert schedule.at_epoch(10) == pytest.approx(1e-3)
+    assert schedule.at_epoch(405) == pytest.approx((1e-3 + 1e-6) / 2)
+    last = 1e-6 + (1e-3 - 1e-6) * (1 + math.cos(math.pi * 789 / 790)) / 2
+    assert schedule.at_epoch(799) == pytest.approx(last)
+
+
+def test_schedule_rejects_epochs_outside_the_run() -> None:
+    schedule = LearningRateSchedule(1e-3, 0.0, 1e-6, warmup_epochs=10, max_epochs=20)
+    with pytest.raises(ValueError, match="outside"):
+        schedule.at_epoch(20)
+
+
+def test_shuffled_condition_uses_full_lpl_coefficients() -> None:
+    assert Condition.LPL_SHUFFLED.ablation() is Ablation.LPL
+    assert Condition.LPL_SHUFFLED.shuffles_positives
+
+
+def test_baseline_conditions_have_no_lpl_loss() -> None:
+    for condition in (Condition.SUPERVISED, Condition.RANDOM_INIT, Condition.PIXELS):
+        assert condition.ablation() is None
+
+
+def test_supervised_step_keeps_each_heads_gradient_in_its_block() -> None:
+    torch.manual_seed(0)
+    blocks = vgg11_blocks()
+    heads = classifier_heads()
+    # lr 0 keeps the weights, so the gradients can be compared after the step.
+    optimizer = torch.optim.SGD([*blocks.parameters(), *heads.parameters()], lr=0.0)
+    views = _views(4, seed=1)
+    labels = torch.tensor([0, 1, 2, 3])
+    supervised_step(blocks, heads, optimizer, views, labels)
+    first_block = blocks[0]
+    assert isinstance(first_block, nn.Sequential)
+    first_conv = first_block[0]
+    assert isinstance(first_conv, nn.Conv2d)
+    step_gradient = first_conv.weight.grad
+    assert step_gradient is not None
+    step_gradient = step_gradient.clone()
+    blocks.zero_grad()
+    first_block = nn.ModuleList([blocks[0]])
+    first = layer_local_forward(first_block, views[0])[0]
+    second = layer_local_forward(first_block, views[1])[0]
+    head_loss = 0.5 * (
+        functional.cross_entropy(heads[0](first), labels)
+        + functional.cross_entropy(heads[0](second), labels)
+    )
+    head_loss.backward()
+    head_gradient = first_conv.weight.grad
+    assert head_gradient is not None
+    assert torch.allclose(step_gradient, head_gradient, atol=1e-6)
+
+
+def test_epoch_means_weight_steps_by_batch_size() -> None:
+    epoch_means = EpochMeans()
+    epoch_means.add({"loss": 1.0}, batch_size=3)
+    epoch_means.add({"loss": 5.0}, batch_size=1)
+    assert epoch_means.means() == {"loss": 2.0}
+    assert epoch_means.steps == 2
+
+
+def test_epoch_means_refuse_a_non_finite_loss() -> None:
+    with pytest.raises(FloatingPointError):
+        EpochMeans().add({"loss": float("nan")}, batch_size=2)
+
+
+def test_train_epoch_stops_after_the_smoke_step_limit() -> None:
+    config = load_convnet_config(CONFIG_PATH).for_smoke()
+    torch.manual_seed(0)
+    network = Network(vgg11_blocks(), heads=None)
+    optimizer = build_optimizer(network, config.training)
+    labels = torch.zeros(4, dtype=torch.long)
+    batches = [(_views(4, seed), labels) for seed in range(10)]
+    epoch_means = train_epoch(network, optimizer, batches, config, torch.device("cpu"))
+    assert epoch_means.steps == config.smoke.max_steps_per_epoch
+    assert set(epoch_means.means()) >= {"train/pred_l1", "train/hebb_l8", "train/decorr_l8"}

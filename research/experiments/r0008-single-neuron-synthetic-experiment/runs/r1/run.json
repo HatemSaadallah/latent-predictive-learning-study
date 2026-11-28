@@ -1,0 +1,17 @@
+{
+  "run": "r1",
+  "card": "r0008-single-neuron-synthetic-experiment",
+  "kind": "smoke",
+  "target": "local",
+  "started_ms": 1795874155625,
+  "job_id": null,
+  "remote_dir": null,
+  "environment": {
+    "git_rev": "1dc87e5166cb5fe05d7c3d266c78f37be736f8ef",
+    "git_dirty": true,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 550.163.01, 8188 MiB",
+    "uv_lock_sha256": "acefa944f1d0ae854f1a0efe21cb9c46c54b442504242c723be37b77cf1d0c78",
+    "host": "hatem"
+  },
+  "config_hash": "8fc8fbebcd8a561811fdec2cc79163f4fb93acf446cdc779a5993673abee5e29"
+}

@@ -1,0 +1,75 @@
+from pathlib import Path
+
+import pytest
+import yaml
+from pydantic import ValidationError
+
+from neuroscience_project.lpl.convnet import Condition
+from neuroscience_project.lpl.convnet_config import ConvNetConfig, load_convnet_config
+
+CONFIG_PATH = Path("research/experiments/convnet/config.yaml")
+
+
+def _raw_config() -> dict[str, object]:
+    with CONFIG_PATH.open() as handle:
+        return yaml.safe_load(handle)
+
+
+def test_experiment_config_is_full_lpl_with_the_code_hyperparameters() -> None:
+    config = load_convnet_config(CONFIG_PATH)
+    lpl_config = config.lpl_config()
+    assert config.condition is Condition.LPL
+    assert lpl_config is not None
+    assert (lpl_config.coefficients.predictive, lpl_config.coefficients.hebbian) == (1.0, 1.0)
+    assert lpl_config.coefficients.decorrelation == 10.0
+    assert lpl_config.variance_epsilon == 1e-4
+    assert config.training.batch_size == 1024
+
+
+def test_condition_override_selects_the_ablation() -> None:
+    config = load_convnet_config(CONFIG_PATH).with_overrides(Condition.HEBB_OFF, seeds=None)
+    lpl_config = config.lpl_config()
+    assert lpl_config is not None
+    assert lpl_config.coefficients.hebbian == 0.0
+    assert lpl_config.coefficients.predictive == 1.0
+
+
+def test_seed_override_rejects_a_repeated_seed() -> None:
+    config = load_convnet_config(CONFIG_PATH)
+    with pytest.raises(ValidationError, match="twice"):
+        config.with_overrides(None, seeds=[1, 1])
+
+
+def test_smoke_cut_shortens_training_and_keeps_the_condition() -> None:
+    config = load_convnet_config(CONFIG_PATH).with_overrides(Condition.SUPERVISED, seeds=None)
+    smoke = config.for_smoke()
+    assert smoke.condition is Condition.SUPERVISED
+    assert smoke.seeds == config.smoke.seeds
+    assert smoke.training.epochs == config.smoke.epochs
+    assert smoke.training.max_steps_per_epoch == config.smoke.max_steps_per_epoch
+    assert smoke.evaluation.probe.epochs == config.smoke.probe_epochs
+
+
+def test_timing_cut_trains_whole_epochs_with_the_real_probe() -> None:
+    config = load_convnet_config(CONFIG_PATH)
+    timing = config.for_timing()
+    assert timing.training.max_steps_per_epoch is None
+    assert timing.training.epochs == config.timing.epochs
+    assert timing.training.batch_size == config.training.batch_size
+    assert timing.evaluation.probe.epochs == config.evaluation.probe.epochs
+
+
+def test_config_rejects_an_unknown_key() -> None:
+    raw = _raw_config()
+    raw["learning_rate"] = 0.1
+    with pytest.raises(ValidationError):
+        ConvNetConfig.model_validate(raw)
+
+
+def test_config_rejects_a_run_shorter_than_its_warmup() -> None:
+    raw = _raw_config()
+    training = raw["training"]
+    assert isinstance(training, dict)
+    training["epochs"] = 5
+    with pytest.raises(ValidationError, match="warmup"):
+        ConvNetConfig.model_validate(raw)

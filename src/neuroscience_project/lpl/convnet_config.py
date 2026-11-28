@@ -82,14 +82,19 @@ class EvaluationSettings(BaseModel):
     probe: ProbeConfig
 
 
-class SmokeSettings(BaseModel):
-    """What a smoke run (`RLAB_SMOKE=1`) changes: fewer seeds, epochs and steps."""
+class ShortRunSettings(BaseModel):
+    """What a short run changes: fewer seeds and epochs, and optionally fewer steps.
+
+    Two sections use it: `smoke` (`RLAB_SMOKE=1`, a few steps to exercise the code) and
+    `timing` (`RLAB_TIMING=1`, whole epochs to measure their time and memory, card r0010).
+    """
 
     model_config = FROZEN
 
     seeds: list[int] = Field(min_length=1)
     epochs: int = Field(ge=1)
-    max_steps_per_epoch: int = Field(ge=1)
+    # None trains on every batch, as a production epoch does.
+    max_steps_per_epoch: int | None = Field(ge=1)
     monitor_every_epochs: int = Field(ge=1)
     probe_epochs: int = Field(ge=1)
 
@@ -105,7 +110,8 @@ class ConvNetConfig(BaseModel):
     data: DataSettings
     training: TrainingSettings
     evaluation: EvaluationSettings
-    smoke: SmokeSettings
+    smoke: ShortRunSettings
+    timing: ShortRunSettings
 
     @model_validator(mode="after")
     def _check_seeds(self) -> "ConvNetConfig":
@@ -135,21 +141,31 @@ class ConvNetConfig(BaseModel):
         return ConvNetConfig.model_validate(updated)
 
     def for_smoke(self) -> "ConvNetConfig":
-        """The same condition cut down to the smoke seeds, epochs and steps.
+        """The same condition cut down to the smoke seeds, epochs and steps."""
+        return self.for_short_run(self.smoke)
+
+    def for_timing(self) -> "ConvNetConfig":
+        """The same condition cut down to the timing seeds and whole epochs."""
+        return self.for_short_run(self.timing)
+
+    def for_short_run(self, short_run: ShortRunSettings) -> "ConvNetConfig":
+        """The same condition with a short run's seeds, epochs, steps and monitoring.
 
         model_copy skips validation, so the epochs-after-warmup rule does not apply here: a
-        smoke run stays inside the warmup, which is all it needs to exercise the code.
+        short run stays inside the warmup, which is all it needs to exercise or time the code.
         """
-        smoke = self.smoke
         training = self.training.model_copy(
-            update={"epochs": smoke.epochs, "max_steps_per_epoch": smoke.max_steps_per_epoch}
+            update={
+                "epochs": short_run.epochs,
+                "max_steps_per_epoch": short_run.max_steps_per_epoch,
+            }
         )
-        probe = self.evaluation.probe.model_copy(update={"epochs": smoke.probe_epochs})
+        probe = self.evaluation.probe.model_copy(update={"epochs": short_run.probe_epochs})
         evaluation = self.evaluation.model_copy(
-            update={"monitor_every_epochs": smoke.monitor_every_epochs, "probe": probe}
+            update={"monitor_every_epochs": short_run.monitor_every_epochs, "probe": probe}
         )
         return self.model_copy(
-            update={"seeds": smoke.seeds, "training": training, "evaluation": evaluation}
+            update={"seeds": short_run.seeds, "training": training, "evaluation": evaluation}
         )
 
 

@@ -1,0 +1,4 @@
+$ uv sync --locked
+Resolved 57 packages in 1ms
+Checked 54 packages in 0.28ms
+# exit status: 0

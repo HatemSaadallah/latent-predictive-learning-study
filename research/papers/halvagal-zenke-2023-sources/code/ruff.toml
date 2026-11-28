@@ -1,0 +1,2 @@
+# Vendored third-party source kept verbatim as reading evidence; never lint or reformat it.
+exclude = ["*"]

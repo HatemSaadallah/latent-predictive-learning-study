@@ -1,0 +1,4 @@
+$ nvidia-smi --query-gpu=name,driver_version,compute_cap,memory.total --format=csv
+name, driver_version, compute_cap, memory.total [MiB]
+NVIDIA GeForce RTX 4060 Laptop GPU, 550.163.01, 8.9, 8188 MiB
+# exit status: 0

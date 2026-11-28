@@ -105,6 +105,49 @@ def test_vectorised_runs_match_the_notebook_trainer_step_for_step() -> None:
         torch.testing.assert_close(simulation.weights[index], expected, rtol=1e-5, atol=1e-6)
 
 
+def _runs_by_grid_point(specs: list[RunSpec]) -> dict[tuple[str, int], list[int]]:
+    runs: dict[tuple[str, int], list[int]] = {}
+    for index, spec in enumerate(specs):
+        runs.setdefault((spec.panel, spec.grid_index), []).append(index)
+    return runs
+
+
+def _assert_shared_across_rules(values: Tensor, specs: list[RunSpec]) -> None:
+    for indices in _runs_by_grid_point(specs).values():
+        for index in indices[1:]:
+            assert torch.equal(values[index], values[indices[0]])
+
+
+def test_rules_at_a_grid_point_see_identical_training_inputs() -> None:
+    config = _config({"a": _all_rules_panel(), "b": _all_rules_panel(0.0)}, steps=1000)
+    specs = build_run_specs(config)
+    simulation = SingleNeuronSimulation(config, specs, seed=4)
+    _assert_shared_across_rules(simulation.points, specs)
+    for _ in range(20):
+        simulation.step()
+        _assert_shared_across_rules(simulation.points, specs)
+
+
+def test_rules_at_a_grid_point_share_validation_points_and_initial_weights() -> None:
+    config = _config({"a": _all_rules_panel(), "b": _all_rules_panel(0.0)}, steps=1000)
+    specs = build_run_specs(config)
+    simulation = SingleNeuronSimulation(config, specs, seed=4)
+    _assert_shared_across_rules(simulation.validation_points, specs)
+    _assert_shared_across_rules(simulation.validation_signs, specs)
+    _assert_shared_across_rules(simulation.weights, specs)
+
+
+def test_different_grid_points_get_their_own_inputs() -> None:
+    config = _config({"a": _all_rules_panel(), "b": _all_rules_panel()}, steps=1000)
+    specs = build_run_specs(config)
+    simulation = SingleNeuronSimulation(config, specs, seed=4)
+    simulation.step()
+    first_runs = [indices[0] for indices in _runs_by_grid_point(specs).values()]
+    for position, index in enumerate(first_runs):
+        for other in first_runs[position + 1 :]:
+            assert not torch.equal(simulation.points[index], simulation.points[other])
+
+
 def test_chains_keep_their_cluster_without_crossovers() -> None:
     generator = torch.Generator().manual_seed(0)
     signs = torch.tensor([[1.0, -1.0] * 50])

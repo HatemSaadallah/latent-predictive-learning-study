@@ -1,0 +1,3 @@
+$ uv run python -m neuroscience_project.lpl.view_samples --out research/evidence/r0006-cifar-10-split-and-augmentation/view_samples.png
+wrote research/evidence/r0006-cifar-10-split-and-augmentation/view_samples.png
+# exit status: 0

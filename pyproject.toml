@@ -3,7 +3,14 @@ name = "neuroscience_project"
 version = "0.1.0"
 description = "Research code for neuroscience_project"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2", "pyyaml>=6"]
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.4.6",
+    "pydantic>=2",
+    "pyyaml>=6",
+    "torch>=2.14.1",
+    "torchvision>=0.29.1",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "pyright>=1.1.380"]
@@ -24,3 +31,16 @@ select = ["E", "F", "I", "B", "UP", "SIM", "PTH", "N"]
 [tool.pyright]
 include = ["src", "tests"]
 typeCheckingMode = "standard"
+
+[tool.uv]
+# Only this Linux laptop runs the code; skipping other platforms keeps the lock small.
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+torchvision = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

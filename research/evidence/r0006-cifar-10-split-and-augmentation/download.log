@@ -1,0 +1,3 @@
+$ uv run python -m neuroscience_project.lpl.data
+CIFAR-10 present and checked in data/cifar10
+# exit status: 0

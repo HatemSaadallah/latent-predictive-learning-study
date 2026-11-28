@@ -1,0 +1,5 @@
+$ rlab data hash data/cifar10-audit/pretrain.sha256.txt data/cifar10-audit/val.sha256.txt data/cifar10-audit/test.sha256.txt
+data/cifar10-audit/pretrain.sha256.txt  sha256 1cf0cb6723688b7b88a49656e897f55301d1fb8b8354211e760027f57e6d0e89  40000 distinct rows
+data/cifar10-audit/val.sha256.txt  sha256 024fd138cd2058212545f63f63265c495dd736c3591021d5af9638f1d2ba9fc8  10000 distinct rows
+data/cifar10-audit/test.sha256.txt  sha256 5758443d02fd9ddb2aa3adcf7fe2ad050d08cea5c6886fd664525bdaefc34ce3  10000 distinct rows
+# exit status: 0

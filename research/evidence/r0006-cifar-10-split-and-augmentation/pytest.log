@@ -1,0 +1,47 @@
+$ uv run pytest -v -rA tests/test_lpl_data.py tests/test_near_duplicates.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- /data/neuroscience-project/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /data/neuroscience-project
+configfile: pyproject.toml
+collecting ... collected 17 items
+
+tests/test_lpl_data.py::test_split_has_paper_sizes PASSED                [  5%]
+tests/test_lpl_data.py::test_pretrain_and_val_partition_the_train_set PASSED [ 11%]
+tests/test_lpl_data.py::test_monitor_splits_partition_val PASSED         [ 17%]
+tests/test_lpl_data.py::test_split_matches_pl_bolts_random_split PASSED  [ 23%]
+tests/test_lpl_data.py::test_load_split_matches_frozen_hashes PASSED     [ 29%]
+tests/test_lpl_data.py::test_split_refuses_test_set_indices PASSED       [ 35%]
+tests/test_lpl_data.py::test_two_views_of_one_image_differ PASSED        [ 41%]
+tests/test_lpl_data.py::test_views_repeat_under_the_same_torch_seed PASSED [ 47%]
+tests/test_lpl_data.py::test_grayscale_rate_matches_paper_probability PASSED [ 52%]
+tests/test_lpl_data.py::test_eval_transform_is_deterministic_and_normalised PASSED [ 58%]
+tests/test_lpl_data.py::test_pretrain_pairs_yield_two_views_and_a_label PASSED [ 64%]
+tests/test_lpl_data.py::test_test_split_is_the_official_test_set PASSED  [ 70%]
+tests/test_lpl_data.py::test_view_transform_follows_the_paper_code_order_and_settings PASSED [ 76%]
+tests/test_near_duplicates.py::test_finds_a_brightness_and_contrast_changed_copy PASSED [ 82%]
+tests/test_near_duplicates.py::test_finds_a_mirrored_copy_and_marks_it_flipped PASSED [ 88%]
+tests/test_near_duplicates.py::test_same_set_search_never_matches_an_image_with_itself PASSED [ 94%]
+tests/test_near_duplicates.py::test_unrelated_random_images_are_not_candidates PASSED [100%]
+
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_lpl_data.py::test_split_has_paper_sizes
+PASSED tests/test_lpl_data.py::test_pretrain_and_val_partition_the_train_set
+PASSED tests/test_lpl_data.py::test_monitor_splits_partition_val
+PASSED tests/test_lpl_data.py::test_split_matches_pl_bolts_random_split
+PASSED tests/test_lpl_data.py::test_load_split_matches_frozen_hashes
+PASSED tests/test_lpl_data.py::test_split_refuses_test_set_indices
+PASSED tests/test_lpl_data.py::test_two_views_of_one_image_differ
+PASSED tests/test_lpl_data.py::test_views_repeat_under_the_same_torch_seed
+PASSED tests/test_lpl_data.py::test_grayscale_rate_matches_paper_probability
+PASSED tests/test_lpl_data.py::test_eval_transform_is_deterministic_and_normalised
+PASSED tests/test_lpl_data.py::test_pretrain_pairs_yield_two_views_and_a_label
+PASSED tests/test_lpl_data.py::test_test_split_is_the_official_test_set
+PASSED tests/test_lpl_data.py::test_view_transform_follows_the_paper_code_order_and_settings
+PASSED tests/test_near_duplicates.py::test_finds_a_brightness_and_contrast_changed_copy
+PASSED tests/test_near_duplicates.py::test_finds_a_mirrored_copy_and_marks_it_flipped
+PASSED tests/test_near_duplicates.py::test_same_set_search_never_matches_an_image_with_itself
+PASSED tests/test_near_duplicates.py::test_unrelated_random_images_are_not_candidates
+============================== 17 passed in 2.63s ==============================
+# exit status: 0

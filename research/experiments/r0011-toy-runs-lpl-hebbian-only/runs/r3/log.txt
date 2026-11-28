@@ -1,0 +1,3 @@
+2026-11-28 15:13:17,702 neuroscience_project.envinfo: recorded environment in /data/neuroscience-project/research/experiments/r0011-toy-runs-lpl-hebbian-only/runs/r3/env.json (torch 2.14.1+cu126)
+2026-11-28 15:13:19,217 neuroscience_project.lpl.toy: seed 0: 353 runs × 1000 steps in 1.5 s
+2026-11-28 15:13:19,224 __main__: 1 seeds done in 1.5 s; outputs in /data/neuroscience-project/research/experiments/r0011-toy-runs-lpl-hebbian-only/runs/r3

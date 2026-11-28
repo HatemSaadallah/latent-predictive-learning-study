@@ -1,0 +1,10 @@
+$ uv run python -m neuroscience_project.lpl.split_audit --out research/evidence/r0006-cifar-10-split-and-augmentation/split_audit.json --hash-dir data/cifar10-audit
+INFO near-duplicate search: val against pretrain
+INFO near-duplicate search: test against pretrain
+INFO near-duplicate search: test against val
+INFO near-duplicate search: val_eval against val_fit
+INFO near-duplicate search: pretrain against pretrain
+INFO near-duplicate search: val against val
+INFO near-duplicate search: test against test
+wrote research/evidence/r0006-cifar-10-split-and-augmentation/split_audit.json and 3 hash files in data/cifar10-audit
+# exit status: 0

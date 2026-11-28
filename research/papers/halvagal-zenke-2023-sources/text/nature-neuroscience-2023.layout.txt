@@ -1,0 +1,1912 @@
+nature neuroscience
+
+Article                                                                                                  https://doi.org/10.1038/s41593-023-01460-y
+
+
+The combination of Hebbian and
+predictive plasticity learns invariant object
+representations in deep sensory networks
+
+Received: 25 July 2022                               Manu Srinath Halvagal           1,2
+                                                                                           & Friedemann Zenke         1,2
+
+
+
+Accepted: 8 September 2023
+
+Published online: 12 October 2023                    Recognition of objects from sensory stimuli is essential for survival. To
+                                                     that end, sensory networks in the brain must form object representations
+    Check for updates
+                                                     invariant to stimulus changes, such as size, orientation and context.
+                                                     Although Hebbian plasticity is known to shape sensory networks, it fails to
+                                                     create invariant object representations in computational models, raising
+                                                     the question of how the brain achieves such processing. In the present
+                                                     study, we show that combining Hebbian plasticity with a predictive form of
+                                                     plasticity leads to invariant representations in deep neural network models.
+                                                     We derive a local learning rule that generalizes to spiking neural networks
+                                                     and naturally accounts for several experimentally observed properties of
+                                                     synaptic plasticity, including metaplasticity and spike-timing-dependent
+                                                     plasticity. Finally, our model accurately captures neuronal selectivity
+                                                     changes observed in the primate inferotemporal cortex in response to
+                                                     altered visual experience. Thus, we provide a plausible normative theory
+                                                     emphasizing the importance of predictive plasticity mechanisms for
+                                                     successful representational learning.
+
+
+Recognition of invariant objects and concepts from diverse sensory             responses3,4. This resemblance proffers DNNs as potential tools to
+inputs is crucial for perception. Watching a dog run evokes a series of        elucidate neural information processing in the brain5,6.
+distinct retinal activity patterns that differ substantially depending              Unfortunately, standard deep learning methods are difficult to rec-
+on the animal’s posture, lighting conditions or visual context (Fig. 1a).      oncile with biology. On the one hand, they rely on backpropagation, an
+If we looked at a cat instead, the resulting activity patterns would be        algorithm considered biologically implausible, although neurobiology
+different still. That we can effortlessly distinguish dogs from cats is        may implement effective alternatives5,7–10. On the other hand, humans
+remarkable. It requires mapping entangled input patterns, which lie            and animals cannot learn through strong label-based supervision,
+on manifolds that ‘hug’ each other like crumpled-up sheets of paper,           because this would require knowledge of a label for every input pattern.
+to disentangled neuronal activity patterns, which encode the under-                 In the present study, we show that self-supervised learning (SSL),
+lying factors so downstream neurons can easily read them out1. Such            a family of unsupervised machine-learning algorithms, may offer a
+transformations require deep sensory networks with specific net-               remedy. SSL does not need labeled data but instead relies on predic-
+work connectivity shaped through experience-dependent plasticity               tion, a notion also supported by neurobiology11–16. Prediction can hap-
+(Fig. 1b). However, current data-driven plasticity models fail to establish    pen in the input space by, for instance, reconstructing one part of an
+the necessary connectivity in simulated deep sensory networks. At the          image from another, as for autoencoders17, or by predicting the next
+same time, supervised machine-learning algorithms do yield suitable            word in a sentence, as done in language models. Alternatively, predic-
+connectivity2 in deep neural networks (DNNs) that further reproduce            tion can occur in latent space by requiring internal representations
+essential aspects of the representational geometry of biological neural        of related inputs to predict each other18,19. Latent space prediction is
+
+
+Friedrich Miescher Institute for Biomedical Research, Basel, Switzerland. 2Faculty of Science, University of Basel, Basel, Switzerland.
+1
+
+
+   e-mail: friedemann.zenke@fmi.ch
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                      1906
+Article                                                                                                                              https://doi.org/10.1038/s41593-023-01460-y
+
+
+                          a                                                      b
+                                                                                                                                              Disentangled
+
+
+                                                                                                                                                   ‘Cat’
+
+
+
+
+                            Input neuron 2
+
+
+
+
+                                                                                                                          Neuron 2
+                                                               Time                                                                             ‘Dog’
+
+                                                    Input neuron 1                                                                             Neuron 1
+
+
+
+                          c                                                      d                                    e
+                                                                                                                                               z
+                                                                      Collapse                                                            w
+                                             Pull                                    Pull
+
+
+
+
+                                                                                                                          ∆w
+                                                                                                                                                θ
+                                                    Pull
+                                                                                                    Pull                                                     z
+                                                                                        Push
+                                                       Pull      Pull                                                                 θ
+
+
+
+
+                                                                                                                          z
+                                                              Time                          Time                                                   Time
+
+Fig. 1 | Disentangling sensory stimuli with plastic neural networks.                          ‘collapse’, whereby all inputs are mapped to the same output and thereby become
+a, Schematic of an evoked response in sensory input neurons. The neuronal                     indistinguishable (right). d, SSL avoids collapse by adding a repelling force that
+response patterns for distinct stimuli correspond to points in a high dimensional             acts on temporally distant representations that are often semantically unrelated.
+space spanned by the neuronal activity levels. The response patterns from                     e, Plot of postsynaptic neuronal activity, z, over time (bottom) and a Hebbian
+different stimulus classes, for example, cats and dogs, form a low-dimensional                learning rule (top33,35), which characterizes the sign and magnitude of synaptic
+manifold in the space of all possible response patterns. Generally, different                 weight change, Δw, as a function of postsynaptic activity, z. Notably, the sign
+class manifolds are entangled, which means that the stimulus identity cannot                  of plasticity depends on whether the evoked responses are above or below
+be readily decoded from a linear combination of the neuronal activities.                      the plasticity threshold θ. Using the example of neuron 1 in b, the learning rule
+b, Sketch of a DNN (left) that transforms inputs into disentangled internal                   potentiates synapses that are active when a ‘Cat’ stimulus is shown, whereas
+representations that are linearly separable (right). c, Schematic of how predictive           ‘Dog’ stimuli induce LTD. This effectively pushes the evoked neuronal activity
+learning influences latent representations (left). Learning tries to ‘pull’ together          levels corresponding to both stimuli away from each other, thereby preventing
+representations that frequently co-occur close in time (bottom). However,                     representational collapse.
+without opposing forces, such learning dynamics lead to representational
+
+
+
+
+more compelling from a neuroscience perspective because it does not                           SSL with Hebbian plasticity. Specifically, the local learning rules derived
+require an explicit decoder network that computes prediction errors at                        within our framework combine a plasticity threshold, as observed in
+the input, that is, the sensory periphery, for which there is little experi-                  experiments (Fig. 1e)27,31–34, with a predictive component, inspired by
+mental support. Instead, latent prediction errors are computed locally                        SSL and SFA, that renders neurons selective to temporally contiguous
+or at network outputs (compare Fig. 1) and drive learning by ‘pulling’                        features in their inputs. When applied to the layers of deep hierarchical
+together related internal representations for stimuli that frequently                         networks, LPL yields disentangled representations of objects present in
+occur close in time (Fig. 1c), similar to slow feature analysis (SFA)20,21.                   natural images without requiring labels or negative samples. Crucially,
+      However, a major issue with this strategy is that, without any forces                   LPL effectively disentangles representations as a local learning rule
+opposing this representational pull, such learning inevitably leads to ‘rep-                  without requiring explicit spatial credit assignment mechanisms. Still,
+resentational collapse’, whereby all inputs are mapped to the same inter-                     credit assignment capabilities can further improve its effectiveness.
+nal activity pattern that precludes linear separability (Fig. 1c). One typical                We demonstrate that LPL captures central findings of unsupervised
+solution to this issue is to add forces that ‘push’ representations corre-                    visual learning experiments in monkeys and in spiking neural networks
+sponding to different unrelated stimuli away from each other (Fig. 1d).                       (SNNs) and naturally yields a classic spike-timing-dependent plastic-
+This is usually done by invoking so-called ‘negative samples’, which are                      ity (STDP) window, including its experimentally observed firing-rate
+inputs that do not frequently occur together in time. This approach has                       dependence27. These findings suggest that LPL constitutes a plausible
+been linked to biologically plausible, three-factor learning rules22,23, but it               normative plasticity mechanism that may underlie representational
+requires constantly switching the sign of plasticity depending on whether                     learning in biological brains.
+or not two successive inputs are related to each other. Yet, it is unknown
+whether and how such a rapid sign switch is implemented in the brain.                         Results
+      Another possible solution for avoiding representational collapse                        To study the interplay of Hebbian and predictive plasticity in sensory
+without negative samples is to prevent neuronal activity from becom-                          representational learning, we derived a plasticity model from an SSL
+ing constant over time, for instance, by maximizing the variance of                           objective function that is reminiscent of and extends the classic Bien-
+the activity24. It is interesting that variance maximization is a known                       enstock–Cooper–Munro (BCM) learning rule33,35 (Methods and Supple-
+signature of Hebbian plasticity25,26, which has been found ubiquitously                       mentary Note 1). According to our learning rule, the temporal dynamics
+in the brain27,28. Although Hebbian learning is usually thought of as the                     of a synaptic weight Wj are given by:
+primary plasticity mechanism rather than playing a supporting role,
+Hebbian plasticity alone has had limited success at disentangling                                          dWj                        ⎛ dz(t)                              ⎞
+                                                                                                                                                        λ
+representations in DNNs5,29,30.                                                                               (t) = ηxj (t)f ′ (a(t)) ⎜ −          +         (z(t) −  ̄ ⎟
+                                                                                                                                                                     z(t))      (1)
+                                                                                                           dt                         ⎜⏟⎵⏟⎵⏟ dt      σz (t)
+                                                                                                                                                     ⏟⎵  ⎵⎵2⎵⎵⏟⎵⎵⎵⎵⎵⏟⎟
+      This article introduces latent predictive learning (LPL), a concep-
+                                                                                                                                      ⎝ predictive          Hebbian        ⎠
+tual learning framework that overcomes this limitation and reconciles
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                                                    1907
+Article                                                                                                                                                 https://doi.org/10.1038/s41593-023-01460-y
+
+
+                            a                                         b                                                             c
+                                 σx
+                                                   x(t)      y(t)
+                                                                                    1.0
+
+
+
+
+                                                                    x-selectivity
+                                                                                                                                              2.0
+                                             σy                                                  LPL                                                                    LPL
+
+
+
+
+                                                                                                                                   Activity
+                                                          z(t)                      0.5
+                                                                                                 Pred. off                                                              Pred. off
+                                                                                                 Oja                                                                    Hebb. off
+                                                                                     0                                                         0
+                            y                        Predict
+                                                                                          10–2     10–1      100      101    102                    0           5,000        10,000
+                                 x                   z(t + 1)
+                                                                                                             σy                                             Training steps
+
+Fig. 2 | LPL learns predictive features. a, Illustration of the 2D synthetic data-                                always becomes selective to cluster identity. Oja’s rule finds PC1, the direction of
+generating process. Consecutive data points predominantly stay within the                                         highest variance, which switches to the noise direction at σy = 1. LPL without the
+same cluster separated along the x direction and are drawn independently from                                     predictive component shows the same behavior. Selectivity values were averaged
+the corresponding normal distribution centered in that cluster (left). These                                      over ten random seeds. The shaded area corresponds to 1 s.d. c, Mean output
+data are fed into a linear neuron that learns via LPL (right). b, Cluster selectivity                             activity of the neuron over training time for σy = 1 under different versions of LPL.
+of the features learned by LPL with and without the predictive term (Pred. off)                                   LPL initially increases its response and saturates at some activity level, even when
+and by Oja’s rule for different values of σy. By varying σy, we obtain a family of                                the predictive term is disabled. However, without the Hebbian term (Hebb. off),
+sequences with different amplitudes of within-cluster transitions (top). LPL                                      the activity collapses to zero.
+selects temporally contiguous features and therefore ensures that the neuron
+
+
+
+
+where η is a small positive learning rate, xj(t) denotes the activity of                                          LPL finds contiguous features in temporal data
+the presynaptic neuron j, z(t) = f(a(t)) is the neuronal activity with the                                        To investigate the functional advantages of LPL over BCM and other
+activation function f and the net input current a(t) = ∑kWkxk(t). We                                              classic Hebbian learning rules (Supplementary Note 2), we designed
+call the first term in parentheses the predictive term because it pro-                                            a synthetic two-dimensional (2D) learning task in which we paramet-
+motes learning of slow features20,21 by effectively ‘pulling together’                                            rically controlled the proportion of predictable changes between
+postsynaptic responses to temporally consecutive input stimuli.                                                   subsequent observations (Fig. 2a and Methods). The data sequence
+Importantly, it cancels when the neural activity does not change and,                                             consisted of noisy inputs from two clusters separated along the x axis.
+therefore, accurately predicts future activity. In the absence of any                                             Consecutive inputs had a high probability of staying within the same
+additional constraints, the predictive term leads to collapsing                                                   cluster, thus making cluster identity a temporally contiguous feature.
+neuronal activity levels20. In our model, collapse is prevented by the                                            By varying the noise amplitude, σy, in the y direction, we controlled the
+Hebbian term in which z(t)̄ , the running average of the neuronal activ-                                          amount of unpredictable changes. We simulated a single rate neuron
+ity, appears, reminiscent of BCM theory 33,35. Its strength further                                               with different datasets for varying σy, whereas the two input connec-
+depends on an online estimate of the postsynaptic variance of                                                     tions were plastic and evolved according to the LPL rule (equation (1))
+neuronal activity σ2z (t) . This modification posits an additional                                                until convergence. We then measured neuronal selectivity to cluster
+metaplasticity mechanism controlling the balance between predictive                                               identity (Methods).
+and Hebbian plasticity depending on the postsynaptic neuron’s                                                          We found that LPL rendered the neuron selective to the cluster
+past activity.                                                                                                    identity for a large range of σy values (Fig. 2b). However, without the
+      To make the link to BCM explicit, we rearrange the terms in equa-                                           predictive term, the selectivity to cluster identity was lost for large σy
+tion (1) to give:                                                                                                 values. This behaviour was expected because omitting the predictive
+                                                                                                                  term renders the learning rule purely Hebbian, which biases selectivity
+                                             ⎛                                 ⎞                                  toward directions of high variance. To illustrate this point, we repeated
+           dWj              xj (t)f ′ (a(t))                   σ (t)2 dz(t)
+                 (t) = ηλ                              ̄ + z
+                                             ⎜z(t) − (z(t)                    )⎟                     (2)          the same simulation with Oja’s rule, a classic Hebbian rule that finds the
+            dt                  σz (t)  2
+                                             ⎜       ⏟⎵⎵⎵⎵⎵⏟⎵⎵⎵⎵⎵⏟λ      dt ⎟                                     principal component (PC) in the input and found similar qualitative
+                                             ⎝         Sliding threshold ϴ(t) ⎠
+                                                                                                                  behaviour. Thus, LPL behaves fundamentally differently from purely
+                                                                                                                  Hebbian rules, by selecting predictable features in the input.
+where Θ(t) corresponds to a time-dependent sliding plasticity thresh-                                                  To confirm that the Hebbian term is essential for LPL to prevent
+old (compare Fig. 1e). Although the precise shape of the learning rule                                            representational collapse, we simulated learning without the Hebbian
+depends on the choice of neuronal activation function, its qualitative                                            term (compare equation (1)). We observed that the neuron’s activity
+behavior remains unchanged as long as the function is monotonic                                                   collapses to zero firing rate as expected (Fig. 2c). Conversely, learning
+(Extended Data Fig. 1). Despite the commonalities, however, there                                                 with the Hebbian term but without the predictive term did not result in
+are three essential differences to the BCM model. First, in our model,                                            collapse. Therefore, LPL’s Hebbian component is essential to prevent
+the threshold depends only linearly on z(t)̄ (Extended Data Fig. 1b),                                             activity collapse.
+whereas, in BCM, the threshold is typically a supralinear function of                                                  Moreover, Hebbian plasticity needs to be dynamically regulated
+the moving average z(t)̄ . Second, the added dependence on the pre-                                               to prevent runaway activity36. In LPL this regulation is achieved by
+                dz
+dictive term − constitutes a separate mechanism that modulates                                                    inversely scaling the Hebbian term by a moving estimate of the variance
+                dt
+the plasticity threshold depending on the rate of change of the post-                                             of the postsynaptic activity σ2z (t). Without this variance modulation,
+synaptic activity (Extended Data Fig. 1c,d). Third, our model adds a                                              neural activity either collapsed or succumbed to runaway activity
+variance dependence that has diverse effects on the sliding threshold                                             depending on which term was dominant (Supplementary Note 3).
+when the neuronal output does not accurately predict future activity                                              Either case precluded the neuron from developing cluster selectivity.
+and, thus, changes rapidly. We will see that these modifications are                                              We verified that these findings generalized to higher-dimensional tasks
+crucial to representational learning from the temporal structure in                                               with more complex covariance structure (Supplementary Note 4).
+sensory inputs. As the predictive term encourages neurons to predict                                              Hence, the combination of the predictive with variance-modulated
+future activity at their output, and thus in latent space rather than                                             Hebbian metaplasticity in LPL is needed to learn invariant predictive
+the input space, we refer to equation (1) as the LPL rule.                                                        features independent of the covariance structure in the data.
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                                                                     1908
+Article                                                                                                                                                               https://doi.org/10.1038/s41593-023-01460-y
+
+
+                a                                                     b                                                                         c
+
+
+
+
+                                                                  Linear readout accuracy
+
+
+
+
+                                                                                                                                            Linear readout accuracy
+                                                                                                                         LPL                                          0.6                           LPL
+                                                                                                                         End to end                                                                 LPL shuffled
+                                                                                            0.6
+                                                                                                                                                                                                    Pred. off
+                                                                                                                         Pixel readout
+                                                                                                                                                                                                    Hebb. off
+                               Predict                                                                                   Chance level                                 0.4                           Decorr. off
+                                                                                            0.4
+
+                                                                                                                                                                      0.2
+                                                                                            0.2
+                                         Layer-local End-to-end
+                                                                                             0                                                                         0
+                Time
+                                                                                                                                                                            1   2   3   4   5   6      7     8
+
+
+
+
+                                                                                                   L
+
+
+                                                                                                            off
+
+
+
+                                                                                                                               ff
+
+
+                                                                                                                               ff
+                                                                                                  LP
+
+
+
+
+                                                                                                                             .o
+
+
+                                                                                                                            .o
+                                                                                                                                                                                        Layer
+
+
+
+
+                                                                                                            .
+                                                                                                         ed
+
+
+
+                                                                                                                     b
+
+
+                                                                                                                          rr
+                                                                                                                  eb
+
+
+                                                                                                                        co
+                                                                                                       Pr
+
+
+                                                                                                                H
+
+
+                                                                                                                      De
+                                                                            d                                                               e                         4.0
+
+                                                                                            40
+
+
+
+
+                                                                       Dimensionality
+                                                                                                                                                                      3.0
+
+
+
+
+                                                                                                                                          Mean activity
+                                                                                                                                                                      2.0
+                                                                                            20
+                                                                                                                                                                      1.0
+
+
+                                                                                                                                                                       0
+                                                                                             0
+                                                                                                  L                                                                         1   2   3   4   5   6      7     8
+
+
+
+
+                                                                                                           ff
+
+
+
+                                                                                                                       off
+
+
+
+                                                                                                                                    ff
+                                                                                                  LP
+
+                                                                                                                                                                                        Layer
+
+                                                                                                         .o
+
+
+
+
+                                                                                                                                  .o
+                                                                                                                    b.
+                                                                                                        ed
+
+
+
+
+                                                                                                                               rr
+                                                                                                                   eb
+
+
+
+                                                                                                                               co
+                                                                                                       Pr
+
+
+
+                                                                                                                  H
+
+
+
+                                                                                                                             De
+Fig. 3 | LPL disentangles representations in DNNs. a, Schematic of the DNN                                        the DNN after layer-local training. Data points are averages (n = 4) and error
+trained using LPL. We distinguish two learning strategies: layer-local and                                        bands indicate s.e.m. LPL’s representations improve up to six layers and then
+end-to-end learning. In layer-local LPL, each layer’s learning objective ( ℒi ) is to                             settle at a high level. In contrast, readout accuracy is close to chance level without
+predict representations within the same layer, whereas end-to-end training takes                                  the Hebbian component and similarly remains at low levels when the
+into account the output layer representations only ( ℒout) and updates                                            decorrelating mechanism is switched off. It is interesting that, when the
+hidden-layer weights using backpropagation. b, Linear readout accuracy of                                         predictive term is off, the readout accuracy initially increases in early layers, but
+object categories decoded from representations at the network output after                                        then ultimately decreases back below the pixel-level accuracy with further
+training n = 4 networks independently on natural image data (STL-10; see                                          increasing depth. Finally, the full LPL learning rule applied to inputs in which
+Methods for details) with different learning rules in layer-local (dark) as well as                               temporal contingency is destroyed (LPL shuffled) behaves qualitatively like the
+end-to-end (light) configuration. Bars are averages ± s.e.m. ‘Pred. off’                                          purely Hebbian rule. d, Dimensionality ± s.e.m. of the internal representations
+corresponds to LPL but without the predictive term in the learning rule (compare                                  for the different learning rule configurations shown in b. When either the
+equation (7)). ‘Hebb. off’ refers to the configuration without the BCM-like                                       Hebbian or the decorrelation term is disabled, the dimensionality of the
+Hebbian term. Finally, ‘Decorr. off’ is the same as the single neuron learning rule                               representations collapses to 1. e, Mean neuronal activity at different layers of the
+(equation (1)) without the decorrelation term. LPL yields features with high linear                               DNN after training with the different learning rule variants shown in c. Data
+readout accuracy. In contrast, when any component of LPL is disabled, linear                                      averaged over networks as in c. Error bands denote ±s.e.m. Exclusion of the
+readout accuracy drops below the pixel-decoding accuracy of ~32% (dashed line).                                   Hebbian term (dotted line) leads to collapsed representations in all layers.
+c, Linear readout accuracy of the internal representations at different layers of
+
+
+
+
+LPL disentangles representations in deep hierarchical                                                             formed partially disentangled representations (Extended Data
+networks                                                                                                          Fig. 3). To elucidate the roles of the different learning rule components,
+As we move through the world, we see objects, animals and people                                                  we conducted several ablation experiments. First, we repeated the
+under different angles and contexts (Fig. 3a). Therefore, objects them-                                           same simulation but now excluding the predictive term. This modifi-
+selves constitute temporally contiguous features in normal vision. We                                             cation resulted in an accuracy of (27.0 ± 0.2)%, which is lower than the
+thus wondered whether training an artificial DNN with LPL on image                                                linear readout accuracy of a classifier trained directly on the pixels of
+sequences with such object permanence results in disentangled repre-                                              the input images (Table 1), indicating that the network did not learn dis-
+sentations. To that end, we built a convolutional DNN model in which we                                           entangled representations, consistent with previous studies on purely
+‘stacked’ layers with synaptic connections that evolved according to the                                          Hebbian plasticity5,30. We measured a similar drop in accuracy when we
+LPL rule. In addition, we included a term to decorrelate neurons within                                           disabled either the Hebbian or the decorrelation component during
+each layer. Inhibitory plasticity presumably plays this role in biological                                        learning (Fig. 3b).
+neural networks37–40. LPL was implemented in a ‘layer-local’ manner,                                                    Convolutional DNNs trained through supervised learning use
+meaning that there was no backpropagation through layers (Methods).                                               depth to progressively separate representations2. To understand
+     To simulate temporal sequences of related visual inputs, we gener-                                           whether networks trained with LPL similarly leverage depth, we meas-
+ated pairs of images sampled from a large dataset, by applying different                                          ured the linear readout accuracy of the internal representations at
+randomized transformations (Extended Data Fig. 2 and Methods).                                                    every layer in the network. Crucially, we found that, in the LPL-trained
+We trained our network model on these visual data until learning con-                                             networks, the readout accuracy increased with the number of layers
+verged and evaluated the linear decodability of object categories from                                            until it gradually saturated (Fig. 3c), whereas this was not the case
+the learned representations using a separately trained linear classifier.                                         when any component of LPL was disabled. Similarly, readout accuracy
+     We found that, in networks trained with LPL, object catego-                                                  decreased when the temporal contiguity in the input was broken by
+ries could be linearly decoded at the output with an accuracy of                                                  shuffling, reminiscent of experiments in developing rats15. Together,
+(63.2 ± 0.3)% (Fig. 3b and Table 1), suggesting that the network has                                              these results suggest that LPL’s combination of Hebbian, predictive and
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                                                                                        1909
+Article                                                                                                            https://doi.org/10.1038/s41593-023-01460-y
+
+
+Table 1 | Linear classification accuracy in percentage on the                             of the data-generating manifold from the temporal sequence structure
+STL-10 and CIFAR-10 datasets for LPL and a linear decoder                                 (Extended Data Figs. 4d–g and 5). Thus LPL’s ability to disentangle
+trained on the raw pixel values (Methods)                                                 representations generalizes to video stimuli and other measures of
+                                                                                          disentanglement.
+                                    STL-10                              CIFAR-10
+                       Layer-local       End-to-end        Layer-local       End-to-end   LPL captures invariance learning in the primate
+ DNN with LPL          63.2 ± 0.3        72.5 ± 0.1        59.4 ± 0.4        70.4 ± 0.2   inferotemporal cortex
+                                                                                          Changing the temporal contiguity structure of visual stimuli induces
+ Raw pixel values                    31.6                                 35.9
+                                                                                          neuronal selectivity changes in primate inferotemporal cortex
+Error values correspond to s.e.m. over n = 4 simulations with different random seeds.
+                                                                                          (IT), an unsupervised learning effect described by Li and DiCarlo12.
+                                                                                          In their experiment, a macaque freely viewed a blank screen, with
+                                                                                          objects appearing in the peripheral visual field at one of two alter-
+decorrelating elements is crucial for disentangling representations in                    native locations relative to the (tracked) center of its gaze, prompt-
+hierarchical DNNs.                                                                        ing the macaque to perform a saccade to this location (Fig. 4a). The
+     In SSL, the two most common causes for failure to disentangle                        experimenters differentiated between normal exposures in which
+representations are representational and dimensional collapse (Sup-                       the object does not change during the saccade and ‘swap exposures’
+plementary Fig. 1), owing to excessively high neuronal correlations41.                    in which the initially presented object was consistently swapped out
+To disambiguate between these two possibilities in our model, we                          for a different one as the monkey saccaded to a specific target loca-
+computed the dimensionality of the representations and the mean                           tion Xswap. Hence, swap exposures created an ‘incorrect’ temporal
+neuronal activity at every layer (Methods). We found that disabling                       association between one object at position Xswap and a different one
+either the Hebbian or the decorrelation component led to a dimen-                         at the animal’s center of gaze Xc. For any particular pair of swap objects,
+sionality of approximately 1, whereas the LPL rule with and without the                   the location either above or below the center of gaze was chosen as
+predictive term resulted in higher dimensionality: ≈15 or ≈50, respec-                    Xswap and transitions from the opposite peripheral position Xnonswap
+tively (Fig. 3d). Disabling the Hebbian term silenced all layers (Fig. 3e),               to the center Xc were kept consistent as a control. The authors found
+demonstrating representational collapse. In contrast, disabling the                       systematic position- and object-specific changes of neuronal selec-
+decorrelation term resulted in nonzero activity levels, indicating that                   tivity due to swap exposures that they attributed to unsupervised
+dimensional collapse underlies its poor readout accuracy (Fig. 3e).                       learning. Specifically, a neuron initially selective to an object P over
+Finally, we verified that excluding LPL’s predictive component caused                     another object N reduced or even reversed its selectivity at the swap
+neither representational nor dimensional collapse, suggesting that the                    position Xswap, while preserving its selectivity at the nonswap position
+decreasing linear readout accuracy with depth was due to the network’s                    Xnonswap (Fig. 4b).
+inability to learn good internal representations. Taken together, these                        We wanted to know whether LPL can account for these observa-
+results show that the predictive term is crucial for disentangling object                 tions. To that end, we built a DNN model and generated input images
+representations in DNNs (Fig. 3), whereas the other terms are essential                   by placing visual stimuli on a larger gray canvas to mimic central and
+to prevent different forms of collapse.                                                   peripheral vision as needed for the experiment (compare Fig. 4a and
+     It is an ongoing debate whether neurobiology implements some                         Methods). Importantly, we ensured that the network’s input dimension
+form of credit assignment5,7–10. Above we showed that LPL, as a local                     and output feature map size were large enough to avoid full transla-
+learning rule, effectively disentangles representations without the                       tion invariance due to the network’s convolutional structure alone. To
+need for credit assignment, provided that mechanisms exist to ensure                      simulate the animal’s prior visual experience, we trained our network
+neuronal decorrelation38. Naturally, our next question was whether                        model with LPL on a natural image dataset. After training, the learned
+a non-local LPL formulation could improve learning. To that end, we                       representations were invariant to object location on the canvas (Sup-
+considered the fully non-local case using backpropagation. Specifi-                       plementary Fig. 2), a known property of neural representations in the
+cally, we repeated our simulations with end-to-end training on the LPL                    primate IT1. Next, we simulated targeted input perturbations analogous
+objective defined at the network’s output (Methods). Although we do                       to the original experiment. For a given pair of images from different
+not know how the brain would implement such a non-local LPL algo-                         classes, we switched object identities during transitions from a specific
+rithm, it provides an upper performance estimate of what is possible.                     peripheral position, say X1, to the center Xc while keeping transitions
+End-to-end learning reproduced all essential findings of layer-local                      from the other peripheral position X2 to the center unmodified. We
+learning while increasing overall performance (Fig. 3b and Table 1).                      used X1 as the swap position for half of the image pairs and X2 for the
+Thus, LPL’s performance improves in the non-local setting, further                        other half. Throughout, we recorded neuronal responses in the net-
+underscoring that biological networks could benefit from credit assign-                   work’s output layer whereas the weights in the network model evolved
+ment circuit mechanisms.                                                                  according to the LPL rule.
+     The above simulations used pairs of augmented images. To check                            We observed that the neuronal selectivity between preferred
+whether the key findings generalized to more realistic input paradigms                    inputs P, as defined by their initial preference (Methods), in com-
+and other measures of disentangling, we trained DNNs with LPL on                          parison to nonpreferred stimuli N in the model qualitatively repro-
+procedurally generated videos from the 3D Shapes dataset42. The                           duced the results of the experiment (Fig. 4b). Effectively, LPL
+videos consisted of objects shown under a slowly changing view angle,                     trained the network’s output neurons to reduce their selectivity to
+scale or hue and occasional discontinuous scene changes, but without                      their preferred inputs P at the swap position while preserving their
+additional image augmentation (Extended Data Fig. 4a,b and Meth-                          selectivity at the nonswap position. Furthermore, we observed that
+ods). We found that LPL-trained networks reliably disentangle object                      object selectivity between pairs of control objects did not change,
+identity. In contrast, networks trained without predictive learning                       consistent with the experiment (Fig. 4b). Further analysis revealed
+failed to do so (Extended Data Fig. 4c). Finally, the ground-truth latent                 that the origin of the selectivity changes between P and N stimuli
+manifold structure in the procedurally generated dataset is known. This                   at the swap position was the result of both increases in responses
+knowledge allowed us to probe disentangling of the latent manifold                        to N and decreases in responses to P, an effect also observed in the
+directly instead of using linear classification as a proxy. This analysis                 experiments (Fig. 4c). Thus, LPL can account for neuronal selectivity
+revealed that LPL-trained networks faithfully disentangled the underly-                   changes observed in monkey IT during in vivo, unsupervised, visual
+ing objects and factors. At the same time, they also learned the topology                 learning experiments.
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                                    1910
+Article                                                                                                                                                   https://doi.org/10.1038/s41593-023-01460-y
+
+
+                a                                       Normal exposure                                        Swap exposure
+                                                                                                                                                                P                  N        P     N        P    N
+                            Fixation                                                                  Fixation
+                             X1
+                                                                       Saccade                                             Saccade                    X1        P                  N        P     N        P    N
+                            Xc
+                                                                                                                                                      Xc        P                  N        P     N        P    N
+                            X2
+                                                                                                                                                                P                  N        P     N        P    N
+                                                                                                                                                      X2
+                                                                                                                                                                      Swap                  Swap           Control
+                                                                                                                                                                      pair 1                pair 2          pair
+                                                       Time                                                              Swap
+
+
+                b                                                           Swap objects                                           Control objects             c
+                                                                Swap position                    Nonswap position                   Swap position
+
+                                                                                                                                                                                  0.5
+                            Object selectivity
+
+
+
+
+                                                      1.0                              1.0                               1.0                                                                               P
+                             ∆(P − N) (a.u.)
+
+
+
+
+                                                                                                                                                                                        n = 512
+               Model
+
+
+
+
+                                                                                                                                                                                   0
+                                                      0.5                              0.5                               0.5
+
+
+                                                                                                                                                                                                           N
+
+
+
+
+                                                                                                                                                            Object sensitivity
+                                                            n = 512                          n = 512                            n = 512                                          –0.5
+                                                       0                                0                                 0
+                                                            0         200        400         0           200       400         0          200       400                                 0            200        400
+
+                                                       15                               15                                8                                                      1.50
+                            ∆(P − N) (spikes per s)
+                              Object selectivity
+
+
+
+
+                                                                                                                          6                                                      1.25                      P
+               Experiment
+
+
+
+
+                                                      10                               10
+                                                                                                                          4                                                      1.00   n = 17
+                                                       5                                5
+                                                                                                                          2                                                      0.75
+                                                            n = 17                           n = 17                             n = 13                                                                     N
+                                                       0                                0                                 0                                                      0.50
+                                                            0         200        400         0           200       400         0          200       400                                 0            200        400
+                                                                Swap exposures                   Swap exposures                    Swap exposures                                           Swap exposures
+
+Fig. 4 | LPL captures invariance learning in the primate IT. a, Schematic of                                             for details). Data are presented as mean values ± s.e.m. We differentiate between
+the simulation set-up modeled after the experiment by Li and DiCarlo12. The                                              pairs of swapped objects at the swap (left) and nonswap positions (center) as
+inputs to the model consist of images of objects presented at three different                                            well as control objects at the swap position (right). LPL qualitatively reproduces
+positions X1, Xc and X2 on a blank canvas. Following the original experiment, we                                         the evolution of swap position-specific remapping of object selectivity as
+performed a targeted perturbation in the simulated visual experience to which                                            observed in IT. Control objects at the swap position, that is, images not used
+the model network was exposed (left and center). Specifically, we switched                                               during the swap training protocol, show no selectivity changes in agreement
+object identities during transitions from a specific peripheral position, say X1,                                        with the experiment. a.u., arbitrary units. c, Average response to objects P and
+to the central position Xc, while keeping transitions from the other peripheral                                          N as a function of number of swap exposures. The change in object selectivity
+position to the center unmodified (right). b, Evolution of object selectivity as a                                       between preferred objects P and nonpreferred objects N is due to both increased
+function of number of swap exposures in the model (top row) and observed in                                              responses to N and decreased responses to P in both our model (top) and the
+vivo (bottom row; data points extracted and replotted from ref. 12; see Methods                                          experimental recordings (bottom). Data are mean values ± s.e.m.
+
+
+
+
+SNNs with LPL selectively encode predictive inputs                                                                       We further computed the relative difference between the average affer-
+So far we have considered LPL in discrete-time, rate-based, neuron                                                       ent weight from each signal in comparison to its associated control
+models without an explicit separation of excitatory and inhibitory                                                       pathway. As expected, we found that neuronal weights were preferen-
+neurons. In contrast, cortical circuits consist of spiking neurons that                                                  tially tuned to the slow input channels (Fig. 5d). However, this selectiv-
+obey Dale’s law and learn in continuous time. To test whether our theory                                                 ity was lost when we turned either the predictive or the Hebbian term
+would extend to such a more realistic setting, we simulated a plastic                                                    off. The absence of Hebbian plasticity was further accompanied by
+recurrent SNN model consisting of 100 excitatory and 25 inhibitory                                                       activity collapse (Fig. 5e), as in the rate-based network.
+neurons (Fig. 5a and Methods). We simulated input from five Poisson                                                            To investigate the role of inhibition, we next removed the inhibi-
+populations with temporally varying firing rates (Fig. 5b and Methods).                                                  tory population. This manipulation resulted in excessively high firing
+Input population P0 had a constant firing rate, whereas P1’s and P2’s                                                    rates (Fig. 5e and Extended Data Fig. 6) and a notable reduction of the
+firing rates followed two independent, slowly varying signals. P1ctl and                                                 representational dimensionality (Fig. 5f and Methods). In the network
+P2ctl with firing rates that are temporally shuffled versions of P1 and P2                                               with plastic inhibition, weights were more decorrelated and purely
+served as control populations. The input connections to the excitatory                                                   selective to either P1 or P2 (Fig. 5g). In contrast, removing inhibition
+neurons evolved according to the spiking LPL rule (compare equation                                                      resulted in fewer neurons preferentially tuned to either signal (Fig. 5h).
+(1)), a fully local learning rule. Decorrelation was achieved through                                                    Finally, a network with fixed inhibitory weights showed comparable
+inhibitory STDP (Methods)38.                                                                                             dimensionality to the plastic inhibition case (Fig. 5f), but with a drop
+      After approximately 28 h of simulated time, the network’s firing                                                   in selectivity (Fig. 5d). These results indicate that inhibition is needed
+dynamics had settled into an asynchronous irregular activity regimen                                                     to prevent correlated neuronal activity and the ensuing reduction in
+from which the slowly varying input signals could be decoded linearly                                                    representational dimensionality. Furthermore, inhibitory plasticity is
+with high fidelity (Fig. 5b). In contrast, P1ctl and P2ctl did not have high                                             required to ensure that the slow signals are preferentially represented
+reconstruction accuracy, consistent with the idea that the network pref-                                                 (Extended Data Fig. 6). Together, these findings illustrate that LPL
+erentially represents the slowly varying inputs in its activity. This notion                                             learns predictive features in realistic spiking circuits with separate
+was supported by the strong synaptic connectivity to P1/2 (Fig. 5c).                                                     excitatory and inhibitory neuronal populations.
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                                                                                           1911
+Article                                                                                                                        https://doi.org/10.1038/s41593-023-01460-y
+
+
+a                               b                                                                                                            c                         LPL                          Pred. off
+                                                Input spikes                                 Input signals                                                 0.2                          0.2
+
+
+
+
+                                                                                                                                            Weights
+                        P2ctl
+
+                        P2
+
+                        P1ctl                                                                                                                               0                            0
+                        P1
+
+
+
+
+                                                                                                                                                                 P1 1
+
+
+
+
+                                                                                                                                                                                              P1 1
+                                                                                                                                                                 P2 2
+
+
+
+
+                                                                                                                                                                                              P2 2
+                                                                                                                                                                  P0
+
+
+
+
+                                                                                                                                                                                               P0
+                                                                                                                                                                     l
+
+
+
+
+                                                                                                                                                                                                  l
+                                                                                                                                                                                l
+
+
+
+
+                                                                                                                                                                                                                  l
+                                                                                                                                                                   P
+
+
+
+
+                                                                                                                                                                                                P
+                                                                                                                                                                   ct
+
+
+
+
+                                                                                                                                                                                                ct
+                                                                                                                                                                              ct
+
+
+
+
+                                                                                                                                                                                                                ct
+                                                                                                                                                                  P
+
+
+
+
+                                                                                                                                                                                               P
+                        P0
+
+                                                                                                                                               d                                                             P1
+                                              Network activity                              Reconstruction                                                  1                                                P2
+
+
+
+
+                                                                                                                                             Selectivity
+                                                                                                                                                            0
+
+
+
+                                                                                                                                                           –1
+
+
+
+
+                                                                                                                                                                  L
+
+                                                                                                                                                                        off
+
+
+                                                                                                                                                                                   ff
+
+                                                                                                                                                                                              off
+
+
+                                                                                                                                                                                                       ed
+                                                                                                                                                                 LP
+
+
+
+
+                                                                                                                                                                                 .o
+
+
+
+
+                                                                                                                                                                                                    fix
+                                                                                                                                                                        .
+
+
+
+
+                                                                                                                                                                                          b.
+                                                                                                                                                                     ed
+
+
+                                                                                                                                                                                b
+                                                                                                                                                                             eb
+
+
+                                                                                                                                                                                        hi
+                                                                                                                          0             1
+
+
+
+
+                                                                                                                                                                                                    b.
+                                                                                                                                                                   Pr
+
+
+
+
+                                                                                                                                                                                       In
+
+
+                                                                                                                                                                                                  hi
+                                                                                                                                                                             H
+                                                                                                                                   R2
+
+
+
+
+                                                                                                                                                                                              In
+e                                      f                                  g                      LPL                                        h                          Inhib. off
+                100
+    Act. (Hz)
+
+
+
+
+                                       Dim.
+
+
+
+
+                                              50
+
+
+
+
+                                                                                                                                            wP1
+                                                                         wP1
+
+
+
+
+                 0                             0
+                                                                                      wP2              –1          0           1
+                                                                                                                                                                 wP2             –1           0          1
+                                   L
+
+
+
+
+                                                                L
+
+
+
+
+                                                              ed
+                          eb ff
+
+                      In hib ff
+                          b. ff
+                                 ed
+
+
+
+
+                                                       eb ff
+
+                                                   In hib ff
+                                                       b. ff
+                         Pr LP
+
+
+
+
+                                                      Pr LP
+
+
+
+
+                                                                                                            Rel. selectivity                                                          Rel. selectivity
+                        H d. o
+                        In b. o
+                        hi . o
+
+
+
+
+                                                     H d. o
+                                                     In . o
+                                                     hi . o
+                                                          fix
+                             fix
+
+
+
+
+                                                         b
+                           e
+
+
+
+
+                                                        e
+
+
+
+
+Fig. 5 | LPL in an SNN. a, Wiring diagram of the SNN with five distinct input               term. ‘Inhib. off’ refers to a setting without any inhibitory neurons, whereas
+populations. b, Snapshot of spiking activity over 5s after LPL plasticity for the           ‘Inhib. fixed’ indicates a setting where the inhibitory-to-excitatory weights
+inputs (top left) and the network (bottom left) separated into excitatory (black)           are held fixed. The network with LPL and inhibitory plasticity acquires high
+and inhibitory (blue) neurons. The input spikes are organized in five distinct              selectivity to both signals. Selectivity is lost if the predictive term, the Hebbian
+Poisson populations with firing rates that evolve according to five different               term or inhibitory plasticity is switched off. e, Average firing rate of excitatory
+temporal input signals (top right). The population activity of two slowly varying           neurons (n = 100) in the network for the different configurations in d. When the
+signals (P1/2) can be linearly reconstructed (Methods) with high R2 values from             Hebbian (Hebb) term is off, spiking activity collapses to low activity (Act.) levels
+the network activity whereas temporally shuffled control signals (‘ctl’; Methods)           in contrast to all other configurations in which it settles at intermediate activity
+are heavily suppressed (bottom right). c, Distribution of mean afferent synaptic            levels. f, Dimensionality (Dim.) of the neuronal representations (Methods) for
+strength per excitatory neuron (n = 100) grouped by input population. Input                 the different configurations in d. Inhibition prevents dimensional collapse,
+connections from slowly varying signals are larger than those from the shuffle              even in cases where inhibition is not plastic. g, Averaged weight vectors of all
+controls (left), but not when learning with the predictive term turned off (right).         excitatory neurons corresponding to input populations P1 and P2 (left) and the
+Error bars show minimum (min)/maximum (max) ranges. d, Signal selectivity                   distribution of relative (Rel.) neuronal selectivities between these populations
+as relative difference between signal and control pathway for networks trained              (right). Most neurons become selective to either P1 or P2, but few to both signals
+with different learning rule variations (Methods; n = 100 neurons). ‘LPL’ refers            simultaneously. Color indicates relative preference of their weight vectors to
+to learning with the spiking LPL rule combined with inhibitory plasticity on                either signal (Methods). h, Same as g, but without an inhibitory population. Most
+the inhibitory-to-excitatory connections. ‘Pred. off’ corresponds to learning               neurons develop selectivity to P2 or mixed selectivity to both signals, and their
+without the predictive term and ‘Hebb. off’ to learning without the Hebbian                 weight vectors are more correlated.
+
+
+
+
+LPL qualitatively reproduces experimentally observed rate                                   of the slowly moving averages of the postsynaptic firing rate Sī (t) and
+and spike-timing dependence of synaptic plasticity                                          variance σ2i (t) (Methods). This was done because these variables do
+Next, we wanted to examine whether the spike-based LPL rule is                              not change much over the course of a single induction protocol owing
+consistent with experimental observations of plasticity induction.                          to their slow dynamics. Their presence, however, makes LPL a form of
+Experiments commonly report intertwined rate and spike-timing                               metaplasticity, that is, plasticity depends on past neuronal activity.
+dependence presumably mediated through nonlinear voltage- and                                    We found that for small initial values of σ2i , the induced weight
+calcium-dependent cellular mechanisms28,43. Theoretical work has                            changes followed an antisymmetrical temporal profile consistent with
+further established conceptual links across phenomenological STDP                           STDP experiments (Fig. 6a). For larger initial values of σ2i , the STDP
+models, SFA and BCM theory21,44–48.                                                         window changed to a more symmetrical and then ultimately an
+     To compare LPL to experiments, we simulated a standard STDP                            anti-Hebbian profile whereas the plasticity amplitude was suppressed,
+induction protocol. Specifically, we paired 100 pre- and postsynaptic                       as expected owing to the variance-dependent suppression of the
+action potentials with varying relative timing, Δt, for a range of different                Hebbian term in the learning rule (Fig. 6b,c). Next we investigated the
+repetition frequencies, ρ. During the entire plasticity induction pro-                      effect of different initial values for Sī (t), which acts as a moving thresh-
+tocol, the postsynaptic cell was kept depolarized close to its firing                       old reminiscent of BCM. Specifically, we recorded plastic changes at
+threshold and weights evolved according to spike-based LPL. We                              two fixed spike-timing intervals Δt = ±10 ms for σ2i (t = 0) = 0.1 . For
+repeated the simulated induction protocol for different initial values                      intermediate threshold values Sī (t = 0) = 20 Hz, causal spike-timing
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                                                                                  1912
+Article                                                                                                                            https://doi.org/10.1038/s41593-023-01460-y
+
+
+a                  ∆t                             b                                                c                                              d
+                        1/ρ
+                                                       0.10                                                                                            0.5
+      0.25                                                                                             0.10
+∆W
+
+
+
+
+                                                  ∆W
+
+
+
+
+                                                                                                  ∆W
+
+
+
+
+                                                                                                                                                  ∆W
+        0                                                                                                0                                              0                  ∆t = +10 ms
+                                                         0
+                               σ2 = 0.1                                   σ2 = 1                                    σ2 = 100                                               ∆t = –10 ms
+     –0.25
+
+             –50              0              50               –50             0              50               –50              0             50              0        20          40
+                    ∆t = tpost – tpre (ms)                          ∆t = tpost – tpre (ms)                          ∆t = tpost – tpre (ms)                             ρ (Hz)
+
+Fig. 6 | LPL accounts for STDP and predicts metaplasticity of the STDP                            but with an initial value of σ2(0) = 1. c, Same as a, but with σ2(0) = 100. d, Relative
+window. a, Relative weight change owing to LPL in response to a standard STDP                     weight change as a function of repetition frequency, ρ, for positive and negative
+induction protocol with varying spike timing Δt for 100 pairings at a repetition                  relative spike timings (Δt = ± 10 ms).
+frequency of ρ = 10 Hz (inset) and an initial value of σ2(t = 0) = 0.1. b, Same as a,
+
+
+
+
+induced long-term potentiation (LTP) with a nonlinear frequency                                   contrastive objectives with greedy training29. Furthermore, recent work
+dependence (Fig. 6d), whereas acausal pre-after-post timings showed                               showed that greedy contrastive learning is directly linked to plasticity
+a characteristic crossover from long-term depression (LTD) to LTP,                                rules that rapidly switch between Hebbian and anti-Hebbian learning
+similar to that observed in experiments27. In contrast, a low initial                             through a global third factor22. However, both these models required
+threshold Sī (t = 0) = 0, which would occur in circuits that have been                           implausible negative samples, whereas LPL requires neither end-to-end
+quiescent for extended periods of time, resulted in LTP induction for                             training nor negative samples.
+both positive and negative spike timings, whereas a high initial value                                  LPL shares its basic shape with the BCM rule, which has been
+( Sī (t = 0) ≥ 50 Hz ), corresponding to circuits with excessively high                          qualitatively confirmed in numerous experimental studies both
+activity levels, led to LTD (Extended Data Fig. 7). Importantly such slow                         in vitro27,32,33 and in vivo34. Furthermore, BCM has been linked to STDP28
+shifts in activity-dependent plasticity behavior are consistent with the                          and informed numerous phenomenological plasticity models44–47,49.
+metaplasticity observed in monocular deprivation experiments32,33,48.                             However, unequivocal evidence for the predicted supralinear behavior
+Thus, LPL qualitatively captures key phenomena observed in experi-                                of the firing rate dependence of the BCM-sliding threshold remains
+ments such as STDP, the rate dependence of plasticity and metaplastic-                            scarce32 and the fast-sliding threshold required for network stability
+ity, despite not being optimized to reproduce these phenomena. Rather                             seems at odds with experiments36,48. In contrast, LPL does not require
+our model offers a simple normative explanation for the necessity of                              a rapid nonlinear sliding threshold for stability. Instead, it posits a
+different plasticity patterns that are also observed experimentally43.                            fast-acting variance dependence of Hebbian plasticity that ensures
+                                                                                                  stability. This suppressive effect allows the sliding threshold, possibly
+Discussion                                                                                        implemented through neuronal or circuit mechanisms32,50, to catch up
+We introduced LPL, a local plasticity rule that combines Hebbian and                              slowly, more consistent with experiments48. Hence, LPL offers a pos-
+predictive elements. We demonstrated that LPL disentangles object                                 sible explanation for the current gap between theory and experiment.
+representations in DNNs through mere exposure to temporal data in                                       The notion of slowness learning has been studied extensively in
+which object identity varies slowly. Crucially, we showed that predictive                         the context of the trace rule51, optimal stability52 and SFA20,40, which
+and Hebbian learning are both required to achieve this effect. Moreover,                          have conceptual ties to STDP21. However, the first enforces a hard con-
+we demonstrated that LPL qualitatively captures the representational                              straint on the norm of the weight vector to prevent collapse, whereas
+changes observed in unsupervised learning experiments in monkey                                   the latter two rely on hard variance constraints on the activity. In con-
+IT12. Finally, we found that LPL in SNNs naturally reproduces STDP and                            trast, LPL implements a soft variance constraint24 to the same effect. A
+its experimentally observed rate dependence, while further predict-                               similar soft constraint on the variance can be derived from statistical
+ing a new form of metaplasticity with distinct variance dependence                                independence arguments53 within a mutual information view of SSL18.
+of the STDP window.                                                                               However, these studies used negative samples, assumed rapid global
+      The idea that sensory networks use temporal prediction as a learn-                          sign switching of the learning rule and did not connect their work to
+ing objective has been studied extensively in both machine learning                               biological plasticity mechanisms.
+and neuroscience. The model in this article combines elements of                                        Our study has several limitations that we aim to address in future
+classic BCM theory with central ideas of SFA and more recent SSL                                  work. First, our study is limited to visual tasks of core object recogni-
+approaches from machine learning. Although SSL has shown great                                    tion, whereas other sensory modalities may use LPL as a mechanism to
+promise in representational learning without labeled data, it is typi-                            form disentangled representations of the external world. For compu-
+cally formulated as a contrastive learning problem requiring negative                             tational feasibility, we restricted ourselves to artificial data augmen-
+samples18,19 to prevent representational collapse. As negative sam-                               tation techniques borrowed from SSL and procedurally generated
+ples break temporal contiguity, they are not biologically plausible.                              videos with a simple structure, which are only crude proxies of rich
+LPL does not require negative samples. Instead, it relies on variance                             real-world stimuli. Finally, there remains a performance gap in classifi-
+regularization as proposed previously to prevent collapse24. Our model                            cation performance compared with less plausible, fully supervised and
+uses virtually the same mechanism, albeit with a logarithmic variance                             contrastive approaches (Supplementary Table 1), showing that there
+dependence (Supplementary Note 3), and builds a conceptual bridge                                 remains room for improvement, possibly by incorporating biological
+from variance regularization to Hebbian metaplasticity. Similar to most                           circuit mechanisms and top-down feedback connections into the
+SSL approaches, Bardes et al.24 used end-to-end learning whereby the                              model. It is left as future work to show how LPL can be extended to the
+objective function is formulated on the embeddings at the network’s                               circuit level and to more ethologically realistic sensory modalities54
+output. In contrast, we studied the case of greedy learning in which                              and video input while further combining them with plausible models
+the objective is applied to each layer individually. Doing so allevi-                             of saccadic eye movement.
+ates the need for backpropagation and permitted us to formulate the                                     Despite the limitations, our model makes several concrete pre-
+weight updates as local learning rules, similar to work that combined                             dictions. First, modulation of the strength of Hebbian plasticity as a
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                                                            1913
+Article                                                                                               https://doi.org/10.1038/s41593-023-01460-y
+
+function of the postsynaptic variance is essential to LPL. Therefore,        11. Rao, R. P. & Ballard, D. H. Predictive coding in the visual cortex: a
+the predictive contribution to plasticity should be best observable              functional interpretation of some extra-classical receptive-field
+for highly variable neuronal activity. Although our model does not               effects. Nat. Neurosci. 2, 79–87 (1999).
+make quantitative predictions about the time scale of variance esti-         12. Li, N. & DiCarlo, J. J. Unsupervised natural experience rapidly
+mation, we expect that a quiescent neuron shows stronger Hebbian                 alters invariant object representation in visual cortex. Science
+plasticity than neurons with highly irregular activity. Moreover, LPL            321, 1502–1507 (2008).
+should manifest in metaplasticity experiments as a transition from           13. Keller, G. B. & Mrsic-Flogel, T. D. Predictive processing: a
+an asymmetrical Hebbian STDP window, via a symmetrical window                    canonical cortical computation. Neuron 100, 424–435 (2018).
+to, ultimately, an anti-Hebbian window (compare Fig. 6) when prim-           14. Singer, Y. et al. Sensory cortex is optimized for prediction of future
+ing the postsynaptic neuron with increasing output variance. Spe-                input. eLife 7, e31557 (2018).
+cifically, we expect a neuron that has remained quiescent for a long         15. Matteucci, G. & Zoccolan, D. Unsupervised experience with
+period of time to display a classic STDP window, whereas a neuron                temporal continuity of the visual environment is causally involved
+with activity that has undergone substantial fluctuations in the recent          in the development of v1 complex cells. Sci. Adv. 6, eaba3742
+past should show an inverted STDP window. Such metaplasticity may                (2020).
+account for the diversity of different shapes of STDP windows observed       16. Gillon, C. J. et al. Learning from unexpected events in the
+in experiments43.                                                                neocortical microcircuit. Preprint at bioRxiv https://doi.
+      To fathom how established data-driven plasticity models are                org/10.1101/2021.01.15.426915 (2021).
+related to theoretically motivated learning paradigms such as SFA            17. He, K. et al. Masked autoencoders are scalable vision learners.
+and SSL is essential to understanding the brain. A central open ques-            In 2022 IEEE/CVF Conference on Computer Vision and Pattern
+tion in neuroscience remains: how do the different components of                 Recognition 15979–15988 (IEEE, 2022).
+such learning rules interact with the rich local microcircuitry to yield     18. Oord, A. v. d., Li, Y. & Vinyals, O. Representation learning with
+useful representations at the network level? In this article, we have only       contrastive predictive coding. Preprint at https://doi.org/
+scratched the surface by proposing a local plasticity rule and illustrat-        10.48550/arXiv.1807.03748 (2018).
+ing its aptitude for disentangling internal representations. However,        19. Chen, T., Kornblith, S., Norouzi, M. & Hinton, G. A simple
+a performance gap remains compared with learning algorithms that                 framework for contrastive learning of visual representations.
+can leverage top-down feedback. We expect that extending predic-                 In Proceedings of the 37th International Conference on Machine
+tive learning to the circuit and network level will narrow this gap and          Learning Vol. 119 (eds Ill, H. D. & Singh, A.) 1597–1607
+generate deep mechanistic insights into the underlying principles of             (PMLR, 2020).
+neural plasticity.                                                           20. Wiskott, L. & Sejnowski, T. J. Slow feature analysis:
+                                                                                 unsupervised learning of invariances. Neural Comput. 14, 715–770
+Online content                                                                   (2002).
+Any methods, additional references, Nature Portfolio reporting sum-          21. Sprekeler, H., Michaelis, C. & Wiskott, L. Slowness: an objective
+maries, source data, extended data, supplementary information,                   for spike-timing-dependent plasticity? PLoS Comput. Biol. 3,
+acknowledgements, peer review information; details of author contri-             e112 (2007).
+butions and competing interests; and statements of data and code avail-      22. Illing, B., Ventura, J., Bellec, G. & Gerstner, W. Local plasticity rules
+ability are available at https://doi.org/10.1038/s41593-023-01460-y.             can learn deep representations using self-supervised contrastive
+                                                                                 predictions. Adv. Neural Inform. Process. Systems https://doi.
+References                                                                       org/10.48550/arXiv.2010.08262 (2021).
+1.  DiCarlo, J. J., Zoccolan, D. & Rust, N. C. How does the brain solve      23. Kusmierz, L., Isomura, T. & Toyoizumi, T. Learning with three
+    visual object recognition? Neuron 73, 415–434 (2012).                        factors: modulating Hebbian plasticity with errors. Curr. Opin.
+2. LeCun, Y., Bengio, Y. & Hinton, G. Deep learning. Nature 521,                 Neurobiol. 46, 170–177 (2017).
+    436–444 (2015).                                                          24. Bardes, A., Ponce, J. & LeCun, Y. VICReg:
+3. Yamins, D. L. K. et al. Performance-optimized hierarchical models             variance-invariance-covariance regularization for self-supervised
+    predict neural responses in higher visual cortex. Proc. Natl Acad.           learning. In ICLR 2022-International Conference on Learning
+    Sci. USA 111, 8619–8624 (2014).                                              Representations, 6481 (ICLR, 2022).
+4. Nayebi, A. et al. Explaining heterogeneity in medial entorhinal           25. Oja, E. Simplified neuron model as a principal component
+    cortex with task-driven neural networks. Adv. Neural Inform.                 analyzer. J.Math. Biol. 15, 267–273 (1982).
+    Process. Systems 34, 12167–12179 (2021).                                 26. Gerstner, W. & Kistler, W. Spiking Neuron Models (Cambridge Univ.
+5. Richards, B. A. et al. A deep learning framework for neuroscience.            Press, 2002).
+    Nat. Neurosci. 22, 1761–1770 (2019).                                     27. Sjöström, P. J., Turrigiano, G. G. & Nelson, S. B. Rate, timing, and
+6. Chung, S. & Abbott, L. F. Neural population geometry: an                      cooperativity jointly determine cortical synaptic plasticity. Neuron
+    approach for understanding biological and artificial neural                  32, 1149–1164 (2001).
+    networks. Curr. Opin. Neurobiol. 70, 137–144 (2021).                     28. Feldman, D. E. The spike-timing dependence of plasticity. Neuron
+7. Guerguiev, J., Lillicrap, T. P. & Richards, B. A. Towards deep                75, 556–571 (2012).
+    learning with segregated dendrites. eLife 6, e22901 (2017).              29. Löwe, S., O’Connor, P. & Veeling, B. S. Putting an end to
+8. Sacramento, J., Ponte Costa, R., Bengio, Y. & Senn, W. Dendritic              end-to-end: gradient-isolated learning of representations.
+    cortical microcircuits approximate the backpropagation                       Adv. Neural Inform. Process. Systems https://doi.org/10.48550/
+    algorithm. Adv. Neural Inform. Process. Systems https://doi.                 arXiv.1905.11786 (2019).
+    org/10.48550/arXiv.1810.11393 (2018).                                    30. Miconi, T. Multi-layer hebbian networks with modern deep
+9. Lillicrap, T. P., Santoro, A., Marris, L., Akerman, C. J. & Hinton, G.        learning frameworks. Preprint at https://doi.org/10.48550/
+    Backpropagation and the brain. Nat. Rev. Neurosci. 21, 335–346               arXiv.2107.01729 (2021).
+    (2020).                                                                  31. Artola, A., Bröcher, S. & Singer, W. Different voltage-dependent
+10. Payeur, A., Guerguiev, J., Zenke, F., Richards, B. A. & Naud, R.             thresholds for inducing long-term depression and long-term
+    Burst-dependent synaptic plasticity can coordinate learning in               potentiation in slices of rat visual cortex. Nature 347, 69–72
+    hierarchical circuits. Nat. Neurosci. 24, 1010–1019 (2021).                  (1990).
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                         1914
+Article                                                                                              https://doi.org/10.1038/s41593-023-01460-y
+
+32. Abraham, W. C. Metaplasticity: tuning synapses and networks for         47. Gjorgjieva, J., Clopath, C., Audet, J. & Pfister, J.-P. A triplet
+    plasticity. Nat. Rev. Neurosci. 9, 387–387 (2008).                          spike-timing-dependent plasticity model generalizes the
+33. Cooper, L. N. & Bear, M. F. The BCM theory of synapse                       Bienenstock–Cooper–Munro rule to higher-order spatiotemporal
+    modification at 30: interaction of theory with experiment. Nat.             correlations. Proc. Natl Acad. Sci. USA 108, 19383–19388 (2011).
+    Rev. Neurosci. 13, 798–810 (2012).                                      48. Toyoizumi, T., Kaneko, M., Stryker, M. P. & Miller, K. D. Modeling
+34. Lim, S. et al. Inferring learning rules from distributions of firing        the dynamic interaction of Hebbian and homeostatic plasticity.
+    rates in cortical neurons. Nat. Neurosci. 18, 1804–1810 (2015).             Neuron 84, 497–510 (2014).
+35. Bienenstock, E. L., Cooper, L. N. & Munroe, P. W. Theory of the         49. Graupner, M. & Brunel, N. Calcium-based plasticity model
+    development of neuron selectivity: orientation specificity and              explains sensitivity of synaptic changes to spike pattern, rate,
+    binocular interaction in visual cortex. J. Neurosci. 2, 32–48               and dendritic location. Proc. Natl Acad. Sci. USA 109, 3991–3996
+    (1982).                                                                     (2012).
+36. Zenke, F. & Gerstner, W. Hebbian plasticity requires compensatory       50. Hennequin, G., Agnes, E. J. & Vogels, T. P. Inhibitory plasticity:
+    processes on multiple timescales. Philosoph. Transact. R. Soc. B            balance, control, and codependence. Annu. Rev. Neurosci. 40,
+    372, 20160259 (2017).                                                       557–579 (2017).
+37. Földiak, P. Forming sparse representations by local anti-Hebbian        51. Rolls, E. T. & Stringer, S. M. Invariant visual object recognition: a
+    learning. Biol. Cybernetics 64, 165–170 (1990).                             model, with lighting invariance. J. Physiol. 100, 43–62 (2006).
+38. Vogels, T. P., Sprekeler, H., Zenke, F., Clopath, C. & Gerstner, W.     52. Wyss, R., König, P. & Verschure, P. F. M. J. A model of the ventral
+    Inhibitory plasticity balances excitation and inhibition in sensory         visual system based on temporal stability and local memory.
+    pathways and memory networks. Science 334, 1569–1573                        PLOS Biol. 4, e120 (2006).
+    (2011).                                                                 53. Li, Y., Pogodin, R., Sutherland, D. J. & Gretton, A. Self-supervised
+39. King, P. D., Zylberberg, J. & DeWeese, M. R. Inhibitory                     learning with kernel dependence maximization. Adv. Neural
+    interneurons decorrelate excitatory cells to drive sparse code              Inform. Process. Systems 34 (2021).
+    formation in a spiking model of V1. J. Neurosci. 33, 5475–5485          54. Mehrer, J., Spoerer, C. J., Jones, E. C., Kriegeskorte, N. &
+    (2013).                                                                     Kietzmann, T. C. An ecologically motivated image dataset for
+40. Lipshutz, D., Windolf, C., Golkar, S. & Chklovskii, D. A biologically       deep learning yields better models of human vision. Proc. Natl
+    plausible neural network for slow feature analysis. Adv. Neural             Acad. Sci. USA 118, e2011417118 (2021).
+    Inform. Process. Systems 33, 14986–14996 (2020).
+41. Jing, L., Vincent, P., LeCun, Y. & Tian, Y. Understanding               Publisher’s note Springer Nature remains neutral with regard to
+    dimensional collapse in contrastive self-supervised learning. In        jurisdictional claims in published maps and institutional affiliations.
+    International Conference on Learning Representations, 6792
+    (ICLR, 2022).                                                           Open Access This article is licensed under a Creative Commons
+42. Kim, H. & Mnih, A. Disentangling by factorising. In Proceedings         Attribution 4.0 International License, which permits use, sharing,
+    of the 35th International Conference on Machine Learning Vol. 80        adaptation, distribution and reproduction in any medium or format,
+    (eds Dy, J. & Krause, A.) 2649–2658 (PMLR, 2018).                       as long as you give appropriate credit to the original author(s) and the
+43. Inglebert, Y., Aljadeff, J., Brunel, N. & Debanne, D. Synaptic          source, provide a link to the Creative Commons license, and indicate
+    plasticity rules with physiological calcium levels. Proc. Natl Acad.    if changes were made. The images or other third party material in this
+    Sci. USA 117, 33639–33648 (2020).                                       article are included in the article’s Creative Commons license, unless
+44. Shouval, H. Z., Bear, M. F. & Cooper, L. N. A unified model of          indicated otherwise in a credit line to the material. If material is not
+    NMDA receptor-dependent bidirectional synaptic plasticity. Proc.        included in the article’s Creative Commons license and your intended
+    Natl Acad. Sci. USA 99, 10831–10836 (2002).                             use is not permitted by statutory regulation or exceeds the permitted
+45. Pfister, J.-P. & Gerstner, W. Triplets of spikes in a model of spike    use, you will need to obtain permission directly from the copyright
+    timing-dependent plasticity. J. Neurosci. 26, 9673–9682 (2006).         holder. To view a copy of this license, visit http://creativecommons.
+46. Clopath, C., Büsing, L., Vasilaki, E. & Gerstner, W. Connectivity       org/licenses/by/4.0/.
+    reflects coding: a model of voltage-based STDP with
+    homeostasis. Nat. Neurosci. 13, 344–352 (2010).                         © The Author(s) 2023
+
+
+
+
+Nature Neuroscience | Volume 26 | November 2023 | 1906–1915                                                                                       1915
+Article                                                                                                                    https://doi.org/10.1038/s41593-023-01460-y
+
+Methods                                                                                 reducing the learning rate or by computing the estimates as running
+Plasticity model                                                                        averages over past inputs. All of the above manipulations result in
+The LPL rule is derived from an objective function approach. It consists                essentially the same learning rule (Supplementary Note 1).
+of three distinct parts, each stemming from a different additive term
+in the following combined objective function:                                           Decorrelation component. Finally, we use a decorrelation objective
+                                                                                        to prevent excessive correlation between different neurons in the same
+                          ℒLPL = ℒpred + ℒHebb + ℒdecorr                         (3)
+                                                                                        layer, as suggested previously24,37,55. The decorrelation loss function is
+                                                                                        the sum of the squared off-diagonal terms of the covariance matrix
+First, the predictive component ℒpred minimizes neuronal output                         between units within the same layer, which is given as:
+fluctuations for inputs that occur close in time. Second, a Hebbian
+                                                                                                                                     B     M
+component, ℒHebb, maximizes variance and thereby prevents repre-                                                    1                               2                   2
+                                                                                            ℒdecorr (t) =                   ∑ ∑ ∑ (zb (t) − zī (t)) (zbk (t) − zk̄ (t))              (6)
+sentational collapse. Finally, ℒdecorr is a decorrelation term that we use                                  (B − 1)(M2 − M) b=1 i=1 k≠i i
+in all nonspiking network simulations to prevent excessive correlations
+between neurons within the same layer in a network. In SNNs decorrela-                  with a scaling factor that keeps the objective invariant to the number
+tion is achieved without this term through lateral inhibition and inhibi-               of units in the population.
+tory plasticity.
+      In the following, we consider a network layer with N input units                  The full learning rule. We obtain the LPL rule as the negative gradient
+and M output units trained on batches of B pairs of consecutive stimuli.                of the total objective, ℒLPL , plus an added weight decay. For a single
+In all simulations we approximate the temporal derivative dz/dt that                    network layer, this yields the layer-local LPL rule in which we omitted
+appears in equation (1) by finite differences z(t) − z(t − Δt) assuming a               the time argument t from all present quantities for brevity:
+discrete time step, Δt, while absorbing all constants into the learning
+                                                                                                                  ∂ℒpred          ∂ℒHebb          ∂ℒdecorr
+rate. In this formulation, the LPL rule has a time horizon of two time                          ΔWij = −η (                + λ1            + λ2              ) − ηηw Wij
+                                                                                                                   ∂Wij            ∂Wij            ∂Wij
+steps, in the sense that only one temporal transition enters into the
+                                                                                                                      B
+learning rule directly. We used this insight to efficiently train our mod-                                     1
+                                                                                                      =η         ∑ ( − (zbi − zbi (t − Δt))
+els using mini-batches of paired consecutive input stimuli that approxi-                                      MB b=1                                                                  (7)
+mate learning on extended temporal sequences consisting of many                                                   α                                               2
+time steps. Let xb (t) ∈ ℝN be the input to the network at time t, W ∈ ℝM×N                                 + λ1 2 (zbi − zī ) − λ2 β (zbi − zī ) ∑ (zbk − zk̄ ) ) f ′ (abi ) xbj
+                                                                                                                σi
+                                                                                                                                                    k≠i
+the weight matrix to be learned, ab (t) = Wxb (t) ∈ ℝM the pre-activations
+and zbi (t) = f(abi (t)), the activity of the ith output neuron at time t. Finally,                         − ηηw Wij
+b indexes the training example within a mini-batch of size B.
+                                                                                        where λ1 and λ2 are parameters that control the relative strengths of
+Predictive component. We define the predictive objective ℒpred as the                   each objective, α and β are the appropriate normalizing constants for
+mean squared difference between neuronal activity in consecutive                        batch size and number of units and ηw is a parameter controlling the
+time steps:                                                                             strength of the weight decay.
+                                      B
+                                1                                2                      Numerical optimization methods. We implemented all network model
+                 ℒpred (t) =       ∑ ∥ zb (t) − SG(zb (t − Δt))∥
+                               2MB b=1                                                  learning with LPL using gradient descent on the equivalent objective
+                                                                                 (4)
+                                      B    M                                            function in PyTorch (v.1.11.0) with the Lightning framework (v.1.6.1).
+                                1                                  2
+                          =        ∑ ∑ (zb (t) − SG(zbi (t − Δt)))                      DNN simulations were run on five Linux workstations equipped with
+                               2MB b=1 i=1 i
+                                                                                        Nvidia Quadro RTX 5000 graphics processing units (GPUs) and a com-
+                                                                                        pute cluster with Nvidia V100 and A100 GPUs. In the case of the DNNs,
+where SG denotes the Stopgrad function, which signifies that the gradi-                 we used the Adam optimizer to accelerate learning. Parameter values
+ent is not evaluated with respect to quantities in the past.                            used in all simulations are summarized in Supplementary Table 3. All
+                                                                                        simulations were run using Python (v.3.8). We used Jupyter notebooks
+Hebbian component. To avoid representational collapse, we rely on                       (v.1.0.0) for all data analysis and plotting. The simulation and analysis
+the Hebbian plasticity rule that results from minimizing the negative                   codes are available online56.
+logarithm of the variance of neuronal activity:
+                                                                                        Learning in the single neuron set-up
+                                               M
+                                           1                                            We considered a simple linear rate-based neuron model with an output
+                             ℒHebb (t) =     ∑ − log (σ2i (t))                   (5)
+                                           M i=1                                        firing rate, z, given by the weighted sum of the firing rates, xj, of the
+                                                                                        input neurons, that is, z = ∑jWjxj, where Wj corresponds to the synap-
+                     1   B                            1    B              2
+where zī (t) = SG ( ∑b=1 zbi (t)) and σ2i (t) =     ∑b=1 (zbi (t) − zī (t)) are the   tic weight of input j. We trained the neuron using stochastic gradient
+                    B                            B−1
+current estimates of the mean and variance of the activity of the ith                   descent (SGD) on the corresponding objective function:
+output neuron. Note that we do not compute gradients with respect
+                                                                                                        1                       2
+to the mean estimate, which would require backpropagation through                                  ℒ=     (z(t) − SG(z(t − Δt))) − log(σ2z (t) + ϵ) − ηw ∑ W2j .                      (8)
+                                                                                                        B
+time. Assuming that the mean is fixed allows formulation of LPL as a                                                                                     j
+
+temporally local learning rule (compare equation (3)). To minimize the
+computational burden in DNN simulations, we performed all necessary                          Here, and in all following simulations, we fixed the Hebbian coef-
+computations on mini-batches, which includes estimating the mean                        ficient λ1 = 1. We also added a small constant ϵ = 10−6 to the estimate
+and variance. However, these quantities could also be estimated using                   of the variance σz for numerical stability. In the case of a single rate
+stale estimates from previous inputs, a requirement for implementing                    neuron, the LPL rule (equation (7)) simplifies to equation (1) without
+LPL as an online learning rule. Using stale mean and variance estimates                 the decorrelation term.
+from previous mini-batches in our DNN simulations did cause a drop
+in readout performance (Supplementary Table 2). Still, such a drop                      Synthetic 2D dataset generation. The 2D synthetic data sequence
+could possibly be avoided using larger mini-batch sizes, by further                     (Fig. 2a) consists of two clusters of inputs, one centered at x = −1 and
+
+
+Nature Neuroscience
+Article                                                                                                 https://doi.org/10.1038/s41593-023-01460-y
+
+the other at x = +1. Pairs of consecutive data points were drawn inde-       when objects leave or enter the scene. Despite these ‘false positives’,
+pendently from normal distributions centered at their corresponding          LPL learned disentangled representations of shapes and the underly-
+cluster. To generate a family of different datasets, we kept the s.d. in     ing factors.
+the x direction fixed at σx = 0.1 and varied σy. In addition, to account
+for occasional transitions between clusters with probability P, we           Network training. We trained our network models on natural image
+included a corresponding fraction of such ‘crossover pairs’ in the train-    data by minimizing the equivalent LPL objective function. For both
+ing batch. For each value of σy, we simulated the evolution of the input     datasets, we trained the DNN using the Adam optimizer with default
+connections of a single linear model neuron that received the x and y        parameters and a cosine learning rate schedule that drove the learning
+as its two inputs, and updated its input weights according to LPL. In        rate to zero after 800 epochs. We distinguished between two cases:
+the simulations in Fig. 2 we assumed P → 0; however, the qualitative         layer-local and end-to-end learning. End-to-end learning corresponds
+                                                                                                                           (out)
+behavior remained unchanged for noise levels below P = 0.5, that is,         to training the network by optimizing ℒLPL          at the network’s output
+as long as the ‘noisy’ pairs of points from different clusters were rare     while using backpropagation to train the hidden layer weights. This is
+in each training batch (Extended Data Fig. 8).                               the standard approach used in deep learning. In contrast, in layer-local
+                                                                             learning, we minimized the LPL objective, ℒLPL , at each layer in the
+Neuronal selectivity measure. After training weights to convergence,         network independently without backpropagating loss gradients
+we measured the neuron’s selectivity to the x input as the normalized        between layers similar to previous work22,29. In this case, every layer
+difference between mean responses to stimuli coming from the two             greedily learns predictive features of its own inputs, that is, its previous
+respective input clusters. Concretely, let ⟨z1 ⟩ be the average output       layer’s representations. To achieve this behavior, we prevented PyTorch
+caused by inputs from the x = 1 cluster and ⟨z2 ⟩ from the x = −1 cluster,   from backpropagating gradients between layers by detaching the
+then the selectivity χ is defined as:                                        output of every layer in the forward pass and optimizing the sum of
+                                                                                                    (l)
+                                                                             per-layer losses ∑l ℒLPL   .
+                                  | ⟨z1 ⟩ − ⟨z2 ⟩ |
+                             χ=                                       (9)          Unless mentioned otherwise, we used global average pooling
+                                  zmax − zmin
+                                                                             (GAP) to reduce feature maps to a single vector before applying the
+                                                                             learning objective at the output of every convolutional layer for
+with zmax the maximum and zmin the minimum response across all               layer-local training, or just at the final output in the case of end-to-end
+inputs.                                                                      training. Although pooling was not strictly necessary and LPL could
+                                                                             be directly applied on the feature maps (Extended Data Fig. 10), it
+Learning in deep CNNs                                                        substantially sped up learning and led to an overall improved linear
+For all network simulations, we used a convolutional DNN based on            readout accuracy on CIFAR-10 (Supplementary Table 2). However,
+the VGG-11 architecture57 (see Supplementary Note 5 for details). We         we observed that GAP was essential on the STL-10 dataset for achiev-
+trained this network on STL-10 and CIFAR-10 (Extended Data Fig. 9), two      ing readout accuracy levels above the pixel-level baseline (compare
+natural image datasets (see Supplementary Table 3 for hyperparam-            Table 1). This discrepancy was presumably the result of the larger pixel
+eters). To simulate related consecutive inputs, we used two differently      dimensions of this dataset and the resulting smaller relative receptive
+augmented versions of the same underlying image, a typical approach          field size in early convolutional layers. Concretely, feature pixels in the
+in vision-based SSL methods. Specifically, we first standardized the         first convolutional layer of VGG-11 have a receptive field of 3 × 3 pixels
+pixel values to zero mean and unit s.d. within each dataset before using     covering a larger portion of the 32 × 32 CIFAR-10 images, compared with
+the set of augmentations originally suggested in ref. 19, which includes     the 96 × 96 STL-10 inputs. This hypothesis was corroborated by the fact
+random crops, blurring, color jitter and random horizontal flips (see        that, when we subsampled STL-10 images to a 32 × 32 resolution, the
+Extended Data Fig. 2 for examples).                                          dependence on GAP was removed and LPL was effective directly on the
+                                                                             feature maps (Supplementary Table 2).
+Synthetic video generation. To study LPL in settings with more natu-
+ralistic transitions between consecutive images and without relying on       Baseline models. As baseline models for comparison (Supplementary
+image augmentation, we procedurally generated videos using images            Table 1), we trained the same CNN architecture either with a standard
+from the 3D Shapes dataset42. The dataset has a known latent manifold        crossentropy supervised objective, which requires labels, or with a
+structure spanned by view angle, object scale, hue and object type, and      contrastive objective, which relies on negative samples. To implement
+is commonly used to measure disentangling in variational autoencod-          contrastive learning, the network outputs z(t) were passed through two
+ers. Using the knowledge of the ground-truth factors, we generated a         additional dense projection layers, v(t) = fproj(z(t)), which is considered
+continuous video composed of 17-frame clips during which the object          crucial in contrastive learning to avoid dimensional collapse41. Finally,
+shape remained fixed and a randomly chosen factor changed gradu-             the following contrastive loss function was applied to these projected
+ally. Specifically, we proceeded as follows: we randomly chose one           outputs:
+factor and changed it frame by frame such that transitions between
+                                                                                             B                                   B
+adjacent factor values were more likely. For instance, one such clip                                                                             ′
+                                                                               ℒcontrast (t) = ∑ (−sim(vb (t), SG(vb (t − Δt))) + ∑ sim(vb (t), vb (t))) (10)
+shows a cube under a smoothly varying camera angle (Extended Data                           b=1                                 b′ ≠b
+Fig. 4a). Furthermore, we randomly permuted the order of all three                                  vT v2
+hue factors. This was done to break the orderly ring topology of the         where sim(v1 , v2 ) = ∥v ∥∥v
+                                                                                                        1
+                                                                                                             is the cosine similarity between two repre-
+                                                                                                      1   2∥
+
+hue mappings in the original dataset, which allowed us to test that the      sentations, V1 and V2. The second term in the loss function is a sum over
+structure is restored through LPL, but not other methods (Extended           all pairwise similarities between inputs in a given mini-batch. These
+Data Fig. 4g). After 17 frames we randomly chose another shape and           pairs correspond to different underlying base images and therefore
+factor and repeated the above procedure. This sequence generation            constitute negative samples. During training the network is therefore
+resulted in a video with many consecutive latent manifold traversals as      optimized to reduce the representational similarity between them.
+captured by the empirical transition matrices (Extended Data Fig. 5a).              For training the layer-local versions of the supervised and contras-
+Importantly, due to the nature of the video, which switches between          tive models, we followed the same procedure as with LPL of optimizing
+objects periodically, the resulting input sequence also included occa-       the respective loss function at the output of every convolutional layer,
+sional transitions between different objects that the LPL rule interprets    l, of the DNN without backpropagation between the layers. As projec-
+as positive samples. Such transitions also appear in real-world stimuli      tion networks are necessary for avoiding dimensional collapse in case
+
+
+Nature Neuroscience
+Article                                                                                                    https://doi.org/10.1038/s41593-023-01460-y
+
+of contrastive learning, we included two additional dense layers to                ten epochs with the LPL objective while keeping the weights of the
+                                                l
+obtain the projected representations, vl (t) = fproj (zl (t)), at every level of   convolutional layers frozen. During this second pre-training phase,
+                                                                    l
+the DNN before calculating the layer-wise contrastive loss, ℒcontrast     . This   we used augmented STL-10 inputs that were spatially extended to
+meant that gradients were backpropagated through each of these                     account for the added spatial dimension of different canvas positions
+dense layers for training the corresponding convolutional layers of the            in the experiment12. The expanded inputs consisted of images placed
+DNN, but consecutive convolutional layers were still trained independ-             on a large black canvas at either the center position, Xc, or one of two
+ent of each other.                                                                 peripheral positions, X1/2, at the upper or lower end of the canvas. Con-
+                                                                                   cretely, these images had dimensions (13 × 96) × 96 which resulted in
+Population activity analysis. We adopted two different metrics to                  an expanded feature map at the output of the convolutional DNN with
+analyze the representations learned by the DNN after unsupervised                  spatial dimensions 13 × 1 (see Supplementary Note 5 for details). Note
+training with LPL on the natural image datasets.                                   that we expanded the canvas only in the vertical dimension instead of
+                                                                                   using a set-up with a 13 × 13 feature map because it resulted in a sub-
+Linear readout accuracy. To evaluate how well the LPL rule trained                 stantial reduction in computational and memory complexity. During
+the DNN to disentangle and identify underlying latent factors in a given           this second stage of pre-training, the network was exposed only to ‘true’
+image, we measured linear decodability by training a linear classifier on          temporal transitions wherein the image was not altered between time
+the network outputs in response to a set of training images. Crucially,            steps apart from changing position on the canvas.
+during this step we trained only the readout weights while keeping the
+weights of the LPL-pretrained DNN frozen. We then evaluated the linear             Data generation for simulated swap exposures. To simulate the
+readout accuracy (Fig. 3b) on a held-out test set of images. We used the           experiment by Li and DiCarlo12, we exposed the network to normal
+same procedure to evaluate the representations at intermediate layers              and swap temporal transitions. In the latter case the image was consist-
+(Fig. 3c) and for the baseline models.                                             ently switched to one belonging to a different object category at the
+                                                                                   specific swap position. The swap position for a given pair of images
+Representational similarity analysis. To visualize the latent manifold             was randomly pre-selected to be either X1 or X2, whereas the other non-
+structure in learned network embeddings, we computed average rep-                  swap position was used as a control. Specifically, we switched object
+resentational similarity matrices (RSMs). To obtain the RSM for one                identities during transitions from one peripheral swap position, say
+factor, say object hue, we first fixed the values of all the other factors         X1, to the central position Xc, while keeping transitions from the other
+and calculated the cosine similarity between the network outputs as                peripheral position X2 to the center unmodified. As in the experiment,
+the object hue was changed. We repeated this procedure for many                    we chose several pairs of images as swap pairs and fixed X1 as the swap
+different values for the other factors to get the final averaged RSM for           position for half the pairs of images and X2 as the swap position for
+object hue (Extended Data Fig. 4f).                                                the other half. To simulate ongoing learning during exposure to these
+                                                                                   swap and nonswap input sequences, we continued fine-tuning the
+Metric for disentanglement. To quantitatively measure disentangle-                 convolutional layers. To that end, we used the Adam optimizer used
+ment, we used the metric proposed by Kim and Mnih42. This measure                  during pre-training with its internal state restored to the state at the
+requires full knowledge of the underlying latent factors, as was the               end of pre-training. Moreover, we used a learning rate of 10−7 during
+case for our procedurally generated videos. In brief, to compute the               fine-tuning, which was approximately 100× larger than the learning
+measure one first identifies the most insensitive neuron to all except             rate reached by the cosine learning rate schedule during pre-training
+one factor. Next, using the indices of these neurons, one trains a simple          (4 × 10−9, after 800 epochs). Finally, we trained the newly added dense
+majority-vote classifier that predicts which factor is being coded for.            layers with vanilla SGD with a learning rate of 0.02.
+The accuracy of this classifier on held-out data is the disentanglement
+score.                                                                             Neuronal selectivity analysis. Before training on the swap exposures,
+                                                                                   for each output neuron in the dense layer, we identified the preferred
+Dimensionality and activity measures. To characterize mean activity                and nonpreferred members of each swap image pair, based on which
+levels in the network models, we averaged neuronal responses over all              image drove higher activity in that neuron. This allowed us to quantify
+inputs in the validation set. To quantify the dimensionality of the                object selectivity on a per-neuron basis as P − N, where P is the neuron’s
+learned representations, we computed the participation ratio58. Con-               response to its initially preferred image and N to its nonpreferred image
+cretely, if Z ∈ ℝB×N are N-dimensional representations of B input images,          at the same position on the canvas. Note that, by definition, the initial
+and λi, 1 ≤ i ≤ N is the set of eigenvalues of ZTZ, then the participation         object selectivity for every neuron is positive. Finally, we measured the
+ratio is given by:                                                                 changes in object selectivity P − N during the swap training regimen, at
+                                                                                   the swap and nonswap positions, averaging over all output neurons for
+                                           N        2
+                                       (∑i=1 λi )                                  all image pairs. As a control, we included measurements of the selectiv-
+                              Dim. =       N
+                                                                           (11)    ity between pairs of control images that were not part of the swap set.
+                                         ∑i=1 λ2i
+
+                                                                                   Comparison to experimental data. To compare our model with experi-
+                                                                                   ments, we extracted the data from Li and DiCarlo12 using the Engauge
+Model of unsupervised learning in IT                                               Digitizer software (v.12.1) and replotted it in Fig. 4b.
+Network model and pre-training dataset. To simulate the experimen-
+tal set-up of Li and DiCarlo12, we modeled the animal’s ventral visual             Spiking neural network simulations
+pathway with a convolutional DNN. To that end, we used the same                    We tested a spiking version of LPL in networks of conductance-based,
+network architecture as before, except that we removed all biases in               leaky, integrate-and-fire neurons. Specifically, we simulated a recurrent
+the convolutional layers to prevent boundary effects. This modification            network of 125 spiking neurons (100 excitatory and 25 inhibitory neu-
+resulted in a drop in linear readout accuracy (Supplementary Table 2).             rons) receiving afferent connections from 500 input neurons. In all sim-
+Pre-training of the network model proceeded in two steps as follows.               ulations the input connections evolved according to the spike-based
+First, we performed unsupervised pre-training for 800 epochs on STL-               LPL rule described below. In our model, neurons actively decorrelated
+10 using augmented image views exactly as before. Next, we added a                 each other through locally connected inhibitory interneurons with
+fully connected dense layer at the network’s output and trained it for             connectivity shaped by inhibitory plasticity.
+
+
+Nature Neuroscience
+Article                                                                                                                   https://doi.org/10.1038/s41593-023-01460-y
+
+Neuron model. The neuron model was based on previous work26,59 in                        rates for P1 and P2. In addition, we simulated control inputs P1/2ctl of the
+which the membrane potential Ui of neuron i evolves according to the                     two input signals by destroying their slowly varying temporal structure.
+ordinary differential equation:                                                          To that end, we repeated the original firing rate profile for 13 periods
+                                                                                         before shuffling it on a time grid with 10-ms temporal resolution.
+            dUi
+     τmem       = (Uleak − Ui ) + gexc
+                                   i
+                                       (t) (Uexc − Ui ) + ginh
+                                                           i
+                                                               (t) (Uinh − Ui )   (12)
+            dt
+                                                                                         Spike-based LPL. To extend LPL to the spiking domain, we build on
+                                                                                         SuperSpike60, a previously published online learning rule, which had
+where τmem denotes the membrane time constant, Ux is the synaptic                        been used only in the context of supervised learning in SNNs thus far. In
+reversal potential (Supplementary Table 4) and gxi (t) the corresponding                 this article, we replaced the supervised loss with the LPL loss (equation
+synaptic conductances expressed in units of the neuronal leak                            (3)) without the decorrelation term. The resulting spiking LPL online
+conductance. The excitatory conductance is the sum of NMDA                               rule for the weight wij is given by:
+(N-methyl-d-aspartate) and AMPA (α-amino-3-hydroxy-5-methyl-4-
+                                                         ampa                                       dwij
+isoxazolepropionic acid) conductances: gexc
+                                         i
+                                            (t) = 0.5(gi      (t) + gnmda
+                                                                     i
+                                                                          (t)).                            = ηα ∗ (ϵ ∗ Sj (t)f ′ (Ui (t)))
+Their dynamics are described by the following differential                                           dt
+equations:                                                                                                   × [α ∗ (−(Si (t) − Si (t − Δt)) ) +
+                                                                                                                                                              λ
+                                                                                                                                                                     (Si (t) − Sī (t)))]   (18)
+                                                                                                                                                            σ2i +ξ
+                          ampa
+                        dgi              gexc (t)                                                            +η           δS
+                                          i
+                                  (t) = − ampa +             ∑ wij Sj (t)         (13)                                    ⏟  j (t)
+                           dt            τ                 j ∈ exc                                                transmitter-triggered
+
+
+
+                                                                                         with the learning rate η = 10−2 and a small positive constant ξ = 10−3 to
+                                dgnmda
+                       τnmda      i              ampa
+                                          (t) = gi    (t) − gnmda (t)             (14)   avoid division by zero. Furthermore, the * denotes a temporal con-
+                                  dt                         i
+                                                                                         volution and α is a double exponential, causal filter kernel applied to
+                                                                                         the neuronal spike train Si(t). Similarly, ϵ is a causal filter kernel that
+whereas the inhibitory γ-aminobutyric acid (GABA) conductance,                           captures the temporal shape of how a presynaptic spike influences
+        gaba
+ginh
+ i
+     = gi , evolves as:                                                                  the postsynaptic membrane potential. For simplicity, we assumed a
+                                                                                         fixed kernel and ignored any conductance-based effects and NMDA
+                                  gaba
+                                dgi               gaba                                   dependence. Furthermore, we added the transmitter-triggered plas-
+                       τgaba             = −gi           + ∑ wij Sj (t).          (15)
+                                 dt                        j ∈ inh                       ticity term with δ = 10−5 to ensure that weights of quiescent neurons
+                                                                                         slowly potentiate in the absence of activity to ultimately render them
+In the above expressions, Sj (t) = ∑k δ(tkj − t) refers to the afferent spike            active59. Finally, λ = 1 is a constant that modulates the strength of the
+train emitted by neuron j, in which tkj is the corresponding firing times                Hebbian term. We set it to zero to switch off the predictive term where
+and τx denotes the individual neuronal and synaptic time constants                       this is mentioned explicitly.
+                                                                                                                                                 −2
+(Supplementary Table 4). Neuron i fires an output spike whenever its                           Furthermore, f ′ (Ui ) = β(1 + β ||Ui − 𝜗𝜗rest ||) is the surrogate deriva-
+membrane potential reaches the dynamic firing threshold, ϑi(t), which                                         −1
+                                                                                         tive with β = 1 mV , which renders the learning rule voltage dependent.
+evolves according to:                                                                    Finally, Sī (t) and σ2i (t) are slowly varying quantities obtained online as
+                                           rest
+                                                                                         exponential moving averages with the following dynamics:
+                           d𝜗𝜗i       𝜗𝜗       − 𝜗𝜗i (t)
+                                (t) =                    + Δ𝜗𝜗 Si (t)             (16)
+                           dt                 τthr                                                                                   dSī (t)
+                                                                                                                           τmean              = Si (t) − Sī (t)                            (19)
+                                                                                                                                      dt
+to implement an absolute and relative refractory period. Specifically,
+ϑi jumps by Δϑ = 100 mV every time an output spike is triggered, after                                            τvar
+                                                                                                                         d 2
+                                                                                                                           σ (t) = −σ2i (t) + (Si (t) − Sī (t))
+                                                                                                                                                                2
+                                                                                                                                                                                            (20)
+which it exponentially decays back to its rest value of ϑrest = −50 mV. All                                              dt i
+neuronal spikes are delayed by 0.8 ms to simulate axonal delay and to
+allow efficient parallel simulation before they trigger postsynaptic                     with τmean = 600 s and τvar = 20 s. These quantities confer the spiking
+potential in other neurons.                                                              LPL rule with elements of metaplasticity32.
+                                                                                              In our simulations, we computed the convolutions with α and
+Time-varying spiking input model. Inputs were generated from 500                         ϵ by double exponential filtering of all quantities. Generally, for the
+input neurons divided into 5 populations of 100-Poisson neurons each.                    time-varying quantity c(t) we computed:
+All inputs, where implemented as independent Poisson processes
+                                                                                                                                    dc ̄
+with the same average firing rate of 5 Hz and neurons within the same                                                       τrise                ̄ + c(t)
+                                                                                                                                         (t) = −c(t)                                        (21)
+                                                                                                                                    dt
+group, shared the same instantaneous firing rate. Concretely, neurons
+in P0 had a fixed firing rate of 5 Hz, whereas the firing rates in groups P1
+and P2 changed slowly over time. Specifically, we generated periodic                                                                dc̄ ̄
+                                                                                                                            τfall                 ̄ ̄ + c(t)
+                                                                                                                                          (t) = −c(t)    ̄                                  (22)
+template signals x(t) from a Fourier basis:                                                                                         dt
+
+                                           θk       2πt + ϕk
+                            x(t) = ∑          sin (          )                    (17)   which yields the convolved quantity c̄ .̄ Specifically, we used τrise
+                                                                                                                                                          α    = 2 ms,
+                                           αk          T                                                rise
+                                         k                                               τfall
+                                                                                          α = 10 ms, τϵ      = τampa = 5 ms and τfall
+                                                                                                                                 ϵ = τmem = 20 ms.
+                                                                                               Overall, one can appreciate the resemblance of equation (18) to
+with random uniformly drawn coefficients 0 ≤ θk, ϕk < 1. The spectral                    the nonspiking equivalent (compare equation (1)). As in the nonspik-
+decay constant α = 1.1 biased the signals toward slow frequencies and                    ing case, the learning rule is local in that it depends only on pre- and
+thus slowly varying temporal structure. We chose the period T = 3 s for                  postsynaptic quantities. The predictive term in the learning rule can
+P1 and (3 + 1/13) s for P2, respectively. The different periods were chosen              be seen as an instantaneous error signal, which is minimized when
+to avoid phase-locking between the two signals. Both signals were then                   the present output spike train Si(t) is identical to a delayed version of
+sampled at 10-ms intervals, centered on 5 Hz, variance normalized and                    the same spike train Si(t − Δt) with Δt = 20 ms. In other words, the past
+clipped below at 0.1 Hz before using them as periodic time-varying firing                output serves as a target spike train (compare ref. 60).
+
+
+Nature Neuroscience
+Article                                                                                                  https://doi.org/10.1038/s41593-023-01460-y
+
+Microcircuit connectivity. Connections from the input population to                                                  wiP2 − wiP1
+                                                                                                              i
+the network neurons and recurrent connections were initialized with                                         χrel =                 .                 (27)
+                                                                                                                     wiP2 + wiP1
+unstructured random sparse connectivity and different initial weight
+values (Supplementary Table 5). One exception to this rule was the
+excitatory-to-inhibitory connectivity which was set up with a Gaussian           STDP induction protocols. To measure STDP curves, we simulated a
+connection probability profile:                                                  single neuron using the spiking LPL rule (equation (18)) with a learn-
+                                                                                 ing rate of η = 5 × 10−3. In all cases, we measured plasticity outcomes
+                                                          2
+                                            ( j − c(i))                          from 100 pairings of pre- and postsynaptic spikes at varying repeti-
+                          Pijcon = exp (−               )                 (23)
+                                                 σ2                              tion frequencies, ρ. The postsynaptic neuron’s membrane voltage
+                                                                                 was held fixed between spikes at −51 mV for the entire duration of the
+with c(i) = 0.25i and σ2 = 20 to mimic the dense local connectivity on to        protocol. To measure STDP curves, we set the initial synaptic weight
+inhibitory neurons as a result of which inhibitory neurons inherit some          at 0.5 and simulated 100 different pre–post time delays, Δt, chosen
+of the tuning of their surrounding excitatory cells.                             uniformly from the interval [−50, 50] ms with ρ = 10 Hz. To measure the
+                                                                                 rate dependence of plasticity, we repeated the simulations for fixed
+Inhibitory plasticity. Inhibitory-to-excitatory synapses were plastic            Δt = ±10 ms while varying the repetition frequency ρ.
+unless mentioned otherwise. We modeled inhibitory plasticity accord-
+ing to a previously published inhibitory STDP model38:                           Numerical simulations. All SNN simulations were implemented in
+                                                                                 customized C++ code56 using the Auryn SNN simulator (v.0.8.2-dev,
+               dwinh
+                 ij                                                              commit 36b3c197). Throughout we used a 0.1-ms simulation time
+                       = ζ ((xi (t) + 2κτSTDP )Sj (t) + (xj (t)Si (t)))   (24)
+                 dt                                                              step. Simulations were run on seven Dell Precision workstations with
+                                                                                 eight-core Intel Xeon central processing units.
+using pre- and postsynaptic traces:
+                                                                                 Statistics and reproducibility
+                             dxk     xj (t)
+                                 = − STDP + Sk (t)                        (25)   This article is a simulation study. No statistical method was used to
+                             dt     τ                                            predetermine sample size. No data were excluded from the analyses.
+                                                                                 The experiments were not randomized. The Investigators were not
+with time constant τSTDP = 20 ms, learning rate ζ = 1 × 10−3 and target          blinded to allocation during experiments and outcome assessment.
+firing rate κ = 10 Hz.
+                                                                                 Reporting summary
+Reconstruction of input signals from network activity. To recon-                 Further information on research design is available in the Nature Port-
+struct the input signals, we first computed input firing rates of the 5          folio Reporting Summary linked to this article.
+input populations by binning their spikes emitted during the last 100 s
+of the simulation in 25-ms bins. We further averaged the binned spikes           Data availability
+over input neurons to provide the regression targets. Similarly, we              The deep learning tasks used the STL-10 and CIFAR-10 datasets,
+computed the binned firing rates of the network neurons but without              typically available through all major machine-learning libraries. The
+averaging over neurons. We then performed Lasso regression using                 original releases for these datasets can be found at http://ai.stanford.
+SciKit-learn with default parameters to predict each target input signal         edu/%7Eacoates/stl10 and https://www.cs.toronto.edu/~kriz/cifar.
+from the network firing rates. Specifically, we trained on the first 95 s        html, respectively. For the Extended Data figures and Supplementary
+of the activity data and computed R2 scores on the Lasso predictions             figures, we further used the 3D Shapes dataset42 available at https://
+over the last 5 s of held-out data (Fig. 5b).                                    github.com/deepmind/3d-shapes and the MNIST dataset available at
+                                                                                 http://yann.lecun.com/exdb/mnist.
+Signal selectivity measures. We measured signal selectivity of each
+neuron to the two slow signals relative to their associated shuffled             Code availability
+controls (Fig. 5d), using the following relative measure defined on              The simulation code to reproduce the key results is publicly available
+the weights:                                                                     at https://github.com/fmi-basel/latent-predictive-learning. PyTorch
+                                                                                 and the Lightning framework are freely available at https://pytorch.
+                                        wiP − wiP                                org and https://www.pytorchlightning.ai, respectively. The Auryn
+                                 χi =
+                                                    ctl
+                                                                          (26)
+                                        wiP + wiP                                spiking network simulator is available at https://github.com/fzenke/
+                                                    ctl
+                                                                                 auryn. The Engauge Digitizer is available at http://markummitchell.
+                                                                                 github.io/engauge-digitizer.
+where wiP is the average synaptic connection strength from the signal
+pathways P1/2 on to excitatory neuron i and wiPctl is the same but from          References
+the control pathways P1/2ctl.                                                    55. Zbontar, J., Jing, L., Misra, I., LeCun, Y. & Deny, S. Barlow
+                                                                                     twins: Self-supervised learning via redundancy reduction. In
+Representational dimension. To quantify the dimensionality of the                    Proceedings of the 38th International Conference on Machine
+learned neuronal representations (Fig. 5f), we binned network spikes                 Learning Vol. 139 (eds Meila, M. & Zhang, T.) 12310–12320 (PMLR,
+in 25-ms bins and computed the participation ratio (equation (11)) of                2021).
+the binned data.                                                                 56. Halvagal, M. & Zenke, F. fmi-basel/latent-predictive-learning: LPL,
+                                                                                     v1.0. Zenodo https://doi.org/10.5281/zenodo.8252888 (2023).
+Neuronal tuning analysis of the learned weight profiles. To char-                57. Simonyan, K. & Zisserman, A. Very deep convolutional networks
+acterize the receptive fields of each neuron (Fig. 5g,h), we plotted wP1             for large-scale image recognition. Preprint at https://doi.
+against wP2 for every neuron in the excitatory population (Fig. 5g,h,                org/10.48550/arXiv.1409.1556 (2014).
+left), and colored the resulting weight vectors by mapping the cosine of         58. Litwin-Kumar, A., Harris, K. D., Axel, R., Sompolinsky, H. & Abbott,
+the vectors with the x axis (wP2) to a diverging color map. Furthermore,             L. F. Optimal degrees of synaptic connectivity. Neuron 93,
+we calculated the relative tuning index as follows:                                  1153–1164.e7 (2017).
+
+
+Nature Neuroscience
+Article                                                                                        https://doi.org/10.1038/s41593-023-01460-y
+
+59. Zenke, F., Agnes, E. J. & Gerstner, W. Diverse synaptic             developed SNN code and performed simulations. M.S.H. and F.Z.
+    plasticity mechanisms orchestrated to form and retrieve             wrote the paper.
+    memories in spiking neural networks. Nat. Commun. 6, 6922
+    (2015).                                                             Competing interests
+60. Zenke, F. & Ganguli, S. Superspike: supervised learning in          The authors declare no competing interests.
+    multilayer spiking neural networks. Neural Comput. 30, 1514–1541
+    (2018).                                                             Additional information
+                                                                        Extended data is available for this paper at
+Acknowledgements                                                        https://doi.org/10.1038/s41593-023-01460-y.
+We thank all members of the Zenke Group for comments and
+discussions that shaped this project and A. K. Sinha for many           Supplementary information The online version contains
+helpful suggestions. We are particularly grateful to J. Rossbroich      supplementary material available at
+for providing invaluable insights throughout the course of this         https://doi.org/10.1038/s41593-023-01460-y.
+work. This project was supported by the Swiss National Science
+Foundation (grant no. PCEFP3_202981 to F.Z.) and the Novartis           Correspondence and requests for materials should be addressed to
+Research Foundation (to M.S.H. and F.Z.). The funders had no role       Friedemann Zenke.
+in study design, data collection and analysis, decision to publish or
+preparation of the paper.                                               Peer review information Nature Neuroscience thanks the anonymous
+                                                                        reviewers for their contribution to the peer review of this work.
+Author contributions
+F.Z. conceived the study. M.S.H. and F.Z. developed the theory.         Reprints and permissions information is available at
+M.S.H. wrote DNN code and performed simulations and analysis. F.Z.      www.nature.com/reprints.
+
+
+
+
+Nature Neuroscience
+Article                                                                                                           https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 1 | LPL extends BCM theory by adding a variance- and              of the variance of the postsynaptic activity with zero prediction error dz/dt = 0
+rate-of-change dependence. (a) Example of a typical neuronal input-output            and fixed mean activity z ̄ = 30. (d) Same as (c) but with a positive prediction
+function with postsynaptic activity z. (b) Weight change induced by the LPL rule     error dz/dt = + 10. (e) Same as (a), but for a rectified linear unit (ReLU) activation
+for co-varying input and the postsynaptic activity z for different values of the     function with positive threshold. (f) Same as (b) but for ReLU. (g) Same as (c) but
+plasticity threshold Θ, with σ2z = 1 and dz/dt = 0. The functional shift of the      for ReLU. (h) Same as in (d) but for ReLU and a negative prediction error
+threshold is reminiscent of the BCM rule. (c) Same as (b) but for different values   dz/dt = − 10.
+
+
+
+
+Nature Neuroscience
+Article                                                                                                      https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 2 | Image augmentation model. Illustration of the image transformations used to generate natural image sequences as suggested by Chen et al.19.
+
+
+
+
+Nature Neuroscience
+Article                                                                                                       https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 3 | Disentangling of object representations in the DNN.         representations in Layer 3 of the DNN after learning with LPL. Object classes are
+(a) Data distribution of the STL-10 validation set along the first two principal   somewhat disentangled. (c) Same as (a) but along the principal components of
+components in pixel-space. Data corresponding to different object classes          representations in Layer 8 of the DNN. Object classes are highly disentangled.
+are highly entangled. (b) Same as (a) but along the principal components of
+
+
+
+
+Nature Neuroscience
+Article                                                                                                               https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 4 | LPL finds latent manifold structure of simulated video            the small number of classes in the dataset. Importantly, the metric is insensitive
+data. (a) Input frames from the procedurally generated video using the 3D                to the manifold topology (see below). Different data points correspond
+Shapes dataset42. (b) The empirically measured transition matrix of object hue           to averages over n = 10 independent evaluations of the metric, with error
+with latent structure (see Extended Data Fig. 5 for the complete set of transition       bars ± SEM. (e) Projections of the representations onto the first two principal
+matrices). (c) Object classification accuracy of a linear classifier trained on          components before (Random) and after training (LPL). Each point corresponds
+network outputs of a network with LPL, without the predictive term (Pred. off),          to one input image, and the color represents the object type. The object class
+and the randomly initialized network (Random). Values represent averages from            is entangled at initialization and disentangled after learning. (f) Averaged RSM
+cross validation (n = 10 folds). Error bars indicate ± SEM. The accuracy is close to     computed from representations of different object colors in (d). LPL’s RSM
+100% for LPL, but lower at initialization or when trained without the predictive         closely resembles the transition structure shown in (b). Without the predictive
+term. (d) Disentanglement scores computed according to the metric proposed               term, the RSM becomes diagonal, while the random network’s RSM does not
+by Kim and Mnih42 for the final-layer representations of the three networks in           have this structure and roughly follows the input pixel similarity structure. (g)
+(c) compared to the input pixels (Pixels). LPL yields close to maximum scores            Network output projected onto the first two principal components for changing
+(95.0% ± 0.8%), higher than a randomly initialized network or after training             hue sequentially while keeping all other factors fixed. The two lines correspond
+without the predictive term. However, evaluating the metric on the pixels directly       to two different object sizes. The trajectories are disentangled for LPL and
+also yields high scores (93.0% ± 0.0%), albeit still slightly lower than LPL. The high   preserve the topology of the data manifold (cf. b), whereas this is not the case
+scores in pixel space can partially be explained by the high input dimension and         when the predictive term is off, at initialization (random), or at the input (pixels).
+
+
+
+
+Nature Neuroscience
+Article                                                                                                            https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 5 | Transition matrices and RSMs for all latent factors of         change for any factor is fixed within a given clip, but may reverse for orientation
+the 3D shapes dataset. (a) Transition probabilities estimated from the generated      and scale at the extreme values (cf. Fig. 4a). (b) Same as Fig. 4f, but for all factors
+video. The high values on the diagonal reflect the fact that within a 17-frame        at the pixel level. RSM values represent average cosine similarity between the
+clip, only one factor changes while the others remain fixed. The off-diagonal         pixels of images differing only in one factor with all other factors fixed. Some
+values reflect the transition probabilities when a specific factor is changing.       similarity structure exists along the scale and orientation factors only. (c) Same
+For instance, within a clip cycling through all the object hues, the color may        as (b) but for the final-layer representations learned by LPL. The RSM closely
+only change to the next or previous assignments in the color map with a smaller       resembles the transition probability structure that characterizes the temporal
+probability for a two-step transition. The hue mapping was randomly chosen            properties of the video sequence. (d) Same as (c) but for learning without the
+with respect to the original dataset to ensure an entangled topology at the input     predictive term. The RSM is diagonal, which shows that the network represents
+(cf. Fig. 4g). The orientation and scale factors are not allowed to transition from   different factors in almost orthogonal directions. (e) Same as (b), but at random
+the smallest to the largest values, and vice versa. Furthermore, the direction of     initialization before training. The RSM for all factors is reflective of the pixel RSM.
+
+
+
+
+Nature Neuroscience
+Article                                                                                                             https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 6 | Same as Fig. 5 but with detailed controls. (a) Snapshot           with inhibition, even when the predictive term is disabled or the inhibition is not
+of spiking activity (left) and underlying firing rate signals or their reconstructions   plastic. Activity collapses without the Hebbian term, whereas firing rates diverge
+(right) over 100 ms for the input and network populations. (b) Same as Fig. 5d           without inhibition. (e) Averaged weight vectors from populations P1 and P2 onto
+showing signal selectivity learned with the different variations of spiking              each excitatory neuron (left) and distribution of the excitatory neurons’ relative
+LPL given in (a). (c) Average synaptic connection strength grouped by input              selectivity between the two populations (right). Different neurons are exclusively
+population for the different configurations in (a). LPL with plastic inhibition          selective to either P1 or P2 under spiking LPL with inhibitory plasticity. Without
+results in higher weights on the slowly varying signals relative to the shuffled         the predictive term, or the Hebbian term, few if any neurons are selective to one
+controls, but not when the predictive or Hebbian term are disabled. Without              population over the other. Moreover, weights collapse to small values without
+inhibition or without inhibitory plasticity, connections from all populations            the Hebbian term. When inhibition is removed altogether, a few neurons become
+are strong with a small preference for P2. (d) Average firing rates over 100 s bins      exclusively selective to P2, but the weight vectors are not well-decorrelated.
+throughout training for the configurations in (a). Firing rates saturate with the        Without inhibitory plasticity, a few weight vectors are well-decorrelated, but
+inhibitory neurons settling at a higher firing rate when learning with spiking LPL       most neurons are not preferentially selective to either signal.
+
+
+
+
+Nature Neuroscience
+Article                                                                                                        https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 7 | Learning threshold determines the sign of plasticity. (a) Weight changes as a function of repetition frequency ρ for positive and negative
+relative spike timings (Δt = ± 10 ms) with σ2 (t = 0) = 0 and Sī (t = 0) = 0. (b) Same as (a) but for Sī (t = 0) = 50.
+
+
+
+
+Nature Neuroscience
+Article                                                                                                           https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 8 | LPL is robust to noise. (a) Same as Fig. 1b but for high      random seeds). (b) Cluster selectivity as a function of the probability of noisy
+rates of noisy transitions between clusters in the training data sequence with       cross-cluster transitions in the data sequence with σy = 1. LPL drives selectivity to
+ρ = 0.2 (Methods). A neuron learning with LPL still consistently becomes selective   cluster identity only below ρ = 0.5, i.e, only as long as cluster identity remains the
+to cluster identity even with noisy transitions. Data are averages ± SEM (n = 10     slow feature. Values are averages xy5SEM (n = 10 random seeds).
+
+
+
+
+Nature Neuroscience
+Article                                                                                                            https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 9 | Same as Fig. 3 but for the CIFAR-10 dataset. (a) Linear        after layer-local training. (c) Dimensionality of the internal representations
+readout accuracy of object categories decoded from representations at the             for the different learning rule configurations shown in (b). (d) Mean neuronal
+network output after training it on natural image data for different learning rules   activity at different layers of the DNN after training for the different learning rule
+in layer-local (dark) as well as the end-to-end configuration (light). (b) Linear     variants shown in (b).
+readout accuracy of the internal representations at different layers of the DNN
+
+
+
+
+Nature Neuroscience
+Article                                                                                                           https://doi.org/10.1038/s41593-023-01460-y
+
+
+
+
+Extended Data Fig. 10 | Evaluating readout accuracy without pooling.                  substantially higher. (b) Effective representation size that would be the input to
+(a) Same as Extended Data Fig. 9b above, but with linear readout accuracies           the linear classifier at each layer with or without pooling. Without pooling, the
+evaluated from the full feature map at each layer instead of after pooling. Results   number of features at early layers is very large, and may explain the higher
+are qualitatively the same as before, but the starting accuracy at early layers is    early-layer accuracies in (b).
+
+
+
+
+Nature Neuroscience
+                                                                                                                                                                                         nature portfolio | reporting summary
+                                                                                                     Corresponding author(s): F. Zenke
+                                                                                                     Last updated by author(s): Aug 15, 2023
+
+
+
+
+Reporting Summary
+Nature Portfolio wishes to improve the reproducibility of the work that we publish. This form provides structure for consistency and transparency
+in reporting. For further information on Nature Portfolio policies, see our Editorial Policies and the Editorial Policy Checklist.
+
+
+
+
+Statistics
+For all statistical analyses, confirm that the following items are present in the figure legend, table legend, main text, or Methods section.
+n/a Confirmed
+           The exact sample size (n) for each experimental group/condition, given as a discrete number and unit of measurement
+           A statement on whether measurements were taken from distinct samples or whether the same sample was measured repeatedly
+           The statistical test(s) used AND whether they are one- or two-sided
+           Only common tests should be described solely by name; describe more complex techniques in the Methods section.
+
+           A description of all covariates tested
+           A description of any assumptions or corrections, such as tests of normality and adjustment for multiple comparisons
+           A full description of the statistical parameters including central tendency (e.g. means) or other basic estimates (e.g. regression coefficient)
+           AND variation (e.g. standard deviation) or associated estimates of uncertainty (e.g. confidence intervals)
+
+           For null hypothesis testing, the test statistic (e.g. F, t, r) with confidence intervals, effect sizes, degrees of freedom and P value noted
+           Give P values as exact values whenever suitable.
+
+           For Bayesian analysis, information on the choice of priors and Markov chain Monte Carlo settings
+           For hierarchical and complex designs, identification of the appropriate level for tests and full reporting of outcomes
+           Estimates of effect sizes (e.g. Cohen's d, Pearson's r), indicating how they were calculated
+                                                Our web collection on statistics for biologists contains articles on many of the points above.
+
+
+
+Software and code
+Policy information about availability of computer code
+  Data collection        All simulations were custom written in Python (v 3.8) using PyTorch (v 1.11.0) and the Lightning framework (v 1.6.1). Spiking network
+                         simulations were custom-written in C++ based on the Auryn spiking neural network library (v 0.8.2 commit 36b3c197).
+                         The simulation code is available at https://github.com/fmi-basel/latent-predictive-learning
+
+  Data analysis          Analysis was performed using Python Jupyter Notebooks (v 1.0.0). The notebooks are available at
+                         https://github.com/fmi-basel/latent-predictive-learning/notebooks
+                         We used Engauge Digitizer (v12.1) to extract datapoints from plots in published papers.
+For manuscripts utilizing custom algorithms or software that are central to the research but not yet described in published literature, software must be made available to editors and
+reviewers. We strongly encourage code deposition in a community repository (e.g. GitHub). See the Nature Portfolio guidelines for submitting code & software for further information.
+                                                                                                                                                                                                    March 2021
+
+
+
+
+                                                                                                                                                                                                   1
+                                                                                                                                                                            nature portfolio | reporting summary
+Data
+Policy information about availability of data
+ All manuscripts must include a data availability statement. This statement should provide the following information, where applicable:
+    - Accession codes, unique identifiers, or web links for publicly available datasets
+    - A description of any restrictions on data availability
+    - For clinical datasets or third party data, please ensure that the statement adheres to our policy
+
+
+The deep learning tasks used the MNIST, STL-10, 3D Shapes, and CIFAR-10 datasets, typically available through all major machine learning libraries. The original
+releases for these datasets can be found at http://yann.lecun.com/exdb/mnist/, http://ai.stanford.edu/%7Eacoates/stl10/, https://github.com/deepmind/3d-
+shapes/, and https://www.cs.toronto.edu/~kriz/cifar.html respectively.
+
+
+
+Human research participants
+Policy information about studies involving human research participants and Sex and Gender in Research.
+
+  Reporting on sex and gender              N/A
+
+  Population characteristics               N/A
+
+  Recruitment                              N/A
+
+  Ethics oversight                         N/A
+
+Note that full information on the approval of the study protocol must also be provided in the manuscript.
+
+
+
+
+Field-specific reporting
+Please select the one below that is the best fit for your research. If you are not sure, read the appropriate sections before making your selection.
+
+    Life sciences                       Behavioural & social sciences                 Ecological, evolutionary & environmental sciences
+For a reference copy of the document with all sections, see nature.com/documents/nr-reporting-summary-flat.pdf
+
+
+
+
+Life sciences study design
+All studies must disclose on these points even when the disclosure is negative.
+  Sample size            We used no statistical tests in this study, nor did we use statistical methods to predetermine sample sizes. This article is a computational
+                         study; sample sizes were selected to make the effects unambiguous. For the deep neural network simulations in Figs. 3 and 4, the sample size
+                         was n=4, and we displayed standard errors of the mean. We performed spiking simulations with stochastic Poisson input and random sparse
+                         connectivity using the same random seed for each setting in Fig. 5. We computed the summary statistics in Fig. 5c-e from the resulting sparse
+                         input connectivity matrix comprising 5082 synaptic connections.
+
+  Data exclusions        No data were excluded from the analysis.
+
+  Replication            We used n=4 random initializations of the deep neural network model. We also used random augmentations and ordering to present the
+                         training examples and ensured the robustness of the results when selectively varying simulation parameters. However, all reported results
+                         were consistent across many simulations. All replication attempts were successful, and our publicly available code can be tested and
+                         scrutinized for replicability by others.
+
+  Randomization          Randomization was irrelevant to our study because it did not involve group allocation. We had no experimental samples/organisms/
+                         participants in our study.
+
+  Blinding               Blinding was not relevant because our study did not involve group allocation.
+                                                                                                                                                                                       March 2021
+
+
+
+
+Reporting for specific materials, systems and methods
+We require information from authors about some types of materials, experimental systems and methods used in many studies. Here, indicate whether each material,
+system or method listed is relevant to your study. If you are not sure if a list item applies to your research, read the appropriate section before selecting a response.
+
+
+
+
+                                                                                                                                                                                      2
+Materials & experimental systems        Methods
+
+
+
+
+                                                                         nature portfolio | reporting summary
+n/a Involved in the study               n/a Involved in the study
+        Antibodies                              ChIP-seq
+        Eukaryotic cell lines                   Flow cytometry
+        Palaeontology and archaeology           MRI-based neuroimaging
+        Animals and other organisms
+        Clinical data
+        Dual use research of concern
+
+
+
+
+                                                                                    March 2021
+
+
+
+
+                                                                                   3
+

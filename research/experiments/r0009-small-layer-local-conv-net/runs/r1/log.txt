@@ -1,0 +1,5 @@
+2026-11-28 15:16:46,770 neuroscience_project.envinfo: recorded environment in /data/neuroscience-project/research/experiments/r0009-small-layer-local-conv-net/runs/r1/env.json (torch 2.14.1+cu126)
+2026-11-28 15:16:46,771 __main__: condition lpl, seeds [0], 2 epochs
+2026-11-28 15:17:41,468 __main__: seed 0 epoch 1/2: 2.6 s
+2026-11-28 15:18:11,992 __main__: seed 0 epoch 2/2: 2.7 s
+2026-11-28 15:18:12,093 __main__: seed 0 done in 84.7 s

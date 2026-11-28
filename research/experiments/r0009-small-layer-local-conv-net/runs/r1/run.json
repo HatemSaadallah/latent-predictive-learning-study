@@ -1,0 +1,17 @@
+{
+  "run": "r1",
+  "card": "r0009-small-layer-local-conv-net",
+  "kind": "smoke",
+  "target": "local",
+  "started_ms": 1795875405283,
+  "job_id": null,
+  "remote_dir": null,
+  "environment": {
+    "git_rev": "e977fc34adf5dfbb0f3e743de46d220115cf6826",
+    "git_dirty": true,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 550.163.01, 8188 MiB",
+    "uv_lock_sha256": "acefa944f1d0ae854f1a0efe21cb9c46c54b442504242c723be37b77cf1d0c78",
+    "host": "hatem"
+  },
+  "config_hash": "f9080c99a53d6dd6eb7bcf4cce78cd4a2e2d295589c9922f1d594be0ad4a283b"
+}

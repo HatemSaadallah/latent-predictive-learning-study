@@ -1,0 +1,14 @@
+$ uv run python -m neuroscience_project.cudacheck --out research/evidence/r0005-python-environment-with-cuda-torch/cuda_check.json
+{
+  "device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "conv_output_shape": [
+    8,
+    16,
+    30,
+    30
+  ],
+  "conv_weight_grad_relative_error": 2.898703226839748e-05,
+  "matmul_relative_error": 3.082399730876144e-07,
+  "passed": true
+}
+# exit status: 0

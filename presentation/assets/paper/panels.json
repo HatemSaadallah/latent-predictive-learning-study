@@ -1,0 +1,127 @@
+{
+  "source": "Halvagal, M. S. & Zenke, F. (2023). The combination of Hebbian and predictive plasticity learns invariant object representations in deep sensory networks. Nat. Neurosci. 26, 1906-1915. doi:10.1038/s41593-023-01460-y",
+  "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); cropped, not altered",
+  "dpi": 300,
+  "panels": [
+    {
+      "stem": "paper_fig2abc_single_neuron",
+      "page": 3,
+      "box": [
+        0.19,
+        0.062,
+        0.815,
+        0.186
+      ],
+      "figure_label": "Fig. 2a-c",
+      "slide": "8",
+      "message": "Single neuron: LPL stays selective to the slow feature at every noise level, Pred. off and Oja switch to the fast one, Hebb. off collapses.",
+      "file": "paper_fig2abc_single_neuron.png",
+      "slide_credit": "Halvagal & Zenke 2023, Nat. Neurosci., Fig. 2a-c (CC BY 4.0)"
+    },
+    {
+      "stem": "paper_edfig9b_cifar10_readout_by_layer",
+      "page": 25,
+      "box": [
+        0.47,
+        0.056,
+        0.855,
+        0.231
+      ],
+      "figure_label": "Extended Data Fig. 9b",
+      "slide": "9",
+      "message": "CIFAR-10, layer-local: linear readout accuracy at each layer for each learning-rule variant.",
+      "file": "paper_edfig9b_cifar10_readout_by_layer.png",
+      "slide_credit": "Halvagal & Zenke 2023, Nat. Neurosci., Extended Data Fig. 9b (CC BY 4.0)"
+    },
+    {
+      "stem": "paper_table1_readout",
+      "page": 5,
+      "box": [
+        0.055,
+        0.056,
+        0.5,
+        0.195
+      ],
+      "figure_label": "Table 1",
+      "slide": "9",
+      "message": "Linear readout accuracy (%) on STL-10 and CIFAR-10, layer-local and end-to-end.",
+      "file": "paper_table1_readout.png",
+      "slide_credit": "Halvagal & Zenke 2023, Nat. Neurosci., Table 1 (CC BY 4.0)"
+    },
+    {
+      "stem": "paper_edfig9_cifar10_full",
+      "page": 25,
+      "box": [
+        0.155,
+        0.056,
+        0.855,
+        0.4195
+      ],
+      "figure_label": "Extended Data Fig. 9a-d",
+      "slide": "15 (and 9 backup)",
+      "message": "CIFAR-10: final-layer readout (a), readout by layer (b), dimensionality (c) and mean activity by layer (d) for each variant; the paper's values to set next to my collapse diagnostics.",
+      "file": "paper_edfig9_cifar10_full.png",
+      "slide_credit": "Halvagal & Zenke 2023, Nat. Neurosci., Extended Data Fig. 9a-d (CC BY 4.0)"
+    },
+    {
+      "stem": "paper_fig4_swap",
+      "page": 6,
+      "box": [
+        0.13,
+        0.066,
+        0.875,
+        0.4585
+      ],
+      "figure_label": "Fig. 4a-c",
+      "slide": "10",
+      "message": "Swap experiment: model (top) vs monkey IT data (bottom), after Li & DiCarlo 2008.",
+      "file": "paper_fig4_swap.png",
+      "slide_credit": "Halvagal & Zenke 2023, Nat. Neurosci., Fig. 4a-c (CC BY 4.0)"
+    },
+    {
+      "stem": "paper_fig6a_stdp",
+      "page": 8,
+      "box": [
+        0.06,
+        0.065,
+        0.287,
+        0.191
+      ],
+      "figure_label": "Fig. 6a",
+      "slide": "11",
+      "message": "Spiking LPL reproduces an STDP window.",
+      "file": "paper_fig6a_stdp.png",
+      "slide_credit": "Halvagal & Zenke 2023, Nat. Neurosci., Fig. 6a (CC BY 4.0)"
+    },
+    {
+      "stem": "paper_fig5_snn",
+      "page": 7,
+      "box": [
+        0.06,
+        0.062,
+        0.95,
+        0.452
+      ],
+      "figure_label": "Fig. 5a-h",
+      "slide": "11 (backup)",
+      "message": "Spiking network with inhibitory plasticity; Hebb. off collapses activity.",
+      "file": "paper_fig5_snn.png",
+      "slide_credit": "Halvagal & Zenke 2023, Nat. Neurosci., Fig. 5a-h (CC BY 4.0)"
+    },
+    {
+      "stem": "paper_edfig8ab_noise",
+      "page": 24,
+      "box": [
+        0.245,
+        0.056,
+        0.775,
+        0.1865
+      ],
+      "figure_label": "Extended Data Fig. 8a-b",
+      "slide": "B1",
+      "message": "Single neuron with noisy cluster transitions: selective while crossover p < 0.5.",
+      "file": "paper_edfig8ab_noise.png",
+      "slide_credit": "Halvagal & Zenke 2023, Nat. Neurosci., Extended Data Fig. 8a-b (CC BY 4.0)"
+    }
+  ]
+}

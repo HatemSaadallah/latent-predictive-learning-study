@@ -1,0 +1,5 @@
+$ rlab data split-check data/cifar10-audit/pretrain.sha256.txt data/cifar10-audit/val.sha256.txt data/cifar10-audit/test.sha256.txt
+data/cifar10-audit/pretrain.sha256.txt ∩ data/cifar10-audit/val.sha256.txt: 0 shared rows
+data/cifar10-audit/pretrain.sha256.txt ∩ data/cifar10-audit/test.sha256.txt: 0 shared rows
+data/cifar10-audit/val.sha256.txt ∩ data/cifar10-audit/test.sha256.txt: 0 shared rows
+# exit status: 0

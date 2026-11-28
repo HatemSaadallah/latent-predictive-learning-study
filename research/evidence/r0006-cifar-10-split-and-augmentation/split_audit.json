@@ -1,0 +1,1391 @@
+{
+  "torch_version": "2.14.1+cu126",
+  "device": "cuda",
+  "frozen_split_sha256": {
+    "pretrain": "42d267ac1bab4a2cb6b1657f1c85503a0a1850d7504ae9531105d991e5cae7d9",
+    "val": "3c9200f47d6266c8dac9045e41b44f26bbd7138b7009bf8d90a0b5757e5533bd",
+    "val_fit": "37b59de6ad23efcee25f7bde209a4a482731f903ed6a1569731a1e6732d80586",
+    "val_eval": "c59a0f720d9d082dee122ac984695a89c4f17e0850d5c067a84c6a91dd4711b0"
+  },
+  "train_indices_covered": 50000,
+  "splits": [
+    {
+      "name": "pretrain",
+      "size": 40000,
+      "class_counts": [
+        4027,
+        3990,
+        3994,
+        4033,
+        4037,
+        3976,
+        3975,
+        3965,
+        4002,
+        4001
+      ],
+      "distinct_images": 40000
+    },
+    {
+      "name": "val",
+      "size": 10000,
+      "class_counts": [
+        973,
+        1010,
+        1006,
+        967,
+        963,
+        1024,
+        1025,
+        1035,
+        998,
+        999
+      ],
+      "distinct_images": 10000
+    },
+    {
+      "name": "val_fit",
+      "size": 8000,
+      "class_counts": [
+        763,
+        807,
+        812,
+        763,
+        776,
+        810,
+        824,
+        828,
+        813,
+        804
+      ],
+      "distinct_images": 8000
+    },
+    {
+      "name": "val_eval",
+      "size": 2000,
+      "class_counts": [
+        210,
+        203,
+        194,
+        204,
+        187,
+        214,
+        201,
+        207,
+        185,
+        195
+      ],
+      "distinct_images": 2000
+    },
+    {
+      "name": "test",
+      "size": 10000,
+      "class_counts": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000
+      ],
+      "distinct_images": 10000
+    }
+  ],
+  "index_overlaps": [
+    {
+      "first": "pretrain",
+      "second": "val",
+      "shared_indices": 0,
+      "shared_images": 0
+    },
+    {
+      "first": "pretrain",
+      "second": "val_fit",
+      "shared_indices": 0,
+      "shared_images": 0
+    },
+    {
+      "first": "pretrain",
+      "second": "val_eval",
+      "shared_indices": 0,
+      "shared_images": 0
+    },
+    {
+      "first": "val_fit",
+      "second": "val_eval",
+      "shared_indices": 0,
+      "shared_images": 0
+    },
+    {
+      "first": "pretrain",
+      "second": "test",
+      "shared_indices": null,
+      "shared_images": 0
+    },
+    {
+      "first": "val",
+      "second": "test",
+      "shared_indices": null,
+      "shared_images": 0
+    }
+  ],
+  "near_duplicates": [
+    {
+      "query": "val",
+      "reference": "pretrain",
+      "candidate_counts": {
+        "corr>=0.95": 83,
+        "corr>=0.98": 13,
+        "corr>=0.99": 6
+      },
+      "closest_pairs": [
+        {
+          "query_index": 13197,
+          "reference_index": 49415,
+          "correlation": 0.9968,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 37339,
+          "reference_index": 18727,
+          "correlation": 0.9967,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 48072,
+          "reference_index": 31682,
+          "correlation": 0.995,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 22153,
+          "reference_index": 41249,
+          "correlation": 0.9944,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 12722,
+          "reference_index": 26107,
+          "correlation": 0.9943,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 23453,
+          "reference_index": 45940,
+          "correlation": 0.991,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 19247,
+          "reference_index": 7829,
+          "correlation": 0.9896,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 2615,
+          "reference_index": 11708,
+          "correlation": 0.9895,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 18302,
+          "reference_index": 20606,
+          "correlation": 0.9889,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 40513,
+          "reference_index": 32493,
+          "correlation": 0.9873,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 27409,
+          "reference_index": 7531,
+          "correlation": 0.9828,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 40429,
+          "reference_index": 44416,
+          "correlation": 0.9816,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 22915,
+          "reference_index": 12159,
+          "correlation": 0.9806,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 3259,
+          "reference_index": 41454,
+          "correlation": 0.9765,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 3367,
+          "reference_index": 47158,
+          "correlation": 0.9764,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 4725,
+          "reference_index": 6591,
+          "correlation": 0.9758,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 42546,
+          "reference_index": 35890,
+          "correlation": 0.9736,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 22880,
+          "reference_index": 27693,
+          "correlation": 0.9704,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 17949,
+          "reference_index": 13042,
+          "correlation": 0.9703,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 1898,
+          "reference_index": 41670,
+          "correlation": 0.9701,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 44858,
+          "reference_index": 38057,
+          "correlation": 0.97,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 36845,
+          "reference_index": 38096,
+          "correlation": 0.9696,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 45988,
+          "reference_index": 48000,
+          "correlation": 0.9696,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 31500,
+          "reference_index": 24809,
+          "correlation": 0.9676,
+          "query_flipped": false,
+          "same_label": true
+        }
+      ]
+    },
+    {
+      "query": "test",
+      "reference": "pretrain",
+      "candidate_counts": {
+        "corr>=0.95": 79,
+        "corr>=0.98": 15,
+        "corr>=0.99": 10
+      },
+      "closest_pairs": [
+        {
+          "query_index": 4838,
+          "reference_index": 29986,
+          "correlation": 0.9998,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 6341,
+          "reference_index": 44230,
+          "correlation": 0.9984,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 3187,
+          "reference_index": 13237,
+          "correlation": 0.9981,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 7294,
+          "reference_index": 16453,
+          "correlation": 0.9975,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 4602,
+          "reference_index": 42341,
+          "correlation": 0.9973,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 673,
+          "reference_index": 34116,
+          "correlation": 0.9949,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 6080,
+          "reference_index": 9148,
+          "correlation": 0.9928,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 5164,
+          "reference_index": 5657,
+          "correlation": 0.9913,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 7500,
+          "reference_index": 43871,
+          "correlation": 0.9911,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 1455,
+          "reference_index": 44259,
+          "correlation": 0.9902,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 1712,
+          "reference_index": 5657,
+          "correlation": 0.9894,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 7817,
+          "reference_index": 14973,
+          "correlation": 0.9892,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 6563,
+          "reference_index": 7524,
+          "correlation": 0.9886,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 159,
+          "reference_index": 25768,
+          "correlation": 0.9884,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 6528,
+          "reference_index": 7679,
+          "correlation": 0.9854,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 4694,
+          "reference_index": 45172,
+          "correlation": 0.9776,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 2191,
+          "reference_index": 24236,
+          "correlation": 0.9758,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 9650,
+          "reference_index": 33852,
+          "correlation": 0.9752,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 654,
+          "reference_index": 27654,
+          "correlation": 0.9749,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 5194,
+          "reference_index": 20016,
+          "correlation": 0.9739,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 4188,
+          "reference_index": 1959,
+          "correlation": 0.9732,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 1103,
+          "reference_index": 12009,
+          "correlation": 0.9725,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 6503,
+          "reference_index": 41379,
+          "correlation": 0.971,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 6921,
+          "reference_index": 6463,
+          "correlation": 0.9708,
+          "query_flipped": false,
+          "same_label": true
+        }
+      ]
+    },
+    {
+      "query": "test",
+      "reference": "val",
+      "candidate_counts": {
+        "corr>=0.95": 20,
+        "corr>=0.98": 0,
+        "corr>=0.99": 0
+      },
+      "closest_pairs": [
+        {
+          "query_index": 3763,
+          "reference_index": 5185,
+          "correlation": 0.9761,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 7389,
+          "reference_index": 9090,
+          "correlation": 0.9758,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 506,
+          "reference_index": 17129,
+          "correlation": 0.9742,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 2057,
+          "reference_index": 24687,
+          "correlation": 0.9699,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 2929,
+          "reference_index": 21270,
+          "correlation": 0.9685,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 1962,
+          "reference_index": 14392,
+          "correlation": 0.9675,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 4105,
+          "reference_index": 2889,
+          "correlation": 0.965,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 5026,
+          "reference_index": 28769,
+          "correlation": 0.964,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 8895,
+          "reference_index": 28456,
+          "correlation": 0.963,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 3520,
+          "reference_index": 49426,
+          "correlation": 0.961,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 6880,
+          "reference_index": 35230,
+          "correlation": 0.9594,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 9340,
+          "reference_index": 46421,
+          "correlation": 0.9571,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 2877,
+          "reference_index": 49371,
+          "correlation": 0.9562,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 5201,
+          "reference_index": 15897,
+          "correlation": 0.9542,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 7436,
+          "reference_index": 35685,
+          "correlation": 0.9525,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 3278,
+          "reference_index": 30029,
+          "correlation": 0.9525,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 7185,
+          "reference_index": 2323,
+          "correlation": 0.9517,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 9852,
+          "reference_index": 28767,
+          "correlation": 0.9513,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 7825,
+          "reference_index": 18373,
+          "correlation": 0.9511,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 917,
+          "reference_index": 31184,
+          "correlation": 0.9508,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 6738,
+          "reference_index": 3259,
+          "correlation": 0.9497,
+          "query_flipped": true,
+          "same_label": false
+        },
+        {
+          "query_index": 7485,
+          "reference_index": 13197,
+          "correlation": 0.9465,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 9245,
+          "reference_index": 12283,
+          "correlation": 0.9465,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 8075,
+          "reference_index": 13197,
+          "correlation": 0.9459,
+          "query_flipped": true,
+          "same_label": true
+        }
+      ]
+    },
+    {
+      "query": "val_eval",
+      "reference": "val_fit",
+      "candidate_counts": {
+        "corr>=0.95": 1,
+        "corr>=0.98": 0,
+        "corr>=0.99": 0
+      },
+      "closest_pairs": [
+        {
+          "query_index": 21848,
+          "reference_index": 40891,
+          "correlation": 0.9513,
+          "query_flipped": false,
+          "same_label": false
+        },
+        {
+          "query_index": 13197,
+          "reference_index": 566,
+          "correlation": 0.9487,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 21270,
+          "reference_index": 49426,
+          "correlation": 0.9384,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 13043,
+          "reference_index": 36169,
+          "correlation": 0.9295,
+          "query_flipped": false,
+          "same_label": false
+        },
+        {
+          "query_index": 26976,
+          "reference_index": 47846,
+          "correlation": 0.9215,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 31184,
+          "reference_index": 48757,
+          "correlation": 0.9201,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 39502,
+          "reference_index": 30047,
+          "correlation": 0.9113,
+          "query_flipped": false,
+          "same_label": false
+        },
+        {
+          "query_index": 26234,
+          "reference_index": 14135,
+          "correlation": 0.9069,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 34636,
+          "reference_index": 16430,
+          "correlation": 0.9033,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 49323,
+          "reference_index": 1135,
+          "correlation": 0.9033,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 13801,
+          "reference_index": 40891,
+          "correlation": 0.9019,
+          "query_flipped": true,
+          "same_label": false
+        },
+        {
+          "query_index": 2247,
+          "reference_index": 39241,
+          "correlation": 0.901,
+          "query_flipped": true,
+          "same_label": false
+        },
+        {
+          "query_index": 25495,
+          "reference_index": 28387,
+          "correlation": 0.9008,
+          "query_flipped": true,
+          "same_label": false
+        },
+        {
+          "query_index": 35168,
+          "reference_index": 31572,
+          "correlation": 0.898,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 12277,
+          "reference_index": 5566,
+          "correlation": 0.8976,
+          "query_flipped": false,
+          "same_label": false
+        },
+        {
+          "query_index": 37565,
+          "reference_index": 35679,
+          "correlation": 0.8976,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 7953,
+          "reference_index": 40891,
+          "correlation": 0.8971,
+          "query_flipped": false,
+          "same_label": false
+        },
+        {
+          "query_index": 2889,
+          "reference_index": 15579,
+          "correlation": 0.8891,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 30769,
+          "reference_index": 11908,
+          "correlation": 0.887,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 34212,
+          "reference_index": 30047,
+          "correlation": 0.8862,
+          "query_flipped": false,
+          "same_label": false
+        },
+        {
+          "query_index": 30640,
+          "reference_index": 20467,
+          "correlation": 0.8855,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 25450,
+          "reference_index": 41152,
+          "correlation": 0.8837,
+          "query_flipped": true,
+          "same_label": false
+        },
+        {
+          "query_index": 41689,
+          "reference_index": 41152,
+          "correlation": 0.8826,
+          "query_flipped": false,
+          "same_label": false
+        },
+        {
+          "query_index": 9818,
+          "reference_index": 20467,
+          "correlation": 0.8824,
+          "query_flipped": true,
+          "same_label": true
+        }
+      ]
+    },
+    {
+      "query": "pretrain",
+      "reference": "pretrain",
+      "candidate_counts": {
+        "corr>=0.95": 317,
+        "corr>=0.98": 60,
+        "corr>=0.99": 28
+      },
+      "closest_pairs": [
+        {
+          "query_index": 16848,
+          "reference_index": 42124,
+          "correlation": 0.9988,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 42124,
+          "reference_index": 16848,
+          "correlation": 0.9988,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 16136,
+          "reference_index": 15525,
+          "correlation": 0.9976,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 15525,
+          "reference_index": 16136,
+          "correlation": 0.9976,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 4104,
+          "reference_index": 19897,
+          "correlation": 0.9968,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 19897,
+          "reference_index": 4104,
+          "correlation": 0.9968,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 14946,
+          "reference_index": 13042,
+          "correlation": 0.9964,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 13042,
+          "reference_index": 14946,
+          "correlation": 0.9964,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 9275,
+          "reference_index": 4875,
+          "correlation": 0.9956,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 4875,
+          "reference_index": 9275,
+          "correlation": 0.9956,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 42377,
+          "reference_index": 26280,
+          "correlation": 0.9953,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 26280,
+          "reference_index": 42377,
+          "correlation": 0.9953,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 12538,
+          "reference_index": 38231,
+          "correlation": 0.9947,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 38231,
+          "reference_index": 12538,
+          "correlation": 0.9947,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 32427,
+          "reference_index": 18729,
+          "correlation": 0.9936,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 18729,
+          "reference_index": 32427,
+          "correlation": 0.9936,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 29728,
+          "reference_index": 20490,
+          "correlation": 0.9934,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 20490,
+          "reference_index": 29728,
+          "correlation": 0.9934,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 32496,
+          "reference_index": 24236,
+          "correlation": 0.9926,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 24236,
+          "reference_index": 32496,
+          "correlation": 0.9926,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 21281,
+          "reference_index": 959,
+          "correlation": 0.9918,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 959,
+          "reference_index": 21281,
+          "correlation": 0.9918,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 1312,
+          "reference_index": 9775,
+          "correlation": 0.9917,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 9775,
+          "reference_index": 1312,
+          "correlation": 0.9917,
+          "query_flipped": true,
+          "same_label": true
+        }
+      ]
+    },
+    {
+      "query": "val",
+      "reference": "val",
+      "candidate_counts": {
+        "corr>=0.95": 18,
+        "corr>=0.98": 2,
+        "corr>=0.99": 2
+      },
+      "closest_pairs": [
+        {
+          "query_index": 4103,
+          "reference_index": 34936,
+          "correlation": 0.9935,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 34936,
+          "reference_index": 4103,
+          "correlation": 0.9935,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 35508,
+          "reference_index": 42913,
+          "correlation": 0.978,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 42913,
+          "reference_index": 35508,
+          "correlation": 0.978,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 49891,
+          "reference_index": 26137,
+          "correlation": 0.9681,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 26137,
+          "reference_index": 49891,
+          "correlation": 0.9681,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 3202,
+          "reference_index": 43016,
+          "correlation": 0.966,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 43016,
+          "reference_index": 3202,
+          "correlation": 0.966,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 13475,
+          "reference_index": 28701,
+          "correlation": 0.9637,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 28701,
+          "reference_index": 13475,
+          "correlation": 0.9637,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 16940,
+          "reference_index": 1836,
+          "correlation": 0.9631,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 1836,
+          "reference_index": 16940,
+          "correlation": 0.9631,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 17789,
+          "reference_index": 35885,
+          "correlation": 0.9596,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 35885,
+          "reference_index": 17789,
+          "correlation": 0.9596,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 40891,
+          "reference_index": 21848,
+          "correlation": 0.9513,
+          "query_flipped": false,
+          "same_label": false
+        },
+        {
+          "query_index": 21848,
+          "reference_index": 40891,
+          "correlation": 0.9513,
+          "query_flipped": false,
+          "same_label": false
+        },
+        {
+          "query_index": 47961,
+          "reference_index": 28088,
+          "correlation": 0.95,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 28088,
+          "reference_index": 47961,
+          "correlation": 0.95,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 566,
+          "reference_index": 13197,
+          "correlation": 0.9487,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 13197,
+          "reference_index": 566,
+          "correlation": 0.9487,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 4574,
+          "reference_index": 39904,
+          "correlation": 0.9409,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 39904,
+          "reference_index": 4574,
+          "correlation": 0.9409,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 36169,
+          "reference_index": 30029,
+          "correlation": 0.939,
+          "query_flipped": true,
+          "same_label": false
+        },
+        {
+          "query_index": 30029,
+          "reference_index": 36169,
+          "correlation": 0.939,
+          "query_flipped": true,
+          "same_label": false
+        }
+      ]
+    },
+    {
+      "query": "test",
+      "reference": "test",
+      "candidate_counts": {
+        "corr>=0.95": 20,
+        "corr>=0.98": 6,
+        "corr>=0.99": 4
+      },
+      "closest_pairs": [
+        {
+          "query_index": 1712,
+          "reference_index": 5164,
+          "correlation": 0.994,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 5164,
+          "reference_index": 1712,
+          "correlation": 0.994,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 3045,
+          "reference_index": 4259,
+          "correlation": 0.9922,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 4259,
+          "reference_index": 3045,
+          "correlation": 0.9922,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 7452,
+          "reference_index": 2260,
+          "correlation": 0.987,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 2260,
+          "reference_index": 7452,
+          "correlation": 0.987,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 2801,
+          "reference_index": 5976,
+          "correlation": 0.979,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 5976,
+          "reference_index": 2801,
+          "correlation": 0.979,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 3723,
+          "reference_index": 4766,
+          "correlation": 0.9707,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 4766,
+          "reference_index": 3723,
+          "correlation": 0.9707,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 5075,
+          "reference_index": 8822,
+          "correlation": 0.9687,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 8822,
+          "reference_index": 5075,
+          "correlation": 0.9687,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 7809,
+          "reference_index": 8447,
+          "correlation": 0.9623,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 8447,
+          "reference_index": 7809,
+          "correlation": 0.9623,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 5224,
+          "reference_index": 9633,
+          "correlation": 0.9591,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 9633,
+          "reference_index": 5224,
+          "correlation": 0.9591,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 509,
+          "reference_index": 3431,
+          "correlation": 0.956,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 3431,
+          "reference_index": 509,
+          "correlation": 0.956,
+          "query_flipped": true,
+          "same_label": true
+        },
+        {
+          "query_index": 3033,
+          "reference_index": 6086,
+          "correlation": 0.951,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 6086,
+          "reference_index": 3033,
+          "correlation": 0.951,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 2119,
+          "reference_index": 772,
+          "correlation": 0.9477,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 772,
+          "reference_index": 2119,
+          "correlation": 0.9477,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 8081,
+          "reference_index": 9550,
+          "correlation": 0.9476,
+          "query_flipped": false,
+          "same_label": true
+        },
+        {
+          "query_index": 9550,
+          "reference_index": 8081,
+          "correlation": 0.9476,
+          "query_flipped": false,
+          "same_label": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+2026-11-28 15:16:51,910 neuroscience_project.envinfo: recorded environment in /data/neuroscience-project/research/experiments/r0011-toy-runs-lpl-hebbian-only/runs/r4/env.json (torch 2.14.1+cu126)
+2026-11-28 15:17:26,854 neuroscience_project.lpl.toy: seed 0: 353 runs × 10000 steps in 34.9 s
+2026-11-28 15:18:11,508 neuroscience_project.lpl.toy: seed 1: 353 runs × 10000 steps in 44.6 s
+2026-11-28 15:18:28,993 neuroscience_project.lpl.toy: seed 2: 353 runs × 10000 steps in 17.5 s
+2026-11-28 15:20:41,865 neuroscience_project.lpl.toy: seed 3: 353 runs × 10000 steps in 132.9 s
+2026-11-28 15:21:26,567 neuroscience_project.lpl.toy: seed 4: 353 runs × 10000 steps in 44.7 s
+2026-11-28 15:23:46,078 neuroscience_project.lpl.toy: seed 5: 353 runs × 10000 steps in 139.5 s
+2026-11-28 15:24:03,402 neuroscience_project.lpl.toy: seed 6: 353 runs × 10000 steps in 17.3 s
+2026-11-28 15:24:24,589 neuroscience_project.lpl.toy: seed 7: 353 runs × 10000 steps in 21.2 s
+2026-11-28 15:24:48,481 neuroscience_project.lpl.toy: seed 8: 353 runs × 10000 steps in 23.9 s
+2026-11-28 15:25:09,655 neuroscience_project.lpl.toy: seed 9: 353 runs × 10000 steps in 21.2 s
+2026-11-28 15:25:09,874 __main__: 10 seeds done in 497.6 s; outputs in /data/neuroscience-project/research/experiments/r0011-toy-runs-lpl-hebbian-only/runs/r4

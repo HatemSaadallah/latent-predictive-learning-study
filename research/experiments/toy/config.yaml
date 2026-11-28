@@ -1,0 +1,50 @@
+# Single-neuron LPL experiment (Halvagal & Zenke 2023, Fig. 2b, 2c, ED Fig. 8a, 8b).
+# Values follow the official notebook `2 - Toy 2D.ipynb` (notes §2, plan §1.1) unless a
+# comment says otherwise. Schema and validation: src/neuroscience_project/lpl/toy_config.py.
+
+# Plan §1.1 / D-C14: ten explicit seeds (the notebook's ten repetitions were unseeded).
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+# Validation sets of seed s come from a separate generator seeded s + 1000.
+validation_seed_offset: 1000
+# All runs of a seed are simulated together as small tensors; see the decision log.
+device: cpu
+
+data:
+  cluster_centre: 1.0       # notebook B: clusters at x = ±1
+  sigma_x: 0.1              # x jitter within a cluster
+  chains: 200               # batch of parallel sequences, 100 per cluster at the start
+  validation_points: 10000  # fresh points for χ (Eq. 9), 5 000 per cluster
+
+training:
+  # max(10 000, int(100 σ_y)) in the notebook, which is 10 000 for every σ_y ≤ 100.
+  steps: 10000
+  base_learning_rate: 0.01  # lr = min(0.01, 0.01 / σ_y)
+  weight_decay: 0.15        # torch SGD weight_decay; also Oja's extra decay
+  variance_epsilon: 1.0e-8  # toy notebook ε (paper says 1e-6; plan D-C5)
+  log_every: 100            # snapshot cadence (Fig. 2c plots every 100 steps)
+  activity_window: 1000     # T3: mean |z| over the last 1 000 steps
+
+panels:
+  fig2b:
+    rules: [lpl, pred_off, oja]
+    sigma_y: {start: -2.0, stop: 2.0, num: 50, spacing: log10}
+    crossover_probability: 0.0
+  fig2c:
+    rules: [lpl, pred_off, hebb_off]
+    sigma_y: 1.0
+    crossover_probability: 0.0
+  ed8a:
+    rules: [lpl, pred_off, oja]
+    sigma_y: {start: -2.0, stop: 2.0, num: 50, spacing: log10}
+    crossover_probability: 0.2
+  ed8b:
+    rules: [lpl]
+    sigma_y: 1.0
+    crossover_probability: {start: 0.0, stop: 1.0, num: 50, spacing: linear}
+
+# RLAB_SMOKE=1: one seed, 1 000 steps, every panel and grid point. Also the timing basis
+# for the full run (seed_seconds in the metrics).
+smoke:
+  seeds: [0]
+  steps: 1000
+  activity_window: 100

@@ -1,0 +1,35 @@
+$ uv run pytest -v -rA
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- /data/neuroscience-project/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /data/neuroscience-project
+configfile: pyproject.toml
+collecting ... collected 11 items
+
+tests/test_cudacheck.py::test_cuda_conv_backward_and_matmul_match_the_cpu PASSED [  9%]
+tests/test_cudacheck.py::test_cuda_check_reports_the_conv_output_shape PASSED [ 18%]
+tests/test_envinfo.py::test_find_uv_lock_walks_up_to_the_nearest_lock PASSED [ 27%]
+tests/test_envinfo.py::test_find_uv_lock_raises_when_there_is_no_lock PASSED [ 36%]
+tests/test_envinfo.py::test_env_info_hashes_the_project_lock PASSED      [ 45%]
+tests/test_envinfo.py::test_env_info_reports_the_loaded_torch_build PASSED [ 54%]
+tests/test_envinfo.py::test_env_info_lists_the_gpu_and_driver_when_cuda_is_available PASSED [ 63%]
+tests/test_envinfo.py::test_write_env_info_defaults_to_the_rlab_run_dir PASSED [ 72%]
+tests/test_template.py::test_metrics_writer_appends_one_json_line_per_step PASSED [ 81%]
+tests/test_template.py::test_config_rejects_unknown_keys PASSED          [ 90%]
+tests/test_template.py::test_config_loads_seed_and_splits PASSED         [100%]
+
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_cudacheck.py::test_cuda_conv_backward_and_matmul_match_the_cpu
+PASSED tests/test_cudacheck.py::test_cuda_check_reports_the_conv_output_shape
+PASSED tests/test_envinfo.py::test_find_uv_lock_walks_up_to_the_nearest_lock
+PASSED tests/test_envinfo.py::test_find_uv_lock_raises_when_there_is_no_lock
+PASSED tests/test_envinfo.py::test_env_info_hashes_the_project_lock
+PASSED tests/test_envinfo.py::test_env_info_reports_the_loaded_torch_build
+PASSED tests/test_envinfo.py::test_env_info_lists_the_gpu_and_driver_when_cuda_is_available
+PASSED tests/test_envinfo.py::test_write_env_info_defaults_to_the_rlab_run_dir
+PASSED tests/test_template.py::test_metrics_writer_appends_one_json_line_per_step
+PASSED tests/test_template.py::test_config_rejects_unknown_keys
+PASSED tests/test_template.py::test_config_loads_seed_and_splits
+============================== 11 passed in 1.59s ==============================
+# exit status: 0

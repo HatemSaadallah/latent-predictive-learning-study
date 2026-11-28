@@ -1,0 +1,14 @@
+# data checks, 2026-11-28T14:58:47+01:00
+ruff-format        exit=0  (uv run ruff format --check)
+ruff-check         exit=0  (uv run ruff check)
+pyright            exit=0  (uv run pyright)
+download           exit=0  (uv run python -m neuroscience_project.lpl.data)
+split-audit        exit=0  (uv run python -m neuroscience_project.lpl.split_audit --out research/evidence/r0006-cifar-10-split-and-augmentation/split_audit.json --hash-dir data/cifar10-audit)
+pytest             exit=0  (uv run pytest -v -rA tests/test_lpl_data.py tests/test_near_duplicates.py)
+archive-md5        exit=0  (md5sum data/cifar10/cifar-10-python.tar.gz)
+rlab-split-check   exit=0  (rlab data split-check data/cifar10-audit/pretrain.sha256.txt data/cifar10-audit/val.sha256.txt data/cifar10-audit/test.sha256.txt)
+rlab-hash          exit=0  (rlab data hash data/cifar10-audit/pretrain.sha256.txt data/cifar10-audit/val.sha256.txt data/cifar10-audit/test.sha256.txt)
+audit-figure       exit=0  (uv run python -m neuroscience_project.lpl.audit_figure --report research/evidence/r0006-cifar-10-split-and-augmentation/split_audit.json --out research/evidence/r0006-cifar-10-split-and-augmentation/closest_pairs.png)
+review-figure      exit=0  (uv run python -m neuroscience_project.lpl.audit_figure --report research/evidence/r0006-cifar-10-split-and-augmentation/split_audit.json --review test val --min-correlation 0.9 --out research/evidence/r0006-cifar-10-split-and-augmentation/test_val_candidates.png)
+view-samples       exit=0  (uv run python -m neuroscience_project.lpl.view_samples --out research/evidence/r0006-cifar-10-split-and-augmentation/view_samples.png)
+failed checks: 0

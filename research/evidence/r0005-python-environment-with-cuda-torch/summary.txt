@@ -1,0 +1,12 @@
+# environment checks, 2026-11-28T14:05:14+01:00
+nvidia-gpu     exit=0  (nvidia-smi --query-gpu=name,driver_version,compute_cap,memory.total --format=csv)
+nvidia-driver  exit=0  (nvidia-smi -q -d COMPUTE)
+uv-lock        exit=0  (uv lock --check)
+uv-sync        exit=0  (uv sync --locked)
+ruff-format    exit=0  (uv run ruff format --check)
+ruff-check     exit=0  (uv run ruff check)
+pyright        exit=0  (uv run pyright)
+pytest         exit=0  (uv run pytest -v -rA)
+cuda-check     exit=0  (uv run python -m neuroscience_project.cudacheck --out research/evidence/r0005-python-environment-with-cuda-torch/cuda_check.json)
+envinfo        exit=0  (uv run python -m neuroscience_project.envinfo --run-dir research/evidence/r0005-python-environment-with-cuda-torch)
+failed checks: 0

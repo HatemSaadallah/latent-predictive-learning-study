@@ -1,0 +1,920 @@
+nature neuroscience
+Article
+
+https://doi.org/10.1038/s41593-023-01460-y
+
+The combination of Hebbian and predictive
+plasticity learns invariant object
+representations in deep sensory networks
+In the format provided by the
+authors and unedited
+
+Supplementary Information
+The combination of Hebbian and predictive plasticity learns
+invariant object representations in deep sensory networks
+Manu Srinath Halvagal1,2 and Friedemann Zenke1,2,*
+1
+
+Friedrich Miescher Institute for Biomedical Research, 4058 Basel, Switzerland
+2
+Faculty of Natural Sciences, University of Basel, 4033 Basel, Switzerland
+*
+Correspondence: friedemann.zenke@fmi.ch
+
+1
+
+Latent Predictive Learning
+
+Supplementary Information
+
+Supplementary Tables
+
+LPL
+Neg. samples
+Supervised
+Pixel-space decoding
+
+STL-10
+Layer-local (%) End-to-end (%)
+63.2±0.3
+72.5±0.1
+77.0±0.2
+81.0±0.3
+70.8±0.3
+77.8.5±0.3
+31.6
+
+CIFAR-10
+Layer-local (%) End-to-end (%)
+59.4±0.4
+70.4±0.2
+67.4±0.3
+76.5±0.1
+81.7±0.2
+87.1±0.2
+35.9
+
+Table S1: Extended version of Table 1 showing linear classification accuracy on the STL-10 and CIFAR10 datasets for Latent Predictive Learning (LPL) and different baseline models (Methods). Error values
+correspond to standard error of the mean (SEM) over four simulations with different random seeds.
+
+VGG-11
+VGG-11 without bias terms
+VGG-11 with stale mean and variance estimates
+VGG-11 without GAP
+VGG-11 without GAP (down-sampled inputs)
+
+STL-10
+63.2±0.3
+58.7
+59.3±0.6
+29.2±1.8
+45.3±0.5
+
+CIFAR-10
+59.4±0.4
+54.6
+47.7±0.6
+47.7±0.3
+-
+
+Table S2: Linear classification accuracy on the STL-10 and CIFAR-10 datasets for layer-locally trained
+LPL with the base VGG-11 architecture, and several modified versions. VGG-11 without bias terms
+refers to the standard architecture including GAP but without any bias terms in the convolutional
+layers. Stale mean and variance estimates denote calculating the representational mean and variance
+from the previous batch. VGG-11 without GAP refers to computing and optimizing the LPL objective
+on the unpooled feature maps. Downsampled inputs correspond to the architecture without GAP, but
+now using STL-10 images subsampled to a lower resolution of 32 × 32. Reported error values correspond
+to SEM over four simulations with different random seeds.
+
+λ1
+λ2
+Optimizer
+Learning rate η
+Weight decay ηw
+Batch size B
+Training steps
+
+Single neuron (2D dataset)
+1
+SGD
+min(10−2 , 10−2 /σy )
+0.15
+200
+max(10000, 100σy )
+
+Single neuron (digit dataset)
+1
+SGD
+10−2
+0.15
+200
+1000
+
+a
+
+With default parameters from Kingma et al. [1].
+Reduced to zero during training using a cosine learning rate schedule.
+c
+∼35000 for CIFAR-10.
+
+Network simulations
+1
+10
+Adama
+10−3 b
+1.5 × 10−6
+1024
+∼78000c
+
+b
+
+Table S3: Hyperparameter values for deep neural network (DNN) simulations.
+
+2
+
+Latent Predictive Learning
+
+Parameter
+τ mem
+τ ampa
+τ gaba
+τ nmda
+τ thr
+
+Supplementary Information
+
+Value
+20 ms
+5 ms
+10 ms
+100 ms
+5 ms
+
+Parameter
+U exc
+U inh
+U leak
+
+Value
+0 mV
+-80 mV
+-70 mV
+
+Table S4: Table summarizing the neuronal parameters.
+
+Source
+input
+exc
+inh
+inh
+
+Destination
+exc
+inh
+exc
+inh
+
+Connection probability
+0.1
+local (see Methods)
+0.5
+0.1
+
+Initial weight value
+0.15
+0.4
+0.1
+0.4
+
+Table S5: Summary of spiking neural network (SNN) connectivity parameters.
+
+3
+
+Latent Predictive Learning
+
+Supplementary Information
+
+Supplementary Figures
+
+"Dog"
+
+Dimensional Collapse
+Neuron 2
+
+"Cat"
+
+Representational Collapse
+Neuron 2
+
+Neuron 2
+
+Disentangled
+
+Neuron 1
+
+"Cat"
+"Dog"
+Neuron 1
+
+Neuron 1
+
+Mean response
+
+Figure S1: Illustration of collapse modes typifying poorly disentangled features Effectively
+disentangled representations (left) separate categories well with different representational directions encoding different relevant features. Purely predictive learning without counteracting Hebbian plasticity
+leads to collapsed representations (center), typically to zero activity levels. Dimensional collapse (right)
+is characterized by highly correlated activity across all neurons, indicating that only one relevant feature
+is encoded by all neurons, which is unlikely to be conducive to hierarchical feature extraction for nontrivial tasks such as object recognition.
+
+1
+0
+X1
+
+Xc
+
+X2
+
+Position
+
+Figure S2: Learned network representations are invariant to object position on the canvas.
+Activity of neurons in the pretrained DNN’s output layer in response to images at three positions on the
+canvas, normalized by each neuron’s response to the center position, and averaged over n = 512 neurons
+and over 48 images. Error bars show ±SEM.
+
+4
+
+Latent Predictive Learning
+
+Supplementary Information
+
+Supplementary Notes
+S1
+
+Equivalence of the objective function and learning rule formulations
+
+Here, we show that the objective functions defined in Eqs. (4), (5), and (6) indeed result in the
+LPL rule (Eq. (7)).
+Predictive component. We recall that the predictive objective Lpred is the mean squared
+difference between neuronal activity in consecutive time steps.
+Lpred =
+
+B
+B M
+2
+1 XX b
+1 X b
+∥z − SG(z b (t − ∆t))∥2 =
+zi − SG(zib (t − ∆t))
+2M B
+2M B
+b=1 i=1
+
+b=1
+
+Taking the derivative with respect to the network weights results in the following learning rule
+B
+
+
+∂Lpred
+1 X b
+=
+zi − zib (t − ∆t) f ′ (abi )xbj
+∂Wij
+MB
+
+(1)
+
+b=1
+
+which does not require backpropagation through time due to the Stopgrad function.
+Hebbian component. The Hebbian component minimizes the negative logarithm of the
+variance of neuronal activity:
+M
+
+1 X
+− log σi2
+LHebb =
+2M
+i=1
+
+2
+1
+b
+are the mean and variance of the
+where z̄i = SG( B b=1 zib ) and σi2 = B−1
+b=1 zi − z̄i
+activity of the ith output neuron over the minibatch. The corresponding learning rule is obtained
+as the negative gradient of this loss function with respect to the weights W . The gradient itself
+is given by:
+B
+X
+∂LHebb
+1
+=−
+(zib − z̄i )f ′ (abi )xbj
+(2)
+∂Wij
+M (B − 1)σi2
+1 PB
+
+PB
+
+b=1
+
+Note that the objective and the resulting gradient is essentially unchanged upto a scaling
+factor when we use running estimates of the variance with a time constant τ instead of batch
+estimates.
+M
+
+LHebb (t) =
+
+
+1 X
+− log σi2 (t)
+2M
+i=1
+
+M
+
+1 X
+=
+− log (1 − τ )(zi (t) − z̄i (t))2 + τ SG(σi2 (t − 1)) + ϵ
+2M
+i=1
+
+∂LHebb
+(1 − τ ) b
+(t) = −
+(z (t) − z̄i (t))f ′ (abi (t))xbj (t)
+∂Wij
+M σi2 (t) i
+Decorrelation component. Finally, the decorrelation objective is the decorrelation loss
+function as the sum of the squared off-diagonal terms of the covariance matrix between units.
+B
+
+Ldecorr =
+
+M
+
+XXX
+1
+(zib − z̄i )2 (zkb − z̄k )2
+2(B − 1)(M 2 − M )
+b=1 i=1 k̸=i
+
+5
+
+Latent Predictive Learning
+
+Supplementary Information
+
+which gives the gradient:
+B
+
+X
+X
+1
+∂Ldecorr
+=
+(zib − z̄i )f ′ (abi )xbj
+(zkb − z̄k )2
+2
+∂Wij
+(B − 1)(M − M )
+b=1
+
+(3)
+
+k̸=i
+
+The full learning rule. The combined weight updates for a descent along the sum of the
+three gradients in Eqs. (1), (2), and (3) in a single-layer network finally yields the LPL rule
+including the decorrelation component:
+
+
+∂Lpred
+∂LHebb
+∂Ldecorr
+∆Wij = −η
++ λ1
++ λ2
+(4)
+∂Wij
+∂Wij
+∂Wij
+
+
+B
+X
+X
+η
+−(zib − zib (t − ∆t)) + λ1 α (zib − z̄i ) − λ2 β(zib − z̄i )
+=
+(zkb − z̄k )2  f ′ (abi )xbj
+MB
+σi2
+k̸=i
+
+b=1
+
+B
+B
+where α = B−1
+and β = (B−1)(M
+−1) are the appropriate normalizing constants, and λ1 and λ2
+are the loss coefficients. Including weight decay in the weight update finally yields the LPL rule
+for a network given in Eq. (7).
+
+6
+
+Latent Predictive Learning
+
+S2
+
+Supplementary Information
+
+Relating the Hebbian component of LPL to Oja’s rule
+
+To see the relation of the Hebbian component of LPL with the classic Oja’s rule [2], we consider
+the case of a single output neuron (M = 1), with no nonlinearity (f ′ (a) = P
+1), along with the
+assumption that the input is zero-centered (x̄j = 0). Consequently, z̄ =
+j Wj x̄j = 0 and
+D
+E
+2
+2
+2
+σz = (z − z̄) = z , which yields a very simple Hebbian learning rule for descending the
+gradient in Eq. (2):
+z(t)xj (t)
+∂LHebb (t)
+=
+∆Wj (t) = −
+∂Wij
+⟨z 2 ⟩
+This update rule along with a weight decay (with coefficient ηw ) yields a learning rule that,
+on average, is equivalent to Oja’s rule up to a scaling factor, and in fact has exactly the same
+non-zero fixed point when ηw = 1, but with different convergence dynamics because of the
+multiplication by 1/⟨z 2 ⟩.
+∆Wj (t) =
+⟨∆Wj ⟩ =
+=
+
+z(t)xj (t)
+− η w Wj
+⟨z 2 ⟩
+⟨zxj ⟩
+− ηw Wj
+⟨z 2 ⟩
+
+1
+2
+⟨zx
+⟩
+−
+η
+W
+z
+j
+w
+j
+⟨z 2 ⟩
+
+(5)
+
+Oja’s rule is presented below for reference
+∆WjOja (t) = z(t)xj (t) − Wj z 2
+D
+E
+Oja
+∆Wj
+= ⟨zxj ⟩ − Wj z 2
+
+7
+
+(6)
+
+Latent Predictive Learning
+
+S3
+
+Supplementary Information
+
+Importance of the variance-dependent modulation of Hebbian learning
+
+To analytically understand the importance of the variance-dependent scaling of the Hebbian
+term in the learning rule, we first looked at the synthetic two-dimensional learning task from
+Fig. 2a, and modeled the behaviour of the LPL loss functions under a particular distribution
+of the representations. Specifically, we considered the case where the two input clusters map to
+a mixture of two normal distributions in representation space with each Gaussian component
+corresponding to the representations of one input cluster. Each of the two Gaussians are assumed
+to have a standard deviation of r, with their means symmetrically located on either side of zero
+with a distance of D = 4r between their centers. We used this setting to investigate how the
+predictive and Hebbian loss terms of LPL behave under different values of the representational
+variance by co-varying r and D.
+The predictive loss in this case is proportional to the expected squared difference ⟨(z1 −
+z2 )2 ⟩ between two independently drawn samples z1/2 from the same Gaussian, i.e, Lpred =
+2
+2r2 . The overall variance of the representations is σz2 = r2 + ( D
+2 ) (variance of the Gaussian
+mixture). Under this representational distribution, we studied the overall loss function obtained
+by combining the predictive loss with different variance-maximising losses, each a different
+decreasing function of the variance, i.e, Lvar = f (σz2 ). Specifically, we considered the cases
+a
+
+c
+
+b
+
+r = D4
+
+10
+0
+10
+20
+30
+
+z
+D
+2
+
+σz2 = D4 + r 2
+Lpred = 2r
+
+2
+
+2
+= D8
+
+d
+
+15
+
+pred
+
+10
+pred
+2
+z
+pred
+pred
+
+0
+
+5
+0.1 z2
+
+5
+D
+
+e
+
+10
+
+z)
+
+5
+
+0
+
+2
+z
+
+pred
+
+ReLU(1 z)
+pred + ReLU(1
+
+10
+
+Hebb = log z2
+pred + Hebb
+
+0
+
+5
+D
+
+10
+
+0
+
+0
+
+5
+D
+
+10
+
+Activity
+
+x-Selectivity
+
+f
+0.5
+0.0
+10
+
+−2
+
+10
+
+−1
+
+0
+
+10
+σy
+
+10
+
+1
+
+10
+
+2
+
+1012
+
+pred − σz2
+
+101
+
+pred + ReLU(1 − σz)
+
+pred + Hebb
+pred
+
+0
+
+5000
+10000
+Training steps
+
+Figure S3: Variance-dependent modulation of Hebbian learning objective is crucial for stable
+learning. (a) Example setting with two clusters distance D apart in representation space. The size
+D2
+2
+of each cluster r = D
+4 is assumed to scale with D. In this case, representational variance is 4 + r .
+2
+(b) Total loss combining the predictive loss with a naive variance maximising loss (−σz ) as a function of
+cluster separation D. Depending on the coefficient of the variance loss, the global minimum of the loss is
+either at D = ∞ (solid blue) or at D = 0 (dashed blue), implying runaway long-term potentiation (LTP)
+or collapse respectively. (c) Same as (b) but using LHebb = − log σz2 , the Hebbian objective optimized by
+LPL instead of the naive variance objective. Here, the predictive loss starts dominating at higher values
+of D inducing a global minimum at D ≈ 3. (d) Same as (b) but the variance loss is now ReLU(1 − σz ),
+the objective that was optimized in the VICReg model [3]. Here as well, the predictive loss dominates
+at higher values of D, inducing a global minimum at D ≈ 2. (e) Cluster selectivity learned by LPL
+on the two-dimensional synthetic sequence from Fig. 2a with the standard predictive loss combined
+with the different variance losses from (a), (b) and (c). Dotted sections indicate simulations where
+learning diverged. Values are averages ±SEM (n = 10 random seeds). (f ) Mean output activity over
+training time for LPL on the two-dimensional synthetic sequence with σy = 1 for the different cases
+from (a), (b) and (c).
+
+8
+
+Latent Predictive Learning
+
+Supplementary Information
+
+Lvar = −σz2 , Lvar = − log σz2 , and Lvar = ReLU(1 − σz ). These loss functions are plotted in
+Fig. S3b-d respectively along with Lpred , and the resulting full LPL objective in each case. With
+the naive variance maximization objective Lvar = −σz2 , the full objective is dominated by the
+variance term at large values of D (Fig. S3b), and therefore inherently drives unstable learning.
+It is not possible to remedy this situation by simply using a smaller weight for the variance loss,
+for instance, by weighting Lvar with a small weight of 0.1. This is because downweighting the
+variance objective simply moves the loss minimum at D = ∞ to D = 0, the exact situation of
+collapse the variance objective is meant to prevent (Fig. S3b). In contrast, using Lvar = − log σz2
+(Fig. S3c), or Lvar = ReLU(1 − σz ) (Fig. S3d) along with Lpred constitute loss landscapes with
+minima at finite non-zero values of D. This is because these variance objectives only dominate
+at low values of D, but have diminishing influence with growing D allowing the predictive term
+to dictate learning, and preventing runaway activity.
+We validated these scaling arguments with learning simulations using each of the three proposed learning objectives on the synthetic two-dimensional sequence learning task from Fig. 2a.
+We found that using the naive variance maximization objective Lvar = −σz2 results in poor
+learning of cluster selectivity, whereas Lvar = − log σz2 and Lvar = ReLU(1 − σz ) prove effective
+(Fig. S3e). Furthermore, the naive variance objective indeed suffers from runaway instability
+(Fig. S3f).
+
+9
+
+Latent Predictive Learning
+
+S4
+
+Supplementary Information
+
+Predictive feature selected by LPL strictly depends on temporal contiguity properties of the input sequence
+
+The slow or ”predictive” feature picked up by a single neuron learning with LPL purely depends
+on the temporal order of stimuli that it is exposed to. One would expect, then, that it is possible
+to manipulate the learned feature by altering the temporal sequence of stimuli.
+To illustrate that this is indeed the case, we designed a predictive learning task similar to that
+in Fig. 2a using a subset of images from the MNIST handwritten digit dataset [4]. Specifically,
+we sampled 2000 images from this dataset corresponding to the digits “five” and “six”, equally
+distributed between the two classes. We generated sample inputs by embedding these 28 × 28
+grayscale images in a 56×56 blank canvas at either the top-left or bottom-right location. Because
+we sought to demonstrate that changing the temporal transition structure qualitatively changes
+neuronal selectivity, we considered two types of sequences with distinct temporal contiguity
+properties (Fig. S4). In the Digit Sequence we preserved digit identity (either five or six) across
+subsequent input images, while changing their position on the canvas, whereas in the Location
+Sequence, we presented different digits at the same location in successive inputs. Therefore, the
+predictive feature is location in the Location Sequence and digit identity in the Digit Sequence.
+Furthermore, digit identity and digit location were approximately aligned with the first two
+principal components of the data which account for 30 % and 5 % of the explained variance
+respectively (Fig. S4).
+We again exposed a single rate neuron model to these two sequence types, while allowing the
+plastic input connections to evolve according to the LPL rule. After convergence, we measured
+neuronal selectivity to digit identity and location. We measured selectivity to location and digit
+identity with the same measure defined in Eq. (9), only changing what inputs fall into clusters
+1 and 2 in each case. Concretely, we measured selectivity to digit identity by setting ⟨z1 ⟩ to be
+the mean response to the digit five (at any location) and ⟨z2 ⟩ the mean response to the digit
+six. Finally, we set ⟨z1 ⟩ and ⟨z2 ⟩ to the mean responses to digits at the two locations regardless
+of digit identity in order to measure location selectivity.
+At initialization with random weights, the neuron was partially selective to both location
+and digit identity (Fig. S4f). However, subsequent training with LPL rendered the neuron
+purely selective to either location or digit identity depending on which sequence it was exposed
+to during training. Yet, when the predictive term was turned off, the specific sequence did not
+matter and the neuron always became selective to location, which coincides with the direction
+of highest variance in the data (PC1; Supplementary Fig. S4). Finally, we confirmed that Oja’s
+rule showed the same behavior (Fig. S4f). Thus, a neuron learning with LPL finds temporally
+contiguous features in high-dimensional sequential data rather than the direction of largest
+variance, and the the temporally contiguous feature that is learned is strictly determined by
+the temporal sequence of the stimuli the neuron is exposed to.
+
+10
+
+Latent Predictive Learning
+
+Supplementary Information
+
+a
+
+b
+Location sequence
+
+Time
+
+Digit sequence
+
+PC2
+
+Time
+
+PC1
+0.5
+
+Loc.
+Dig.
+
+Random
+
+Oja’s rule
+on dig. seq.
+
+Oja’s rule
+on loc. seq.
+
+LPL (pred. off)
+on dig. seq.
+
+LPL (pred. off)
+on loc. seq.
+
+LPL
+on dig. seq.
+
+0.0
+LPL
+on loc. seq.
+
+Selectivity
+
+c
+
+Figure S4: Temporal contiguities determine features learned under LPL. (a) Schematic of the
+two kinds of temporal sequences (Methods) in which subsequent inputs were either different digits shown
+at the same location (“Location Sequence”) or the same digit presented at a different location (“Digit
+Sequence”). (b) Scatter plot of the first two principal components of the synthetic digit dataset consisting
+of randomly sampled handwritten digits in one of the two locations. The principal components closely
+correspond to location (PC1) and digit identity (PC2). The four digit-position categories are indicated
+by color. Insets show representative examples from each category. (c) Emergent feature selectivity of a
+single neuron exposed to the two sequence modalities while learning under different rules (top), and the
+resulting input weights learned in each case (bottom). Under LPL, the neuron’s selectivity mirrors the
+temporally preserved (predictive) property in each sequence, i.e., location in the Location Sequence and
+digit identity in the Digit Sequence. However, the specific sequence does not matter for Oja’s rule or for
+LPL without the predictive term. In these cases, the neuron always becomes selective to location, the
+direction of maximum variance. Error bars indicate SEM over n = 10 random seeds.
+
+11
+
+Latent Predictive Learning
+
+S5
+
+Supplementary Information
+
+Details of the deep neural network architecture
+
+For all DNN simulations, we used the convolutional layers of the VGG-11 architecture consisting
+of eight blocks each containing 3 × 3 convolutions, the ReLU activation function followed by a
+2 × 2 max-pool operation in some blocks (detailed architecture description provided below).
+VGG11Encoder(
+(blocks): ModuleList(
+(0): ConvBlock(
+(module): Sequential(
+(0): Conv2d(3, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+(1): ReLU(inplace=True)
+(2): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+)
+)
+(1): ConvBlock(
+(module): Sequential(
+(0): Conv2d(64, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+(1): ReLU(inplace=True)
+(2): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+)
+)
+(2): ConvBlock(
+(module): Sequential(
+(0): Conv2d(128, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+(1): ReLU(inplace=True)
+(2): Identity()
+)
+)
+(3): ConvBlock(
+(module): Sequential(
+(0): Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+(1): ReLU(inplace=True)
+(2): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+)
+)
+(4): ConvBlock(
+(module): Sequential(
+(0): Conv2d(256, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+(1): ReLU(inplace=True)
+(2): Identity()
+)
+)
+(5): ConvBlock(
+(module): Sequential(
+(0): Conv2d(512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+(1): ReLU(inplace=True)
+(2): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+)
+)
+(6): ConvBlock(
+(module): Sequential(
+(0): Conv2d(512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+(1): ReLU(inplace=True)
+(2): Identity()
+)
+)
+(7): ConvBlock(
+(module): Sequential(
+(0): Conv2d(512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))
+(1): ReLU(inplace=True)
+(2): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+)
+
+12
+
+Latent Predictive Learning
+
+Supplementary Information
+
+)
+)
+(pooler): AdaptiveAvgPool2d(output_size=(1, 1))
+)
+
+Furthermore, for the simulations modeling unsupervised learning in the inferotemporal cortex (IT), we used an adaptive average pooling layer with spatial output dimensions of 13 × 1.
+This ensured that the final pooling layer preserved spatial separation along the canvas itself
+so that the final feature map consisted of 13 × 1 512-dimensional vectors. We added a fully
+connected layer on top of these feature maps to finally get a single 512-dimensional feature
+vector per image.
+
+References
+[1]
+
+Kingma, D. and Ba, J. “Adam: A Method for Stochastic Optimization”. In: arXiv:1412.6980
+[cs] (2014). arXiv: 1412.6980.
+
+[2]
+
+Oja, E. “Simplified neuron model as a principal component analyzer”. In: Journal of Mathematical Biology 15.3 (1982), pp. 267–273. issn: 0303-6812. doi: 10.1007/BF00275687.
+
+[3]
+
+Bardes, A., Ponce, J., and LeCun, Y. “VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning”. In: arXiv:2105.04906 [cs] (May 2021). doi: 10.
+48550/arXiv.2105.04906.
+
+[4]
+
+LeCun, Y., Bottou, L., Bengio, Y., and Haffner, P. “Gradient-based learning applied to
+document recognition”. In: Proceedings of the IEEE 86.11 (1998), pp. 2278–2324.
+
+13
+
+

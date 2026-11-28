@@ -3,4 +3,4 @@ __pycache__/
 artifacts/
 data/
 models/
-research/.rlab/
+.rlab/state/

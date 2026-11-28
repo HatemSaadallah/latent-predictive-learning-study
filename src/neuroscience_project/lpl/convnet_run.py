@@ -182,7 +182,9 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--condition", type=Condition, choices=list(Condition), default=None)
     parser.add_argument("--seeds", type=int, nargs="+", default=None)
-    parser.add_argument("--smoke", action="store_true", help="the config's smoke cut")
+    short_runs = parser.add_mutually_exclusive_group()
+    short_runs.add_argument("--smoke", action="store_true", help="the config's smoke cut")
+    short_runs.add_argument("--timing", action="store_true", help="the config's timing cut")
     return parser.parse_args()
 
 
@@ -192,6 +194,8 @@ def main() -> None:
     config = load_convnet_config(args.config).with_overrides(args.condition, args.seeds)
     if args.smoke:
         config = config.for_smoke()
+    if args.timing:
+        config = config.for_timing()
     run_dir = Path(os.environ.get(RUN_DIR_VARIABLE, "."))
     run_dir.mkdir(parents=True, exist_ok=True)
     write_env_info(run_dir)

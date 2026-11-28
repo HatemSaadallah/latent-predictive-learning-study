@@ -1,0 +1,21 @@
+$ uv run python -m neuroscience_project.envinfo --run-dir research/evidence/r0005-python-environment-with-cuda-torch
+{
+  "python_version": "3.12.13",
+  "platform": "Linux-6.12.118+deb13-amd64-x86_64-with-glibc2.41",
+  "uv_lock_sha256": "acefa944f1d0ae854f1a0efe21cb9c46c54b442504242c723be37b77cf1d0c78",
+  "torch_version": "2.14.1+cu126",
+  "torchvision_version": "0.29.1+cu126",
+  "numpy_version": "2.5.5",
+  "torch_cuda_version": "12.6",
+  "cudnn_version": 91002,
+  "cuda_available": true,
+  "nvidia_driver_version": "550.163.01",
+  "gpus": [
+    {
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "compute_capability": "8.9",
+      "memory_mib": 7908
+    }
+  ]
+}
+# exit status: 0

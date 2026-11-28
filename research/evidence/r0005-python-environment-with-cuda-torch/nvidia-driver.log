@@ -1,0 +1,13 @@
+$ nvidia-smi -q -d COMPUTE
+
+==============NVSMI LOG==============
+
+Timestamp                                 : Sat Nov 28 14:05:14 2026
+Driver Version                            : 550.163.01
+CUDA Version                              : 12.4
+
+Attached GPUs                             : 1
+GPU 00000000:01:00.0
+    Compute Mode                          : Default
+
+# exit status: 0

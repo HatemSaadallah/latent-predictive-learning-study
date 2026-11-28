@@ -1,0 +1,88 @@
+{
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "validation_seed_offset": 1000,
+  "device": "cpu",
+  "data": {
+    "cluster_centre": 1.0,
+    "sigma_x": 0.1,
+    "chains": 200,
+    "validation_points": 10000
+  },
+  "training": {
+    "steps": 10000,
+    "base_learning_rate": 0.01,
+    "weight_decay": 0.15,
+    "variance_epsilon": 1e-08,
+    "log_every": 100,
+    "activity_window": 1000
+  },
+  "panels": {
+    "fig2b": {
+      "rules": [
+        "lpl",
+        "pred_off",
+        "oja"
+      ],
+      "sigma_y": {
+        "start": -2.0,
+        "stop": 2.0,
+        "num": 50,
+        "spacing": "log10"
+      },
+      "crossover_probability": 0.0
+    },
+    "fig2c": {
+      "rules": [
+        "lpl",
+        "pred_off",
+        "hebb_off"
+      ],
+      "sigma_y": 1.0,
+      "crossover_probability": 0.0
+    },
+    "ed8a": {
+      "rules": [
+        "lpl",
+        "pred_off",
+        "oja"
+      ],
+      "sigma_y": {
+        "start": -2.0,
+        "stop": 2.0,
+        "num": 50,
+        "spacing": "log10"
+      },
+      "crossover_probability": 0.2
+    },
+    "ed8b": {
+      "rules": [
+        "lpl"
+      ],
+      "sigma_y": 1.0,
+      "crossover_probability": {
+        "start": 0.0,
+        "stop": 1.0,
+        "num": 50,
+        "spacing": "linear"
+      }
+    }
+  },
+  "smoke": {
+    "seeds": [
+      0
+    ],
+    "steps": 1000,
+    "activity_window": 100
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "number": 1,
+  "card": "r0008-single-neuron-synthetic-experiment",
+  "passed": false,
+  "results": [
+    {
+      "checker": "codex",
+      "passed": false,
+      "verdict": {
+        "verdict": "fail",
+        "summary": "Reviewed the relocated card and full trace under .rlab, implementation, tests, plan and notebook. Required files contain real implementations. Ruff lint, format checks and bash syntax pass. Pytest could not be rerun read-only; Pyright could not resolve installed dependencies. No scientific reproduction results are claimed, but the timing conclusion lacks required recorded evidence.",
+        "findings": [
+          {
+            "severity": "major",
+            "file": "research/decision-log.md",
+            "line": 84,
+            "message": "The CPU/CUDA timings and resulting budget conclusion have no recorded metrics or environment artifact. The trace shows direct simulate_seed calls with shell-only configuration overrides, bypassing run.sh and frozen configuration. These simulations are absent from the supplied runs list. Consequently, the reported timing evidence cannot be independently verified under the project's experiment rules.",
+            "suggested_fix": "Record the timing benchmark through run.sh with a frozen benchmark configuration, environment record and JSONL timing metrics; cite that run for the estimates, or remove the unsupported numerical conclusion."
+          },
+          {
+            "severity": "minor",
+            "file": "src/neuroscience_project/lpl/toy.py",
+            "line": 261,
+            "message": "The initial snapshot is saved in memory but never sent to on_snapshot. JSONL metrics therefore begin at step 100, despite the requirement to log from the start.",
+            "suggested_fix": "Invoke the callback for the step-zero snapshot and verify that the entry point emits its initial weights and selectivity."
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": {
+    "research/experiments/toy/config.yaml": "6d48b1dd2e65e5247bd7eb98766ad5530118a53cdbf63c0a9c71392d01b2bf18",
+    "research/experiments/toy/run.sh": "cd45eccad2f70cf5368033b6937e17935f100c3a27660e6c6a19e5bd096009cb",
+    "src/neuroscience_project/lpl/toy.py": "c72614f309bb8b9fa46711864a8d82eaf3eea183298cce17e4e21346b0c10114"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "number": 3,
+  "card": "r0003-background-reading-for-the-talk",
+  "passed": false,
+  "results": [
+    {
+      "checker": "codex",
+      "passed": false,
+      "verdict": {
+        "verdict": "fail",
+        "summary": "All requested background topics have substantive notes and citations, and the previous technical findings are addressed. One unsupported researcher scope decision remains. Reviewed all 91 trace entries; no runs, frozen plan, or produced code exist, so experiment and test checks do not apply. The trace contains summaries rather than full tool results.",
+        "findings": [
+          {
+            "severity": "major",
+            "file": "research/papers/background-notes.md",
+            "line": 400,
+            "message": "The notes declare the swap simulation outside the compute scope and exclude it from the experiments. The cited r0002 notes explicitly describe this exclusion as a proposal awaiting the researcher's decision in r0004. That card remains unplanned with no recorded answers, and this card's trace contains no scope approval.",
+            "suggested_fix": "Describe the swap simulation as a proposed exclusion pending the researcher's scope decision in r0004. Do not present it as an agreed project constraint."
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": {
+    "research/papers/background-notes.md": "f2961a9e5b738fd1aa7b8582f534924516ad03df6ca3afc122aef8878a334f9d"
+  }
+}

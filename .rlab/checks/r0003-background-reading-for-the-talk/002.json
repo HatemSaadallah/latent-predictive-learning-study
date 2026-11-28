@@ -1,0 +1,48 @@
+{
+  "number": 2,
+  "card": "r0003-background-reading-for-the-talk",
+  "passed": false,
+  "results": [
+    {
+      "checker": "codex",
+      "passed": false,
+      "verdict": {
+        "verdict": "fail",
+        "summary": "The notes cover every requested topic and cite sources, but they misstate how the published deep network was trained and overstate what its ablations establish. I reviewed all 62 trace entries. The trace records no researcher questions or runs. This literature card has no run.lock or project code to test, so baseline, seed, split, and frozen-plan checks do not apply.",
+        "findings": [
+          {
+            "severity": "major",
+            "file": "research/papers/background-notes.md",
+            "line": 36,
+            "message": "The notes present a stop-gradient on the previous output as part of the objective used in the simulations. The authors’ toy notebook does detach that output. Their deep-network code uses mean squared error with gradients through both views. This changes the update and makes the stop-gradient analogy to BYOL and SimSiam at line 239 misleading for the published network results. [Deep-network loss implementation](https://github.com/fmi-basel/latent-predictive-learning/blob/0210f55d72f1/models/module.py#L118-L135)",
+            "suggested_fix": "Label the displayed equation as the Methods formulation. State how the toy and deep-network implementations differ, and qualify the stop-gradient entries in the SSL comparison."
+          },
+          {
+            "severity": "major",
+            "file": "research/papers/background-notes.md",
+            "line": 253,
+            "message": "The notes infer that the predictive-off features lack invariance because linear classification accuracy falls below the pixel baseline. That readout measures how well a linear classifier recovers class labels. Features can be stable across transformations while carrying little class information. The reported dimensionality and accuracy establish poor class readout despite preserved dimensionality.",
+            "suggested_fix": "Keep the observed readout and dimensionality results. Present loss of task-relevant invariance as an interpretation, or cite a direct comparison of responses across transformations for this ablation."
+          },
+          {
+            "severity": "major",
+            "file": "research/papers/background-notes.md",
+            "line": 197,
+            "message": "The notes say that removing either the Hebbian or decorrelation term gives dimensionality one. This contradicts the cited r0002 account of CIFAR-10 Extended Data Fig. 9c. With Hebbian learning off, units go silent and the participation ratio is undefined because total variance is zero. With decorrelation off, activity persists and the ratio is about one. These are the two distinct failure modes the talk needs to explain.",
+            "suggested_fix": "Use the two ablations to illustrate the distinction. Report silent outputs for Hebbian off and approximately one active dimension for decorrelation off. Attribute any numerical dimensionality to its dataset and panel."
+          },
+          {
+            "severity": "major",
+            "file": "research/papers/background-notes.md",
+            "line": 155,
+            "message": "The SFA comparison implies that one synapse can compute all three LPL terms. The corrected decorrelation update depends on other postsynaptic units and their pairwise covariances. That information exceeds the pre- and postsynaptic activity available at an isolated feedforward synapse. The authors propose inhibitory circuitry as a possible biological implementation. [Authors’ decorrelation correction](https://github.com/fmi-basel/latent-predictive-learning/blob/0210f55d72f1/erratum/erratum.md)",
+            "suggested_fix": "Describe the network objective as layer-local. Explain that the proposed biological mechanism for decorrelation involves interactions among neurons in the layer."
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": {
+    "research/papers/background-notes.md": "f5e3ec4fd2eac14b1af03bd5487d67f7c84672f585a52b7755689a6e37c9c19d"
+  }
+}

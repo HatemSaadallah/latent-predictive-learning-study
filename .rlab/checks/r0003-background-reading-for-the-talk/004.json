@@ -1,0 +1,34 @@
+{
+  "number": 4,
+  "card": "r0003-background-reading-for-the-talk",
+  "passed": true,
+  "results": [
+    {
+      "checker": "codex",
+      "passed": true,
+      "verdict": {
+        "verdict": "pass",
+        "summary": "The notes contain substantive, cited coverage of every requested topic. Reviewed the full trace under .rlab; the output SHA-256 matches its final recorded hash. Researcher scope decisions remain explicitly undecided. No runs or frozen plan exist, so baseline, leakage, seed and execution checks are inapplicable. Official code and erratum support the implementation distinctions, although the exact pinned revision could not be fetched independently. No blocker or major findings.",
+        "findings": [
+          {
+            "severity": "minor",
+            "file": "research/papers/background-notes.md",
+            "line": 101,
+            "message": "The transition is stated as σ_y ≥ 1, while the referenced r0002 notes derive a crossover near 1.005 and explain that the sweep has no measurement at 1.",
+            "suggested_fix": "Use 'σ_y approximately 1' and clarify that the observed drop lies between sampled values 0.910 and 1.099."
+          },
+          {
+            "severity": "minor",
+            "file": "research/papers/background-notes.md",
+            "line": 275,
+            "message": "The table retains a question mark after the negative log-variance term, although Sections 0 and 5 explicitly establish that expression.",
+            "suggested_fix": "Remove the question mark."
+          }
+        ]
+      }
+    }
+  ],
+  "reviewed": {
+    "research/papers/background-notes.md": "902e7e1bfb2386ab30f4084bb961873a9871a3c847df0808528a6f8012161adb"
+  }
+}

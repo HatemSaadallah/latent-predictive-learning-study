@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# One conv-net run on the Bocconi HPC (Slurm partition `stud`, one MIG GPU slice).
+# Submit from the code snapshot's root on the login node:
+#     sbatch --job-name=<run name> research/experiments/convnet/slurm_job.sh <run name> <condition> [seed ...]
+# The snapshot is `git archive` of a pushed commit (its id is in GIT_REVISION); the locked
+# environment is installed once with `uv sync --frozen --no-dev` and CIFAR-10 is extracted
+# under data/cifar10 before submitting. The run folder lands in
+# research/experiments/convnet/runs/<run name>/, with the same files as the HF Jobs runs.
+#SBATCH --partition=stud
+#SBATCH --gres=gpu:4g.40gb:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=48G
+#SBATCH --time=12:00:00
+#SBATCH --output=slurm-%x-%j.out
+set -euo pipefail
+run_name="$1"
+shift
+
+run_dir="$PWD/research/experiments/convnet/runs/$run_name"
+mkdir -p "$run_dir"
+export RLAB_RUN_DIR="$run_dir"
+export RLAB_METRICS="$run_dir/metrics.jsonl"
+export LPL_NUM_WORKERS="${LPL_NUM_WORKERS:-6}"
+
+{
+    echo "slurm job $SLURM_JOB_ID on $(hostname), code $(cat GIT_REVISION)"
+    nvidia-smi
+    status=0
+    bash research/experiments/convnet/run.sh "$@" || status=$?
+    echo "$status" >"$run_dir/exit_code"
+    exit "$status"
+} 2>&1 | tee "$run_dir/log.txt"
+exit "${PIPESTATUS[0]}"

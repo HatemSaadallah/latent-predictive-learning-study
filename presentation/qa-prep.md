@@ -1,5 +1,7 @@
 # Q&A preparation (card r0021)
 
+Hatem Saadallah & Nour Jennane.
+
 Ten minutes of questions after the talk. Each answer is meant to be about 30–60 s spoken.
 My numbers come from `research/experiments/results.md` (which names the run and the file for
 each); paper numbers from `research/papers/halvagal-zenke-2023-notes.md`. The slide numbers

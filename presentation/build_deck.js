@@ -88,7 +88,7 @@ function caption(slide, text, x, y, w) {
 // ---------- deck frame ----------
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";
-pres.author = "Hatem Saadallah";
+pres.author = "Hatem Saadallah, Nour Jennane";
 pres.title = "Hebbian + predictive plasticity (Halvagal & Zenke 2023): paper and reproduction";
 pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
 

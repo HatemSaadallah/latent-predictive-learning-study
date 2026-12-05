@@ -20,7 +20,7 @@ function titleSlide() {
   });
   s.addText([
     { text: "Halvagal, M. S. & Zenke, F. (2023). Nature Neuroscience 26, 1906–1915", options: { breakLine: true } },
-    { text: "Hatem Saadallah · Computational Neuroscience (20882) · final project" },
+    { text: "Hatem Saadallah & Nour Jennane · Computational Neuroscience (20882) · final project" },
   ], { x: 0.8, y: 4.6, w: 11.5, h: 1.0, fontFace: D.BODY, fontSize: 18, color: "D5DCE1",
     margin: 0, paraSpaceAfter: 6, isTextBox: true });
   s.addNotes(

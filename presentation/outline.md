@@ -5,6 +5,7 @@
 in deep sensory networks", *Nature Neuroscience* 26, 1906–1915.
 **Format (course brief):** 20-minute presentation over Zoom (background, main results of the
 paper, my own simulation results), then 10 minutes of questions.
+**Presenters:** Hatem Saadallah and Nour Jennane.
 **Plan:** 18 main slides in 20:00, plus 3 backup slides kept for the Q&A (not timed).
 
 Sources for every slide's content:

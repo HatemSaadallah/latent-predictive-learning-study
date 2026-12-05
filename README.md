@@ -1,6 +1,7 @@
 # Hebbian + predictive plasticity: a reproduction of Halvagal & Zenke (2023)
 
-Final project for Computational Neuroscience (Bocconi, course 20882). It covers:
+Final project for Computational Neuroscience (Bocconi, course 20882), by Hatem Saadallah and
+Nour Jennane. It covers:
 - a 20-minute talk on
   M. S. Halvagal & F. Zenke, *The combination of Hebbian and predictive plasticity learns
   invariant object representations in deep sensory networks*, Nature Neuroscience 26,

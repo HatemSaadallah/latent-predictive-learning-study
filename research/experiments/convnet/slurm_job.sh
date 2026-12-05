@@ -6,9 +6,12 @@
 # environment is installed once with `uv sync --frozen --no-dev` and CIFAR-10 is extracted
 # under data/cifar10 before submitting. The run folder lands in
 # research/experiments/convnet/runs/<run name>/, with the same files as the HF Jobs runs.
+# The stud QoS allows 12 CPUs and 2 GPUs per user, so 6 CPUs (5 loader workers) let two
+# jobs run side by side.
 #SBATCH --partition=stud
+#SBATCH --qos=stud
 #SBATCH --gres=gpu:4g.40gb:1
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=6
 #SBATCH --mem=48G
 #SBATCH --time=12:00:00
 #SBATCH --output=slurm-%x-%j.out
@@ -20,7 +23,7 @@ run_dir="$PWD/research/experiments/convnet/runs/$run_name"
 mkdir -p "$run_dir"
 export RLAB_RUN_DIR="$run_dir"
 export RLAB_METRICS="$run_dir/metrics.jsonl"
-export LPL_NUM_WORKERS="${LPL_NUM_WORKERS:-6}"
+export LPL_NUM_WORKERS="${LPL_NUM_WORKERS:-5}"
 
 {
     echo "slurm job $SLURM_JOB_ID on $(hostname), code $(cat GIT_REVISION)"

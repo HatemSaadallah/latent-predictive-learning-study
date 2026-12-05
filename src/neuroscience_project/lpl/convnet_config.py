@@ -130,14 +130,23 @@ class ConvNetConfig(BaseModel):
         )
 
     def with_overrides(
-        self, condition: Condition | None, seeds: list[int] | None
+        self,
+        condition: Condition | None,
+        seeds: list[int] | None,
+        num_workers: int | None = None,
     ) -> "ConvNetConfig":
-        """The same config for another condition or seed list, validated again."""
+        """The same config for another condition, seed list or worker count, validated again.
+
+        The worker count only changes which loader worker draws a given augmentation, not their
+        distribution, so cloud machines with more CPUs may use more workers than the config.
+        """
         updated = self.model_dump()
         if condition is not None:
             updated["condition"] = condition
         if seeds is not None:
             updated["seeds"] = seeds
+        if num_workers is not None:
+            updated["data"]["num_workers"] = num_workers
         return ConvNetConfig.model_validate(updated)
 
     def for_smoke(self) -> "ConvNetConfig":

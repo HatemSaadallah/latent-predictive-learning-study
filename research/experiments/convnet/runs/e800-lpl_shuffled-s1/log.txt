@@ -1,0 +1,940 @@
+Sat Dec  5 18:16:50 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.112.13             Driver Version: 595.112.13     CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200                    On  |   00000000:A4:00.0 Off |                    0 |
+| N/A   42C    P0             78W /  700W |       0MiB / 143771MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+
+data/cifar-10-python.tar.gz: reconstructing file:   0%|          |  0.00B /  170MB            [Adata/cifar-10-python.tar.gz: downloading bytes:           |  0.00B            data/cifar-10-python.tar.gz: downloading bytes: ▍         | 8.23MB,  200kB/s  data/cifar-10-python.tar.gz: downloading bytes: ████████▎ |  141MB, 12.1MB/s  
+data/cifar-10-python.tar.gz: reconstructing file:  39%|███▉      | 67.1MB /  170MB            [Adata/cifar-10-python.tar.gz: downloading bytes: ██████████|  171MB, 14.6MB/s  data/cifar-10-python.tar.gz: downloading bytes: ██████████|  171MB, 14.6MB/s  
+data/cifar-10-python.tar.gz: reconstructing file: 100%|██████████|  170MB /  170MB, 15.5MB/s  
+[32m✓ Downloaded[0m
+  path: /tmp/lpl/data/cifar-10-python.tar.gz
+Using CPython 3.12.12 interpreter at: /usr/local/bin/python3.12
+Creating virtual environment at: .venv
+   Building neuroscience-project @ file:///tmp/lpl/code
+Downloading torch (828.9MiB)
+Downloading torchvision (6.9MiB)
+Downloading pillow (6.8MiB)
+Downloading triton (236.5MiB)
+Downloading nvidia-cusparse-cu12 (206.5MiB)
+Downloading fonttools (6.4MiB)
+Downloading nvidia-cudnn-cu12 (674.0MiB)
+Downloading nvidia-cublas-cu12 (374.9MiB)
+Downloading nvidia-nvjitlink-cu12 (37.9MiB)
+Downloading pydantic-core (2.2MiB)
+Downloading networkx (2.0MiB)
+Downloading sympy (6.0MiB)
+Downloading nvidia-curand-cu12 (53.7MiB)
+Downloading kiwisolver (1.4MiB)
+Downloading numpy (15.0MiB)
+Downloading matplotlib (9.4MiB)
+Downloading nvidia-nccl-cu12 (276.3MiB)
+Downloading nvidia-cufft-cu12 (190.9MiB)
+Downloading nvidia-cusparselt-cu12 (273.9MiB)
+Downloading nvidia-nvshmem-cu12 (132.7MiB)
+Downloading cuda-bindings (5.8MiB)
+Downloading nvidia-cuda-nvrtc-cu12 (22.6MiB)
+Downloading nvidia-cusolver-cu12 (150.9MiB)
+Downloading nvidia-cufile-cu12 (1.1MiB)
+Downloading nvidia-cuda-cupti-cu12 (8.5MiB)
+ Downloaded nvidia-cufile-cu12
+ Downloaded kiwisolver
+ Downloaded pydantic-core
+ Downloaded torchvision
+      Built neuroscience-project @ file:///tmp/lpl/code
+ Downloaded cuda-bindings
+ Downloaded networkx
+ Downloaded fonttools
+ Downloaded pillow
+ Downloaded nvidia-cuda-cupti-cu12
+ Downloaded matplotlib
+ Downloaded numpy
+ Downloaded nvidia-cuda-nvrtc-cu12
+ Downloaded sympy
+ Downloaded nvidia-nvjitlink-cu12
+ Downloaded nvidia-curand-cu12
+ Downloaded nvidia-nvshmem-cu12
+ Downloaded nvidia-cusolver-cu12
+ Downloaded nvidia-cufft-cu12
+ Downloaded nvidia-cusparse-cu12
+ Downloaded nvidia-cusparselt-cu12
+ Downloaded nvidia-nccl-cu12
+ Downloaded triton
+ Downloaded nvidia-cublas-cu12
+ Downloaded nvidia-cudnn-cu12
+ Downloaded torch
+Prepared 47 packages in 30.08s
+Installed 47 packages in 358ms
+ + annotated-types==0.8.0
+ + contourpy==1.4.0
+ + cuda-bindings==12.9.11
+ + cuda-pathfinder==1.9.1
+ + cuda-toolkit==12.6.3
+ + cycler==0.12.1
+ + filelock==4.3.1
+ + fonttools==4.69.1
+ + fsspec==2026.9.0
+ + jinja2==3.1.6
+ + kiwisolver==1.5.1
+ + markupsafe==3.0.4
+ + matplotlib==3.11.2
+ + mpmath==1.3.0
+ + networkx==3.7
+ + neuroscience-project==0.1.0 (from file:///tmp/lpl/code)
+ + numpy==2.5.5
+ + nvidia-cublas-cu12==12.6.4.1
+ + nvidia-cuda-cupti-cu12==12.6.80
+ + nvidia-cuda-nvrtc-cu12==12.6.85
+ + nvidia-cuda-runtime-cu12==12.6.77
+ + nvidia-cudnn-cu12==9.10.2.21
+ + nvidia-cufft-cu12==11.3.0.4
+ + nvidia-cufile-cu12==1.11.1.6
+ + nvidia-curand-cu12==10.3.7.77
+ + nvidia-cusolver-cu12==11.7.1.2
+ + nvidia-cusparse-cu12==12.5.4.2
+ + nvidia-cusparselt-cu12==0.7.1
+ + nvidia-nccl-cu12==2.29.3
+ + nvidia-nvjitlink-cu12==12.9.86
+ + nvidia-nvshmem-cu12==3.4.5
+ + nvidia-nvtx-cu12==12.6.77
+ + packaging==26.4
+ + pillow==13.0.0
+ + pydantic==2.14.4
+ + pydantic-core==2.50.5
+ + pyparsing==3.3.3
+ + python-dateutil==4.0.0
+ + pyyaml==6.0.4
+ + setuptools==84.2.1
+ + sympy==1.14.0
+ + torch==2.14.1+cu126
+ + torchvision==0.29.1+cu126
+ + triton==3.8.0
+ + typing-extensions==4.16.0
+ + typing-inspection==0.4.5
+ + tzdata==2026.6
+Downloading pyright (5.9MiB)
+Downloading pygments (1.2MiB)
+Downloading ruff (10.2MiB)
+ Downloaded ruff
+ Downloaded pygments
+ Downloaded pyright
+Installed 7 packages in 107ms
+CIFAR-10 present and checked in data/cifar10
+2026-12-05 18:17:40,047 neuroscience_project.envinfo: recorded environment in /tmp/lpl/code/research/experiments/convnet/runs/e800-lpl_shuffled-s1/env.json (torch 2.14.1+cu126)
+2026-12-05 18:17:40,052 __main__: condition lpl_shuffled, seeds [1], 800 epochs
+2026-12-05 18:17:51,895 __main__: seed 1 epoch 1/800: 3.8 s
+2026-12-05 18:17:55,266 __main__: seed 1 epoch 2/800: 3.4 s
+2026-12-05 18:17:58,871 __main__: seed 1 epoch 3/800: 3.6 s
+2026-12-05 18:18:02,332 __main__: seed 1 epoch 4/800: 3.5 s
+2026-12-05 18:18:05,575 __main__: seed 1 epoch 5/800: 3.2 s
+2026-12-05 18:18:09,036 __main__: seed 1 epoch 6/800: 3.5 s
+2026-12-05 18:18:12,573 __main__: seed 1 epoch 7/800: 3.5 s
+2026-12-05 18:18:16,004 __main__: seed 1 epoch 8/800: 3.4 s
+2026-12-05 18:18:19,478 __main__: seed 1 epoch 9/800: 3.5 s
+2026-12-05 18:18:23,077 __main__: seed 1 epoch 10/800: 3.6 s
+2026-12-05 18:18:26,626 __main__: seed 1 epoch 11/800: 3.5 s
+2026-12-05 18:18:30,183 __main__: seed 1 epoch 12/800: 3.6 s
+2026-12-05 18:18:33,755 __main__: seed 1 epoch 13/800: 3.6 s
+2026-12-05 18:18:37,471 __main__: seed 1 epoch 14/800: 3.7 s
+2026-12-05 18:18:41,598 __main__: seed 1 epoch 15/800: 4.1 s
+2026-12-05 18:18:45,635 __main__: seed 1 epoch 16/800: 4.0 s
+2026-12-05 18:18:49,786 __main__: seed 1 epoch 17/800: 4.2 s
+2026-12-05 18:18:53,668 __main__: seed 1 epoch 18/800: 3.9 s
+2026-12-05 18:18:57,464 __main__: seed 1 epoch 19/800: 3.8 s
+2026-12-05 18:19:01,437 __main__: seed 1 epoch 20/800: 4.0 s
+2026-12-05 18:19:05,066 __main__: seed 1 epoch 21/800: 3.6 s
+2026-12-05 18:19:08,363 __main__: seed 1 epoch 22/800: 3.3 s
+2026-12-05 18:19:11,852 __main__: seed 1 epoch 23/800: 3.5 s
+2026-12-05 18:19:15,308 __main__: seed 1 epoch 24/800: 3.5 s
+2026-12-05 18:19:25,006 __main__: seed 1 epoch 25/800: 3.2 s
+2026-12-05 18:19:28,398 __main__: seed 1 epoch 26/800: 3.4 s
+2026-12-05 18:19:31,849 __main__: seed 1 epoch 27/800: 3.4 s
+2026-12-05 18:19:35,463 __main__: seed 1 epoch 28/800: 3.6 s
+2026-12-05 18:19:38,758 __main__: seed 1 epoch 29/800: 3.3 s
+2026-12-05 18:19:42,234 __main__: seed 1 epoch 30/800: 3.5 s
+2026-12-05 18:19:45,720 __main__: seed 1 epoch 31/800: 3.5 s
+2026-12-05 18:19:49,163 __main__: seed 1 epoch 32/800: 3.4 s
+2026-12-05 18:19:52,506 __main__: seed 1 epoch 33/800: 3.3 s
+2026-12-05 18:19:56,047 __main__: seed 1 epoch 34/800: 3.5 s
+2026-12-05 18:19:59,553 __main__: seed 1 epoch 35/800: 3.5 s
+2026-12-05 18:20:02,965 __main__: seed 1 epoch 36/800: 3.4 s
+2026-12-05 18:20:06,269 __main__: seed 1 epoch 37/800: 3.3 s
+2026-12-05 18:20:09,544 __main__: seed 1 epoch 38/800: 3.3 s
+2026-12-05 18:20:13,257 __main__: seed 1 epoch 39/800: 3.7 s
+2026-12-05 18:20:16,975 __main__: seed 1 epoch 40/800: 3.7 s
+2026-12-05 18:20:20,320 __main__: seed 1 epoch 41/800: 3.3 s
+2026-12-05 18:20:23,777 __main__: seed 1 epoch 42/800: 3.5 s
+2026-12-05 18:20:27,637 __main__: seed 1 epoch 43/800: 3.9 s
+2026-12-05 18:20:31,406 __main__: seed 1 epoch 44/800: 3.8 s
+2026-12-05 18:20:34,948 __main__: seed 1 epoch 45/800: 3.5 s
+2026-12-05 18:20:38,142 __main__: seed 1 epoch 46/800: 3.2 s
+2026-12-05 18:20:41,867 __main__: seed 1 epoch 47/800: 3.7 s
+2026-12-05 18:20:45,283 __main__: seed 1 epoch 48/800: 3.4 s
+2026-12-05 18:20:48,770 __main__: seed 1 epoch 49/800: 3.5 s
+2026-12-05 18:20:58,529 __main__: seed 1 epoch 50/800: 3.3 s
+2026-12-05 18:21:01,990 __main__: seed 1 epoch 51/800: 3.5 s
+2026-12-05 18:21:05,362 __main__: seed 1 epoch 52/800: 3.4 s
+2026-12-05 18:21:08,586 __main__: seed 1 epoch 53/800: 3.2 s
+2026-12-05 18:21:11,984 __main__: seed 1 epoch 54/800: 3.4 s
+2026-12-05 18:21:15,384 __main__: seed 1 epoch 55/800: 3.4 s
+2026-12-05 18:21:18,748 __main__: seed 1 epoch 56/800: 3.4 s
+2026-12-05 18:21:22,127 __main__: seed 1 epoch 57/800: 3.4 s
+2026-12-05 18:21:25,744 __main__: seed 1 epoch 58/800: 3.6 s
+2026-12-05 18:21:29,025 __main__: seed 1 epoch 59/800: 3.3 s
+2026-12-05 18:21:32,373 __main__: seed 1 epoch 60/800: 3.3 s
+2026-12-05 18:21:35,927 __main__: seed 1 epoch 61/800: 3.6 s
+2026-12-05 18:21:39,203 __main__: seed 1 epoch 62/800: 3.3 s
+2026-12-05 18:21:42,631 __main__: seed 1 epoch 63/800: 3.4 s
+2026-12-05 18:21:46,099 __main__: seed 1 epoch 64/800: 3.5 s
+2026-12-05 18:21:49,469 __main__: seed 1 epoch 65/800: 3.4 s
+2026-12-05 18:21:53,095 __main__: seed 1 epoch 66/800: 3.6 s
+2026-12-05 18:21:56,723 __main__: seed 1 epoch 67/800: 3.6 s
+2026-12-05 18:22:00,484 __main__: seed 1 epoch 68/800: 3.8 s
+2026-12-05 18:22:03,834 __main__: seed 1 epoch 69/800: 3.3 s
+2026-12-05 18:22:07,064 __main__: seed 1 epoch 70/800: 3.2 s
+2026-12-05 18:22:10,879 __main__: seed 1 epoch 71/800: 3.8 s
+2026-12-05 18:22:14,293 __main__: seed 1 epoch 72/800: 3.4 s
+2026-12-05 18:22:17,641 __main__: seed 1 epoch 73/800: 3.3 s
+2026-12-05 18:22:20,881 __main__: seed 1 epoch 74/800: 3.2 s
+2026-12-05 18:22:30,415 __main__: seed 1 epoch 75/800: 3.2 s
+2026-12-05 18:22:33,777 __main__: seed 1 epoch 76/800: 3.4 s
+2026-12-05 18:22:37,061 __main__: seed 1 epoch 77/800: 3.3 s
+2026-12-05 18:22:40,347 __main__: seed 1 epoch 78/800: 3.3 s
+2026-12-05 18:22:43,455 __main__: seed 1 epoch 79/800: 3.1 s
+2026-12-05 18:22:46,702 __main__: seed 1 epoch 80/800: 3.2 s
+2026-12-05 18:22:49,930 __main__: seed 1 epoch 81/800: 3.2 s
+2026-12-05 18:22:53,259 __main__: seed 1 epoch 82/800: 3.3 s
+2026-12-05 18:22:56,589 __main__: seed 1 epoch 83/800: 3.3 s
+2026-12-05 18:22:59,874 __main__: seed 1 epoch 84/800: 3.3 s
+2026-12-05 18:23:03,260 __main__: seed 1 epoch 85/800: 3.4 s
+2026-12-05 18:23:06,480 __main__: seed 1 epoch 86/800: 3.2 s
+2026-12-05 18:23:10,084 __main__: seed 1 epoch 87/800: 3.6 s
+2026-12-05 18:23:13,545 __main__: seed 1 epoch 88/800: 3.5 s
+2026-12-05 18:23:16,880 __main__: seed 1 epoch 89/800: 3.3 s
+2026-12-05 18:23:20,197 __main__: seed 1 epoch 90/800: 3.3 s
+2026-12-05 18:23:23,652 __main__: seed 1 epoch 91/800: 3.5 s
+2026-12-05 18:23:27,159 __main__: seed 1 epoch 92/800: 3.5 s
+2026-12-05 18:23:30,565 __main__: seed 1 epoch 93/800: 3.4 s
+2026-12-05 18:23:33,928 __main__: seed 1 epoch 94/800: 3.4 s
+2026-12-05 18:23:37,231 __main__: seed 1 epoch 95/800: 3.3 s
+2026-12-05 18:23:40,566 __main__: seed 1 epoch 96/800: 3.3 s
+2026-12-05 18:23:43,832 __main__: seed 1 epoch 97/800: 3.3 s
+2026-12-05 18:23:47,520 __main__: seed 1 epoch 98/800: 3.7 s
+2026-12-05 18:23:51,259 __main__: seed 1 epoch 99/800: 3.7 s
+2026-12-05 18:24:01,729 __main__: seed 1 epoch 100/800: 3.3 s
+2026-12-05 18:24:05,296 __main__: seed 1 epoch 101/800: 3.6 s
+2026-12-05 18:24:08,771 __main__: seed 1 epoch 102/800: 3.5 s
+2026-12-05 18:24:12,133 __main__: seed 1 epoch 103/800: 3.4 s
+2026-12-05 18:24:15,713 __main__: seed 1 epoch 104/800: 3.6 s
+2026-12-05 18:24:18,955 __main__: seed 1 epoch 105/800: 3.2 s
+2026-12-05 18:24:22,255 __main__: seed 1 epoch 106/800: 3.3 s
+2026-12-05 18:24:25,487 __main__: seed 1 epoch 107/800: 3.2 s
+2026-12-05 18:24:29,255 __main__: seed 1 epoch 108/800: 3.8 s
+2026-12-05 18:24:32,489 __main__: seed 1 epoch 109/800: 3.2 s
+2026-12-05 18:24:35,798 __main__: seed 1 epoch 110/800: 3.3 s
+2026-12-05 18:24:39,025 __main__: seed 1 epoch 111/800: 3.2 s
+2026-12-05 18:24:42,351 __main__: seed 1 epoch 112/800: 3.3 s
+2026-12-05 18:24:45,809 __main__: seed 1 epoch 113/800: 3.5 s
+2026-12-05 18:24:49,152 __main__: seed 1 epoch 114/800: 3.3 s
+2026-12-05 18:24:52,511 __main__: seed 1 epoch 115/800: 3.4 s
+2026-12-05 18:24:55,874 __main__: seed 1 epoch 116/800: 3.4 s
+2026-12-05 18:24:59,379 __main__: seed 1 epoch 117/800: 3.5 s
+2026-12-05 18:25:02,724 __main__: seed 1 epoch 118/800: 3.3 s
+2026-12-05 18:25:06,070 __main__: seed 1 epoch 119/800: 3.3 s
+2026-12-05 18:25:09,509 __main__: seed 1 epoch 120/800: 3.4 s
+2026-12-05 18:25:12,885 __main__: seed 1 epoch 121/800: 3.4 s
+2026-12-05 18:25:16,270 __main__: seed 1 epoch 122/800: 3.4 s
+2026-12-05 18:25:19,540 __main__: seed 1 epoch 123/800: 3.3 s
+2026-12-05 18:25:22,776 __main__: seed 1 epoch 124/800: 3.2 s
+2026-12-05 18:25:33,320 __main__: seed 1 epoch 125/800: 3.3 s
+2026-12-05 18:25:36,985 __main__: seed 1 epoch 126/800: 3.7 s
+2026-12-05 18:25:40,351 __main__: seed 1 epoch 127/800: 3.4 s
+2026-12-05 18:25:43,647 __main__: seed 1 epoch 128/800: 3.3 s
+2026-12-05 18:25:47,172 __main__: seed 1 epoch 129/800: 3.5 s
+2026-12-05 18:25:50,666 __main__: seed 1 epoch 130/800: 3.5 s
+2026-12-05 18:25:53,993 __main__: seed 1 epoch 131/800: 3.3 s
+2026-12-05 18:25:57,336 __main__: seed 1 epoch 132/800: 3.3 s
+2026-12-05 18:26:00,791 __main__: seed 1 epoch 133/800: 3.5 s
+2026-12-05 18:26:04,116 __main__: seed 1 epoch 134/800: 3.3 s
+2026-12-05 18:26:07,446 __main__: seed 1 epoch 135/800: 3.3 s
+2026-12-05 18:26:10,724 __main__: seed 1 epoch 136/800: 3.3 s
+2026-12-05 18:26:14,246 __main__: seed 1 epoch 137/800: 3.5 s
+2026-12-05 18:26:17,628 __main__: seed 1 epoch 138/800: 3.4 s
+2026-12-05 18:26:20,969 __main__: seed 1 epoch 139/800: 3.3 s
+2026-12-05 18:26:24,361 __main__: seed 1 epoch 140/800: 3.4 s
+2026-12-05 18:26:27,837 __main__: seed 1 epoch 141/800: 3.5 s
+2026-12-05 18:26:31,059 __main__: seed 1 epoch 142/800: 3.2 s
+2026-12-05 18:26:34,383 __main__: seed 1 epoch 143/800: 3.3 s
+2026-12-05 18:26:37,933 __main__: seed 1 epoch 144/800: 3.5 s
+2026-12-05 18:26:41,281 __main__: seed 1 epoch 145/800: 3.3 s
+2026-12-05 18:26:45,164 __main__: seed 1 epoch 146/800: 3.9 s
+2026-12-05 18:26:48,370 __main__: seed 1 epoch 147/800: 3.2 s
+2026-12-05 18:26:51,508 __main__: seed 1 epoch 148/800: 3.1 s
+2026-12-05 18:26:54,734 __main__: seed 1 epoch 149/800: 3.2 s
+2026-12-05 18:27:05,299 __main__: seed 1 epoch 150/800: 3.2 s
+2026-12-05 18:27:09,048 __main__: seed 1 epoch 151/800: 3.7 s
+2026-12-05 18:27:12,547 __main__: seed 1 epoch 152/800: 3.5 s
+2026-12-05 18:27:16,047 __main__: seed 1 epoch 153/800: 3.5 s
+2026-12-05 18:27:19,322 __main__: seed 1 epoch 154/800: 3.3 s
+2026-12-05 18:27:22,941 __main__: seed 1 epoch 155/800: 3.6 s
+2026-12-05 18:27:26,228 __main__: seed 1 epoch 156/800: 3.3 s
+2026-12-05 18:27:29,854 __main__: seed 1 epoch 157/800: 3.6 s
+2026-12-05 18:27:33,627 __main__: seed 1 epoch 158/800: 3.8 s
+2026-12-05 18:27:37,163 __main__: seed 1 epoch 159/800: 3.5 s
+2026-12-05 18:27:40,712 __main__: seed 1 epoch 160/800: 3.5 s
+2026-12-05 18:27:44,021 __main__: seed 1 epoch 161/800: 3.3 s
+2026-12-05 18:27:47,396 __main__: seed 1 epoch 162/800: 3.4 s
+2026-12-05 18:27:50,710 __main__: seed 1 epoch 163/800: 3.3 s
+2026-12-05 18:27:54,073 __main__: seed 1 epoch 164/800: 3.4 s
+2026-12-05 18:27:57,489 __main__: seed 1 epoch 165/800: 3.4 s
+2026-12-05 18:28:00,703 __main__: seed 1 epoch 166/800: 3.2 s
+2026-12-05 18:28:03,969 __main__: seed 1 epoch 167/800: 3.3 s
+2026-12-05 18:28:07,413 __main__: seed 1 epoch 168/800: 3.4 s
+2026-12-05 18:28:10,767 __main__: seed 1 epoch 169/800: 3.4 s
+2026-12-05 18:28:14,132 __main__: seed 1 epoch 170/800: 3.4 s
+2026-12-05 18:28:17,468 __main__: seed 1 epoch 171/800: 3.3 s
+2026-12-05 18:28:20,851 __main__: seed 1 epoch 172/800: 3.4 s
+2026-12-05 18:28:24,172 __main__: seed 1 epoch 173/800: 3.3 s
+2026-12-05 18:28:27,342 __main__: seed 1 epoch 174/800: 3.2 s
+2026-12-05 18:28:37,898 __main__: seed 1 epoch 175/800: 3.3 s
+2026-12-05 18:28:41,429 __main__: seed 1 epoch 176/800: 3.5 s
+2026-12-05 18:28:44,887 __main__: seed 1 epoch 177/800: 3.5 s
+2026-12-05 18:28:48,229 __main__: seed 1 epoch 178/800: 3.3 s
+2026-12-05 18:28:51,457 __main__: seed 1 epoch 179/800: 3.2 s
+2026-12-05 18:28:54,955 __main__: seed 1 epoch 180/800: 3.5 s
+2026-12-05 18:28:58,308 __main__: seed 1 epoch 181/800: 3.4 s
+2026-12-05 18:29:01,525 __main__: seed 1 epoch 182/800: 3.2 s
+2026-12-05 18:29:04,893 __main__: seed 1 epoch 183/800: 3.4 s
+2026-12-05 18:29:08,408 __main__: seed 1 epoch 184/800: 3.5 s
+2026-12-05 18:29:11,690 __main__: seed 1 epoch 185/800: 3.3 s
+2026-12-05 18:29:15,053 __main__: seed 1 epoch 186/800: 3.4 s
+2026-12-05 18:29:18,412 __main__: seed 1 epoch 187/800: 3.4 s
+2026-12-05 18:29:21,709 __main__: seed 1 epoch 188/800: 3.3 s
+2026-12-05 18:29:25,117 __main__: seed 1 epoch 189/800: 3.4 s
+2026-12-05 18:29:28,344 __main__: seed 1 epoch 190/800: 3.2 s
+2026-12-05 18:29:31,524 __main__: seed 1 epoch 191/800: 3.2 s
+2026-12-05 18:29:35,053 __main__: seed 1 epoch 192/800: 3.5 s
+2026-12-05 18:29:38,368 __main__: seed 1 epoch 193/800: 3.3 s
+2026-12-05 18:29:41,721 __main__: seed 1 epoch 194/800: 3.4 s
+2026-12-05 18:29:45,145 __main__: seed 1 epoch 195/800: 3.4 s
+2026-12-05 18:29:48,554 __main__: seed 1 epoch 196/800: 3.4 s
+2026-12-05 18:29:51,898 __main__: seed 1 epoch 197/800: 3.3 s
+2026-12-05 18:29:55,111 __main__: seed 1 epoch 198/800: 3.2 s
+2026-12-05 18:29:58,538 __main__: seed 1 epoch 199/800: 3.4 s
+2026-12-05 18:30:09,329 __main__: seed 1 epoch 200/800: 3.4 s
+2026-12-05 18:30:12,954 __main__: seed 1 epoch 201/800: 3.6 s
+2026-12-05 18:30:16,625 __main__: seed 1 epoch 202/800: 3.7 s
+2026-12-05 18:30:20,008 __main__: seed 1 epoch 203/800: 3.4 s
+2026-12-05 18:30:23,352 __main__: seed 1 epoch 204/800: 3.3 s
+2026-12-05 18:30:26,851 __main__: seed 1 epoch 205/800: 3.5 s
+2026-12-05 18:30:30,378 __main__: seed 1 epoch 206/800: 3.5 s
+2026-12-05 18:30:34,018 __main__: seed 1 epoch 207/800: 3.6 s
+2026-12-05 18:30:37,413 __main__: seed 1 epoch 208/800: 3.4 s
+2026-12-05 18:30:40,801 __main__: seed 1 epoch 209/800: 3.4 s
+2026-12-05 18:30:44,217 __main__: seed 1 epoch 210/800: 3.4 s
+2026-12-05 18:30:47,865 __main__: seed 1 epoch 211/800: 3.6 s
+2026-12-05 18:30:51,249 __main__: seed 1 epoch 212/800: 3.4 s
+2026-12-05 18:30:54,549 __main__: seed 1 epoch 213/800: 3.3 s
+2026-12-05 18:30:58,007 __main__: seed 1 epoch 214/800: 3.5 s
+2026-12-05 18:31:01,432 __main__: seed 1 epoch 215/800: 3.4 s
+2026-12-05 18:31:04,798 __main__: seed 1 epoch 216/800: 3.4 s
+2026-12-05 18:31:07,992 __main__: seed 1 epoch 217/800: 3.2 s
+2026-12-05 18:31:11,134 __main__: seed 1 epoch 218/800: 3.1 s
+2026-12-05 18:31:14,505 __main__: seed 1 epoch 219/800: 3.4 s
+2026-12-05 18:31:17,890 __main__: seed 1 epoch 220/800: 3.4 s
+2026-12-05 18:31:21,322 __main__: seed 1 epoch 221/800: 3.4 s
+2026-12-05 18:31:24,478 __main__: seed 1 epoch 222/800: 3.2 s
+2026-12-05 18:31:27,640 __main__: seed 1 epoch 223/800: 3.2 s
+2026-12-05 18:31:30,873 __main__: seed 1 epoch 224/800: 3.2 s
+2026-12-05 18:31:41,215 __main__: seed 1 epoch 225/800: 3.3 s
+2026-12-05 18:31:44,625 __main__: seed 1 epoch 226/800: 3.4 s
+2026-12-05 18:31:47,879 __main__: seed 1 epoch 227/800: 3.3 s
+2026-12-05 18:31:51,213 __main__: seed 1 epoch 228/800: 3.3 s
+2026-12-05 18:31:54,651 __main__: seed 1 epoch 229/800: 3.4 s
+2026-12-05 18:31:57,957 __main__: seed 1 epoch 230/800: 3.3 s
+2026-12-05 18:32:01,205 __main__: seed 1 epoch 231/800: 3.2 s
+2026-12-05 18:32:04,533 __main__: seed 1 epoch 232/800: 3.3 s
+2026-12-05 18:32:07,815 __main__: seed 1 epoch 233/800: 3.3 s
+2026-12-05 18:32:11,160 __main__: seed 1 epoch 234/800: 3.3 s
+2026-12-05 18:32:14,841 __main__: seed 1 epoch 235/800: 3.7 s
+2026-12-05 18:32:18,333 __main__: seed 1 epoch 236/800: 3.5 s
+2026-12-05 18:32:21,829 __main__: seed 1 epoch 237/800: 3.5 s
+2026-12-05 18:32:25,208 __main__: seed 1 epoch 238/800: 3.4 s
+2026-12-05 18:32:28,489 __main__: seed 1 epoch 239/800: 3.3 s
+2026-12-05 18:32:31,716 __main__: seed 1 epoch 240/800: 3.2 s
+2026-12-05 18:32:34,928 __main__: seed 1 epoch 241/800: 3.2 s
+2026-12-05 18:32:38,204 __main__: seed 1 epoch 242/800: 3.3 s
+2026-12-05 18:32:41,561 __main__: seed 1 epoch 243/800: 3.4 s
+2026-12-05 18:32:44,939 __main__: seed 1 epoch 244/800: 3.4 s
+2026-12-05 18:32:48,278 __main__: seed 1 epoch 245/800: 3.3 s
+2026-12-05 18:32:51,626 __main__: seed 1 epoch 246/800: 3.3 s
+2026-12-05 18:32:54,941 __main__: seed 1 epoch 247/800: 3.3 s
+2026-12-05 18:32:58,121 __main__: seed 1 epoch 248/800: 3.2 s
+2026-12-05 18:33:01,394 __main__: seed 1 epoch 249/800: 3.3 s
+2026-12-05 18:33:12,090 __main__: seed 1 epoch 250/800: 3.3 s
+2026-12-05 18:33:15,525 __main__: seed 1 epoch 251/800: 3.4 s
+2026-12-05 18:33:18,944 __main__: seed 1 epoch 252/800: 3.4 s
+2026-12-05 18:33:22,268 __main__: seed 1 epoch 253/800: 3.3 s
+2026-12-05 18:33:25,542 __main__: seed 1 epoch 254/800: 3.3 s
+2026-12-05 18:33:28,739 __main__: seed 1 epoch 255/800: 3.2 s
+2026-12-05 18:33:31,974 __main__: seed 1 epoch 256/800: 3.2 s
+2026-12-05 18:33:35,359 __main__: seed 1 epoch 257/800: 3.4 s
+2026-12-05 18:33:39,025 __main__: seed 1 epoch 258/800: 3.7 s
+2026-12-05 18:33:42,445 __main__: seed 1 epoch 259/800: 3.4 s
+2026-12-05 18:33:45,716 __main__: seed 1 epoch 260/800: 3.3 s
+2026-12-05 18:33:48,965 __main__: seed 1 epoch 261/800: 3.2 s
+2026-12-05 18:33:52,248 __main__: seed 1 epoch 262/800: 3.3 s
+2026-12-05 18:33:55,424 __main__: seed 1 epoch 263/800: 3.2 s
+2026-12-05 18:33:58,674 __main__: seed 1 epoch 264/800: 3.3 s
+2026-12-05 18:34:02,051 __main__: seed 1 epoch 265/800: 3.4 s
+2026-12-05 18:34:05,394 __main__: seed 1 epoch 266/800: 3.3 s
+2026-12-05 18:34:08,571 __main__: seed 1 epoch 267/800: 3.2 s
+2026-12-05 18:34:11,939 __main__: seed 1 epoch 268/800: 3.4 s
+2026-12-05 18:34:15,434 __main__: seed 1 epoch 269/800: 3.5 s
+2026-12-05 18:34:18,813 __main__: seed 1 epoch 270/800: 3.4 s
+2026-12-05 18:34:22,300 __main__: seed 1 epoch 271/800: 3.5 s
+2026-12-05 18:34:25,544 __main__: seed 1 epoch 272/800: 3.2 s
+2026-12-05 18:34:28,834 __main__: seed 1 epoch 273/800: 3.3 s
+2026-12-05 18:34:32,151 __main__: seed 1 epoch 274/800: 3.3 s
+2026-12-05 18:34:42,997 __main__: seed 1 epoch 275/800: 3.7 s
+2026-12-05 18:34:46,310 __main__: seed 1 epoch 276/800: 3.3 s
+2026-12-05 18:34:49,706 __main__: seed 1 epoch 277/800: 3.4 s
+2026-12-05 18:34:53,225 __main__: seed 1 epoch 278/800: 3.5 s
+2026-12-05 18:34:56,524 __main__: seed 1 epoch 279/800: 3.3 s
+2026-12-05 18:34:59,854 __main__: seed 1 epoch 280/800: 3.3 s
+2026-12-05 18:35:03,075 __main__: seed 1 epoch 281/800: 3.2 s
+2026-12-05 18:35:06,435 __main__: seed 1 epoch 282/800: 3.4 s
+2026-12-05 18:35:09,922 __main__: seed 1 epoch 283/800: 3.5 s
+2026-12-05 18:35:13,391 __main__: seed 1 epoch 284/800: 3.5 s
+2026-12-05 18:35:16,683 __main__: seed 1 epoch 285/800: 3.3 s
+2026-12-05 18:35:20,092 __main__: seed 1 epoch 286/800: 3.4 s
+2026-12-05 18:35:23,431 __main__: seed 1 epoch 287/800: 3.3 s
+2026-12-05 18:35:27,030 __main__: seed 1 epoch 288/800: 3.6 s
+2026-12-05 18:35:30,215 __main__: seed 1 epoch 289/800: 3.2 s
+2026-12-05 18:35:33,778 __main__: seed 1 epoch 290/800: 3.6 s
+2026-12-05 18:35:37,027 __main__: seed 1 epoch 291/800: 3.2 s
+2026-12-05 18:35:40,293 __main__: seed 1 epoch 292/800: 3.3 s
+2026-12-05 18:35:44,032 __main__: seed 1 epoch 293/800: 3.7 s
+2026-12-05 18:35:47,407 __main__: seed 1 epoch 294/800: 3.4 s
+2026-12-05 18:35:51,146 __main__: seed 1 epoch 295/800: 3.7 s
+2026-12-05 18:35:54,410 __main__: seed 1 epoch 296/800: 3.3 s
+2026-12-05 18:35:57,614 __main__: seed 1 epoch 297/800: 3.2 s
+2026-12-05 18:36:00,852 __main__: seed 1 epoch 298/800: 3.2 s
+2026-12-05 18:36:04,126 __main__: seed 1 epoch 299/800: 3.3 s
+2026-12-05 18:36:14,869 __main__: seed 1 epoch 300/800: 3.6 s
+2026-12-05 18:36:18,223 __main__: seed 1 epoch 301/800: 3.4 s
+2026-12-05 18:36:21,731 __main__: seed 1 epoch 302/800: 3.5 s
+2026-12-05 18:36:25,068 __main__: seed 1 epoch 303/800: 3.3 s
+2026-12-05 18:36:28,341 __main__: seed 1 epoch 304/800: 3.3 s
+2026-12-05 18:36:31,600 __main__: seed 1 epoch 305/800: 3.3 s
+2026-12-05 18:36:34,789 __main__: seed 1 epoch 306/800: 3.2 s
+2026-12-05 18:36:38,094 __main__: seed 1 epoch 307/800: 3.3 s
+2026-12-05 18:36:41,309 __main__: seed 1 epoch 308/800: 3.2 s
+2026-12-05 18:36:44,689 __main__: seed 1 epoch 309/800: 3.4 s
+2026-12-05 18:36:48,277 __main__: seed 1 epoch 310/800: 3.6 s
+2026-12-05 18:36:51,608 __main__: seed 1 epoch 311/800: 3.3 s
+2026-12-05 18:36:54,837 __main__: seed 1 epoch 312/800: 3.2 s
+2026-12-05 18:36:58,057 __main__: seed 1 epoch 313/800: 3.2 s
+2026-12-05 18:37:01,270 __main__: seed 1 epoch 314/800: 3.2 s
+2026-12-05 18:37:04,533 __main__: seed 1 epoch 315/800: 3.3 s
+2026-12-05 18:37:07,940 __main__: seed 1 epoch 316/800: 3.4 s
+2026-12-05 18:37:11,451 __main__: seed 1 epoch 317/800: 3.5 s
+2026-12-05 18:37:14,864 __main__: seed 1 epoch 318/800: 3.4 s
+2026-12-05 18:37:18,508 __main__: seed 1 epoch 319/800: 3.6 s
+2026-12-05 18:37:22,484 __main__: seed 1 epoch 320/800: 4.0 s
+2026-12-05 18:37:25,633 __main__: seed 1 epoch 321/800: 3.1 s
+2026-12-05 18:37:29,018 __main__: seed 1 epoch 322/800: 3.4 s
+2026-12-05 18:37:32,470 __main__: seed 1 epoch 323/800: 3.5 s
+2026-12-05 18:37:35,858 __main__: seed 1 epoch 324/800: 3.4 s
+2026-12-05 18:37:46,090 __main__: seed 1 epoch 325/800: 3.3 s
+2026-12-05 18:37:49,296 __main__: seed 1 epoch 326/800: 3.2 s
+2026-12-05 18:37:52,507 __main__: seed 1 epoch 327/800: 3.2 s
+2026-12-05 18:37:55,736 __main__: seed 1 epoch 328/800: 3.2 s
+2026-12-05 18:37:59,137 __main__: seed 1 epoch 329/800: 3.4 s
+2026-12-05 18:38:02,589 __main__: seed 1 epoch 330/800: 3.5 s
+2026-12-05 18:38:06,293 __main__: seed 1 epoch 331/800: 3.7 s
+2026-12-05 18:38:09,654 __main__: seed 1 epoch 332/800: 3.4 s
+2026-12-05 18:38:13,136 __main__: seed 1 epoch 333/800: 3.5 s
+2026-12-05 18:38:16,522 __main__: seed 1 epoch 334/800: 3.4 s
+2026-12-05 18:38:19,798 __main__: seed 1 epoch 335/800: 3.3 s
+2026-12-05 18:38:23,369 __main__: seed 1 epoch 336/800: 3.6 s
+2026-12-05 18:38:26,800 __main__: seed 1 epoch 337/800: 3.4 s
+2026-12-05 18:38:30,009 __main__: seed 1 epoch 338/800: 3.2 s
+2026-12-05 18:38:33,318 __main__: seed 1 epoch 339/800: 3.3 s
+2026-12-05 18:38:36,594 __main__: seed 1 epoch 340/800: 3.3 s
+2026-12-05 18:38:39,832 __main__: seed 1 epoch 341/800: 3.2 s
+2026-12-05 18:38:43,179 __main__: seed 1 epoch 342/800: 3.3 s
+2026-12-05 18:38:46,479 __main__: seed 1 epoch 343/800: 3.3 s
+2026-12-05 18:38:49,877 __main__: seed 1 epoch 344/800: 3.4 s
+2026-12-05 18:38:53,417 __main__: seed 1 epoch 345/800: 3.5 s
+2026-12-05 18:38:56,804 __main__: seed 1 epoch 346/800: 3.4 s
+2026-12-05 18:38:59,987 __main__: seed 1 epoch 347/800: 3.2 s
+2026-12-05 18:39:03,377 __main__: seed 1 epoch 348/800: 3.4 s
+2026-12-05 18:39:06,880 __main__: seed 1 epoch 349/800: 3.5 s
+2026-12-05 18:39:17,836 __main__: seed 1 epoch 350/800: 3.5 s
+2026-12-05 18:39:21,631 __main__: seed 1 epoch 351/800: 3.8 s
+2026-12-05 18:39:25,069 __main__: seed 1 epoch 352/800: 3.4 s
+2026-12-05 18:39:28,501 __main__: seed 1 epoch 353/800: 3.4 s
+2026-12-05 18:39:32,077 __main__: seed 1 epoch 354/800: 3.6 s
+2026-12-05 18:39:35,686 __main__: seed 1 epoch 355/800: 3.6 s
+2026-12-05 18:39:39,125 __main__: seed 1 epoch 356/800: 3.4 s
+2026-12-05 18:39:42,671 __main__: seed 1 epoch 357/800: 3.5 s
+2026-12-05 18:39:46,177 __main__: seed 1 epoch 358/800: 3.5 s
+2026-12-05 18:39:49,527 __main__: seed 1 epoch 359/800: 3.3 s
+2026-12-05 18:39:52,844 __main__: seed 1 epoch 360/800: 3.3 s
+2026-12-05 18:39:56,160 __main__: seed 1 epoch 361/800: 3.3 s
+2026-12-05 18:39:59,352 __main__: seed 1 epoch 362/800: 3.2 s
+2026-12-05 18:40:02,861 __main__: seed 1 epoch 363/800: 3.5 s
+2026-12-05 18:40:06,267 __main__: seed 1 epoch 364/800: 3.4 s
+2026-12-05 18:40:09,597 __main__: seed 1 epoch 365/800: 3.3 s
+2026-12-05 18:40:12,992 __main__: seed 1 epoch 366/800: 3.4 s
+2026-12-05 18:40:16,496 __main__: seed 1 epoch 367/800: 3.5 s
+2026-12-05 18:40:19,834 __main__: seed 1 epoch 368/800: 3.3 s
+2026-12-05 18:40:23,155 __main__: seed 1 epoch 369/800: 3.3 s
+2026-12-05 18:40:26,470 __main__: seed 1 epoch 370/800: 3.3 s
+2026-12-05 18:40:29,686 __main__: seed 1 epoch 371/800: 3.2 s
+2026-12-05 18:40:33,301 __main__: seed 1 epoch 372/800: 3.6 s
+2026-12-05 18:40:36,821 __main__: seed 1 epoch 373/800: 3.5 s
+2026-12-05 18:40:40,125 __main__: seed 1 epoch 374/800: 3.3 s
+2026-12-05 18:40:50,150 __main__: seed 1 epoch 375/800: 3.3 s
+2026-12-05 18:40:53,438 __main__: seed 1 epoch 376/800: 3.3 s
+2026-12-05 18:40:56,751 __main__: seed 1 epoch 377/800: 3.3 s
+2026-12-05 18:40:59,969 __main__: seed 1 epoch 378/800: 3.2 s
+2026-12-05 18:41:03,302 __main__: seed 1 epoch 379/800: 3.3 s
+2026-12-05 18:41:06,510 __main__: seed 1 epoch 380/800: 3.2 s
+2026-12-05 18:41:09,819 __main__: seed 1 epoch 381/800: 3.3 s
+2026-12-05 18:41:13,447 __main__: seed 1 epoch 382/800: 3.6 s
+2026-12-05 18:41:16,753 __main__: seed 1 epoch 383/800: 3.3 s
+2026-12-05 18:41:19,905 __main__: seed 1 epoch 384/800: 3.2 s
+2026-12-05 18:41:23,242 __main__: seed 1 epoch 385/800: 3.3 s
+2026-12-05 18:41:26,444 __main__: seed 1 epoch 386/800: 3.2 s
+2026-12-05 18:41:29,765 __main__: seed 1 epoch 387/800: 3.3 s
+2026-12-05 18:41:33,094 __main__: seed 1 epoch 388/800: 3.3 s
+2026-12-05 18:41:36,321 __main__: seed 1 epoch 389/800: 3.2 s
+2026-12-05 18:41:39,689 __main__: seed 1 epoch 390/800: 3.4 s
+2026-12-05 18:41:43,113 __main__: seed 1 epoch 391/800: 3.4 s
+2026-12-05 18:41:46,535 __main__: seed 1 epoch 392/800: 3.4 s
+2026-12-05 18:41:49,823 __main__: seed 1 epoch 393/800: 3.3 s
+2026-12-05 18:41:53,357 __main__: seed 1 epoch 394/800: 3.5 s
+2026-12-05 18:41:56,519 __main__: seed 1 epoch 395/800: 3.2 s
+2026-12-05 18:41:59,750 __main__: seed 1 epoch 396/800: 3.2 s
+2026-12-05 18:42:03,281 __main__: seed 1 epoch 397/800: 3.5 s
+2026-12-05 18:42:06,811 __main__: seed 1 epoch 398/800: 3.5 s
+2026-12-05 18:42:10,114 __main__: seed 1 epoch 399/800: 3.3 s
+2026-12-05 18:42:20,795 __main__: seed 1 epoch 400/800: 3.3 s
+2026-12-05 18:42:24,105 __main__: seed 1 epoch 401/800: 3.3 s
+2026-12-05 18:42:27,401 __main__: seed 1 epoch 402/800: 3.3 s
+2026-12-05 18:42:30,732 __main__: seed 1 epoch 403/800: 3.3 s
+2026-12-05 18:42:34,025 __main__: seed 1 epoch 404/800: 3.3 s
+2026-12-05 18:42:37,364 __main__: seed 1 epoch 405/800: 3.3 s
+2026-12-05 18:42:40,740 __main__: seed 1 epoch 406/800: 3.4 s
+2026-12-05 18:42:44,088 __main__: seed 1 epoch 407/800: 3.3 s
+2026-12-05 18:42:47,409 __main__: seed 1 epoch 408/800: 3.3 s
+2026-12-05 18:42:50,656 __main__: seed 1 epoch 409/800: 3.2 s
+2026-12-05 18:42:54,061 __main__: seed 1 epoch 410/800: 3.4 s
+2026-12-05 18:42:57,237 __main__: seed 1 epoch 411/800: 3.2 s
+2026-12-05 18:43:00,854 __main__: seed 1 epoch 412/800: 3.6 s
+2026-12-05 18:43:04,143 __main__: seed 1 epoch 413/800: 3.3 s
+2026-12-05 18:43:07,603 __main__: seed 1 epoch 414/800: 3.5 s
+2026-12-05 18:43:11,409 __main__: seed 1 epoch 415/800: 3.8 s
+2026-12-05 18:43:14,626 __main__: seed 1 epoch 416/800: 3.2 s
+2026-12-05 18:43:17,942 __main__: seed 1 epoch 417/800: 3.3 s
+2026-12-05 18:43:21,268 __main__: seed 1 epoch 418/800: 3.3 s
+2026-12-05 18:43:24,459 __main__: seed 1 epoch 419/800: 3.2 s
+2026-12-05 18:43:27,718 __main__: seed 1 epoch 420/800: 3.3 s
+2026-12-05 18:43:31,065 __main__: seed 1 epoch 421/800: 3.3 s
+2026-12-05 18:43:34,626 __main__: seed 1 epoch 422/800: 3.6 s
+2026-12-05 18:43:37,973 __main__: seed 1 epoch 423/800: 3.3 s
+2026-12-05 18:43:41,393 __main__: seed 1 epoch 424/800: 3.4 s
+2026-12-05 18:43:51,685 __main__: seed 1 epoch 425/800: 3.3 s
+2026-12-05 18:43:55,794 __main__: seed 1 epoch 426/800: 4.1 s
+2026-12-05 18:43:59,228 __main__: seed 1 epoch 427/800: 3.4 s
+2026-12-05 18:44:02,747 __main__: seed 1 epoch 428/800: 3.5 s
+2026-12-05 18:44:06,114 __main__: seed 1 epoch 429/800: 3.4 s
+2026-12-05 18:44:09,511 __main__: seed 1 epoch 430/800: 3.4 s
+2026-12-05 18:44:12,896 __main__: seed 1 epoch 431/800: 3.4 s
+2026-12-05 18:44:16,244 __main__: seed 1 epoch 432/800: 3.3 s
+2026-12-05 18:44:19,599 __main__: seed 1 epoch 433/800: 3.4 s
+2026-12-05 18:44:22,709 __main__: seed 1 epoch 434/800: 3.1 s
+2026-12-05 18:44:26,085 __main__: seed 1 epoch 435/800: 3.4 s
+2026-12-05 18:44:29,449 __main__: seed 1 epoch 436/800: 3.4 s
+2026-12-05 18:44:32,874 __main__: seed 1 epoch 437/800: 3.4 s
+2026-12-05 18:44:36,135 __main__: seed 1 epoch 438/800: 3.3 s
+2026-12-05 18:44:39,419 __main__: seed 1 epoch 439/800: 3.3 s
+2026-12-05 18:44:42,693 __main__: seed 1 epoch 440/800: 3.3 s
+2026-12-05 18:44:46,023 __main__: seed 1 epoch 441/800: 3.3 s
+2026-12-05 18:44:49,306 __main__: seed 1 epoch 442/800: 3.3 s
+2026-12-05 18:44:52,690 __main__: seed 1 epoch 443/800: 3.4 s
+2026-12-05 18:44:56,044 __main__: seed 1 epoch 444/800: 3.4 s
+2026-12-05 18:44:59,291 __main__: seed 1 epoch 445/800: 3.2 s
+2026-12-05 18:45:02,666 __main__: seed 1 epoch 446/800: 3.4 s
+2026-12-05 18:45:06,011 __main__: seed 1 epoch 447/800: 3.3 s
+2026-12-05 18:45:09,396 __main__: seed 1 epoch 448/800: 3.4 s
+2026-12-05 18:45:12,740 __main__: seed 1 epoch 449/800: 3.3 s
+2026-12-05 18:45:23,226 __main__: seed 1 epoch 450/800: 3.2 s
+2026-12-05 18:45:26,742 __main__: seed 1 epoch 451/800: 3.5 s
+2026-12-05 18:45:29,944 __main__: seed 1 epoch 452/800: 3.2 s
+2026-12-05 18:45:33,324 __main__: seed 1 epoch 453/800: 3.4 s
+2026-12-05 18:45:36,913 __main__: seed 1 epoch 454/800: 3.6 s
+2026-12-05 18:45:40,524 __main__: seed 1 epoch 455/800: 3.6 s
+2026-12-05 18:45:43,846 __main__: seed 1 epoch 456/800: 3.3 s
+2026-12-05 18:45:47,399 __main__: seed 1 epoch 457/800: 3.6 s
+2026-12-05 18:45:50,645 __main__: seed 1 epoch 458/800: 3.2 s
+2026-12-05 18:45:53,905 __main__: seed 1 epoch 459/800: 3.3 s
+2026-12-05 18:45:57,288 __main__: seed 1 epoch 460/800: 3.4 s
+2026-12-05 18:46:00,593 __main__: seed 1 epoch 461/800: 3.3 s
+2026-12-05 18:46:03,925 __main__: seed 1 epoch 462/800: 3.3 s
+2026-12-05 18:46:07,383 __main__: seed 1 epoch 463/800: 3.5 s
+2026-12-05 18:46:10,916 __main__: seed 1 epoch 464/800: 3.5 s
+2026-12-05 18:46:14,262 __main__: seed 1 epoch 465/800: 3.3 s
+2026-12-05 18:46:17,509 __main__: seed 1 epoch 466/800: 3.2 s
+2026-12-05 18:46:20,798 __main__: seed 1 epoch 467/800: 3.3 s
+2026-12-05 18:46:24,082 __main__: seed 1 epoch 468/800: 3.3 s
+2026-12-05 18:46:27,541 __main__: seed 1 epoch 469/800: 3.5 s
+2026-12-05 18:46:30,824 __main__: seed 1 epoch 470/800: 3.3 s
+2026-12-05 18:46:34,471 __main__: seed 1 epoch 471/800: 3.6 s
+2026-12-05 18:46:37,807 __main__: seed 1 epoch 472/800: 3.3 s
+2026-12-05 18:46:41,397 __main__: seed 1 epoch 473/800: 3.6 s
+2026-12-05 18:46:44,831 __main__: seed 1 epoch 474/800: 3.4 s
+2026-12-05 18:46:55,424 __main__: seed 1 epoch 475/800: 3.4 s
+2026-12-05 18:46:58,629 __main__: seed 1 epoch 476/800: 3.2 s
+2026-12-05 18:47:02,042 __main__: seed 1 epoch 477/800: 3.4 s
+2026-12-05 18:47:05,466 __main__: seed 1 epoch 478/800: 3.4 s
+2026-12-05 18:47:08,783 __main__: seed 1 epoch 479/800: 3.3 s
+2026-12-05 18:47:12,229 __main__: seed 1 epoch 480/800: 3.4 s
+2026-12-05 18:47:15,626 __main__: seed 1 epoch 481/800: 3.4 s
+2026-12-05 18:47:18,755 __main__: seed 1 epoch 482/800: 3.1 s
+2026-12-05 18:47:21,973 __main__: seed 1 epoch 483/800: 3.2 s
+2026-12-05 18:47:25,224 __main__: seed 1 epoch 484/800: 3.3 s
+2026-12-05 18:47:28,495 __main__: seed 1 epoch 485/800: 3.3 s
+2026-12-05 18:47:31,818 __main__: seed 1 epoch 486/800: 3.3 s
+2026-12-05 18:47:35,646 __main__: seed 1 epoch 487/800: 3.8 s
+2026-12-05 18:47:39,120 __main__: seed 1 epoch 488/800: 3.5 s
+2026-12-05 18:47:42,357 __main__: seed 1 epoch 489/800: 3.2 s
+2026-12-05 18:47:45,646 __main__: seed 1 epoch 490/800: 3.3 s
+2026-12-05 18:47:49,212 __main__: seed 1 epoch 491/800: 3.6 s
+2026-12-05 18:47:52,510 __main__: seed 1 epoch 492/800: 3.3 s
+2026-12-05 18:47:55,738 __main__: seed 1 epoch 493/800: 3.2 s
+2026-12-05 18:47:59,012 __main__: seed 1 epoch 494/800: 3.3 s
+2026-12-05 18:48:02,195 __main__: seed 1 epoch 495/800: 3.2 s
+2026-12-05 18:48:05,464 __main__: seed 1 epoch 496/800: 3.3 s
+2026-12-05 18:48:08,894 __main__: seed 1 epoch 497/800: 3.4 s
+2026-12-05 18:48:12,399 __main__: seed 1 epoch 498/800: 3.5 s
+2026-12-05 18:48:16,029 __main__: seed 1 epoch 499/800: 3.6 s
+2026-12-05 18:48:26,243 __main__: seed 1 epoch 500/800: 3.6 s
+2026-12-05 18:48:29,614 __main__: seed 1 epoch 501/800: 3.4 s
+2026-12-05 18:48:33,058 __main__: seed 1 epoch 502/800: 3.4 s
+2026-12-05 18:48:36,389 __main__: seed 1 epoch 503/800: 3.3 s
+2026-12-05 18:48:39,862 __main__: seed 1 epoch 504/800: 3.5 s
+2026-12-05 18:48:43,218 __main__: seed 1 epoch 505/800: 3.4 s
+2026-12-05 18:48:46,543 __main__: seed 1 epoch 506/800: 3.3 s
+2026-12-05 18:48:49,923 __main__: seed 1 epoch 507/800: 3.4 s
+2026-12-05 18:48:53,282 __main__: seed 1 epoch 508/800: 3.4 s
+2026-12-05 18:48:56,656 __main__: seed 1 epoch 509/800: 3.4 s
+2026-12-05 18:48:59,857 __main__: seed 1 epoch 510/800: 3.2 s
+2026-12-05 18:49:03,330 __main__: seed 1 epoch 511/800: 3.5 s
+2026-12-05 18:49:06,570 __main__: seed 1 epoch 512/800: 3.2 s
+2026-12-05 18:49:09,937 __main__: seed 1 epoch 513/800: 3.4 s
+2026-12-05 18:49:13,530 __main__: seed 1 epoch 514/800: 3.6 s
+2026-12-05 18:49:17,071 __main__: seed 1 epoch 515/800: 3.5 s
+2026-12-05 18:49:20,304 __main__: seed 1 epoch 516/800: 3.2 s
+2026-12-05 18:49:23,893 __main__: seed 1 epoch 517/800: 3.6 s
+2026-12-05 18:49:27,138 __main__: seed 1 epoch 518/800: 3.2 s
+2026-12-05 18:49:30,401 __main__: seed 1 epoch 519/800: 3.3 s
+2026-12-05 18:49:33,753 __main__: seed 1 epoch 520/800: 3.4 s
+2026-12-05 18:49:37,085 __main__: seed 1 epoch 521/800: 3.3 s
+2026-12-05 18:49:40,744 __main__: seed 1 epoch 522/800: 3.7 s
+2026-12-05 18:49:44,163 __main__: seed 1 epoch 523/800: 3.4 s
+2026-12-05 18:49:47,586 __main__: seed 1 epoch 524/800: 3.4 s
+2026-12-05 18:49:57,790 __main__: seed 1 epoch 525/800: 3.4 s
+2026-12-05 18:50:01,247 __main__: seed 1 epoch 526/800: 3.5 s
+2026-12-05 18:50:04,579 __main__: seed 1 epoch 527/800: 3.3 s
+2026-12-05 18:50:08,187 __main__: seed 1 epoch 528/800: 3.6 s
+2026-12-05 18:50:11,457 __main__: seed 1 epoch 529/800: 3.3 s
+2026-12-05 18:50:14,591 __main__: seed 1 epoch 530/800: 3.1 s
+2026-12-05 18:50:17,972 __main__: seed 1 epoch 531/800: 3.4 s
+2026-12-05 18:50:21,213 __main__: seed 1 epoch 532/800: 3.2 s
+2026-12-05 18:50:24,479 __main__: seed 1 epoch 533/800: 3.3 s
+2026-12-05 18:50:27,819 __main__: seed 1 epoch 534/800: 3.3 s
+2026-12-05 18:50:31,072 __main__: seed 1 epoch 535/800: 3.3 s
+2026-12-05 18:50:34,378 __main__: seed 1 epoch 536/800: 3.3 s
+2026-12-05 18:50:37,869 __main__: seed 1 epoch 537/800: 3.5 s
+2026-12-05 18:50:41,259 __main__: seed 1 epoch 538/800: 3.4 s
+2026-12-05 18:50:44,704 __main__: seed 1 epoch 539/800: 3.4 s
+2026-12-05 18:50:48,076 __main__: seed 1 epoch 540/800: 3.4 s
+2026-12-05 18:50:51,443 __main__: seed 1 epoch 541/800: 3.4 s
+2026-12-05 18:50:54,719 __main__: seed 1 epoch 542/800: 3.3 s
+2026-12-05 18:50:58,157 __main__: seed 1 epoch 543/800: 3.4 s
+2026-12-05 18:51:01,344 __main__: seed 1 epoch 544/800: 3.2 s
+2026-12-05 18:51:04,617 __main__: seed 1 epoch 545/800: 3.3 s
+2026-12-05 18:51:07,998 __main__: seed 1 epoch 546/800: 3.4 s
+2026-12-05 18:51:11,291 __main__: seed 1 epoch 547/800: 3.3 s
+2026-12-05 18:51:14,587 __main__: seed 1 epoch 548/800: 3.3 s
+2026-12-05 18:51:17,912 __main__: seed 1 epoch 549/800: 3.3 s
+2026-12-05 18:51:28,300 __main__: seed 1 epoch 550/800: 3.3 s
+2026-12-05 18:51:31,578 __main__: seed 1 epoch 551/800: 3.3 s
+2026-12-05 18:51:35,018 __main__: seed 1 epoch 552/800: 3.4 s
+2026-12-05 18:51:38,302 __main__: seed 1 epoch 553/800: 3.3 s
+2026-12-05 18:51:41,591 __main__: seed 1 epoch 554/800: 3.3 s
+2026-12-05 18:51:44,849 __main__: seed 1 epoch 555/800: 3.3 s
+2026-12-05 18:51:48,337 __main__: seed 1 epoch 556/800: 3.5 s
+2026-12-05 18:51:51,657 __main__: seed 1 epoch 557/800: 3.3 s
+2026-12-05 18:51:55,055 __main__: seed 1 epoch 558/800: 3.4 s
+2026-12-05 18:51:58,330 __main__: seed 1 epoch 559/800: 3.3 s
+2026-12-05 18:52:01,726 __main__: seed 1 epoch 560/800: 3.4 s
+2026-12-05 18:52:05,120 __main__: seed 1 epoch 561/800: 3.4 s
+2026-12-05 18:52:08,322 __main__: seed 1 epoch 562/800: 3.2 s
+2026-12-05 18:52:11,671 __main__: seed 1 epoch 563/800: 3.3 s
+2026-12-05 18:52:15,247 __main__: seed 1 epoch 564/800: 3.6 s
+2026-12-05 18:52:18,565 __main__: seed 1 epoch 565/800: 3.3 s
+2026-12-05 18:52:22,234 __main__: seed 1 epoch 566/800: 3.7 s
+2026-12-05 18:52:25,868 __main__: seed 1 epoch 567/800: 3.6 s
+2026-12-05 18:52:29,062 __main__: seed 1 epoch 568/800: 3.2 s
+2026-12-05 18:52:32,289 __main__: seed 1 epoch 569/800: 3.2 s
+2026-12-05 18:52:35,434 __main__: seed 1 epoch 570/800: 3.1 s
+2026-12-05 18:52:38,675 __main__: seed 1 epoch 571/800: 3.2 s
+2026-12-05 18:52:41,908 __main__: seed 1 epoch 572/800: 3.2 s
+2026-12-05 18:52:45,565 __main__: seed 1 epoch 573/800: 3.7 s
+2026-12-05 18:52:48,924 __main__: seed 1 epoch 574/800: 3.4 s
+2026-12-05 18:52:58,686 __main__: seed 1 epoch 575/800: 3.2 s
+2026-12-05 18:53:02,038 __main__: seed 1 epoch 576/800: 3.4 s
+2026-12-05 18:53:05,478 __main__: seed 1 epoch 577/800: 3.4 s
+2026-12-05 18:53:08,785 __main__: seed 1 epoch 578/800: 3.3 s
+2026-12-05 18:53:12,135 __main__: seed 1 epoch 579/800: 3.3 s
+2026-12-05 18:53:15,547 __main__: seed 1 epoch 580/800: 3.4 s
+2026-12-05 18:53:18,876 __main__: seed 1 epoch 581/800: 3.3 s
+2026-12-05 18:53:22,367 __main__: seed 1 epoch 582/800: 3.5 s
+2026-12-05 18:53:25,689 __main__: seed 1 epoch 583/800: 3.3 s
+2026-12-05 18:53:29,102 __main__: seed 1 epoch 584/800: 3.4 s
+2026-12-05 18:53:32,545 __main__: seed 1 epoch 585/800: 3.4 s
+2026-12-05 18:53:36,017 __main__: seed 1 epoch 586/800: 3.5 s
+2026-12-05 18:53:39,295 __main__: seed 1 epoch 587/800: 3.3 s
+2026-12-05 18:53:42,701 __main__: seed 1 epoch 588/800: 3.4 s
+2026-12-05 18:53:46,098 __main__: seed 1 epoch 589/800: 3.4 s
+2026-12-05 18:53:49,306 __main__: seed 1 epoch 590/800: 3.2 s
+2026-12-05 18:53:52,536 __main__: seed 1 epoch 591/800: 3.2 s
+2026-12-05 18:53:55,841 __main__: seed 1 epoch 592/800: 3.3 s
+2026-12-05 18:53:59,032 __main__: seed 1 epoch 593/800: 3.2 s
+2026-12-05 18:54:02,389 __main__: seed 1 epoch 594/800: 3.4 s
+2026-12-05 18:54:05,588 __main__: seed 1 epoch 595/800: 3.2 s
+2026-12-05 18:54:08,792 __main__: seed 1 epoch 596/800: 3.2 s
+2026-12-05 18:54:12,109 __main__: seed 1 epoch 597/800: 3.3 s
+2026-12-05 18:54:15,592 __main__: seed 1 epoch 598/800: 3.5 s
+2026-12-05 18:54:18,820 __main__: seed 1 epoch 599/800: 3.2 s
+2026-12-05 18:54:29,169 __main__: seed 1 epoch 600/800: 3.3 s
+2026-12-05 18:54:32,601 __main__: seed 1 epoch 601/800: 3.4 s
+2026-12-05 18:54:35,926 __main__: seed 1 epoch 602/800: 3.3 s
+2026-12-05 18:54:39,170 __main__: seed 1 epoch 603/800: 3.2 s
+2026-12-05 18:54:42,557 __main__: seed 1 epoch 604/800: 3.4 s
+2026-12-05 18:54:45,973 __main__: seed 1 epoch 605/800: 3.4 s
+2026-12-05 18:54:49,458 __main__: seed 1 epoch 606/800: 3.5 s
+2026-12-05 18:54:52,717 __main__: seed 1 epoch 607/800: 3.3 s
+2026-12-05 18:54:56,213 __main__: seed 1 epoch 608/800: 3.5 s
+2026-12-05 18:54:59,484 __main__: seed 1 epoch 609/800: 3.3 s
+2026-12-05 18:55:02,818 __main__: seed 1 epoch 610/800: 3.3 s
+2026-12-05 18:55:06,078 __main__: seed 1 epoch 611/800: 3.3 s
+2026-12-05 18:55:09,359 __main__: seed 1 epoch 612/800: 3.3 s
+2026-12-05 18:55:12,987 __main__: seed 1 epoch 613/800: 3.6 s
+2026-12-05 18:55:16,455 __main__: seed 1 epoch 614/800: 3.5 s
+2026-12-05 18:55:20,116 __main__: seed 1 epoch 615/800: 3.7 s
+2026-12-05 18:55:23,636 __main__: seed 1 epoch 616/800: 3.5 s
+2026-12-05 18:55:27,210 __main__: seed 1 epoch 617/800: 3.6 s
+2026-12-05 18:55:30,706 __main__: seed 1 epoch 618/800: 3.5 s
+2026-12-05 18:55:33,984 __main__: seed 1 epoch 619/800: 3.3 s
+2026-12-05 18:55:37,453 __main__: seed 1 epoch 620/800: 3.5 s
+2026-12-05 18:55:41,014 __main__: seed 1 epoch 621/800: 3.6 s
+2026-12-05 18:55:44,427 __main__: seed 1 epoch 622/800: 3.4 s
+2026-12-05 18:55:47,750 __main__: seed 1 epoch 623/800: 3.3 s
+2026-12-05 18:55:50,967 __main__: seed 1 epoch 624/800: 3.2 s
+2026-12-05 18:56:00,953 __main__: seed 1 epoch 625/800: 3.3 s
+2026-12-05 18:56:04,207 __main__: seed 1 epoch 626/800: 3.3 s
+2026-12-05 18:56:07,395 __main__: seed 1 epoch 627/800: 3.2 s
+2026-12-05 18:56:10,642 __main__: seed 1 epoch 628/800: 3.2 s
+2026-12-05 18:56:13,978 __main__: seed 1 epoch 629/800: 3.3 s
+2026-12-05 18:56:17,156 __main__: seed 1 epoch 630/800: 3.2 s
+2026-12-05 18:56:20,418 __main__: seed 1 epoch 631/800: 3.3 s
+2026-12-05 18:56:23,738 __main__: seed 1 epoch 632/800: 3.3 s
+2026-12-05 18:56:27,043 __main__: seed 1 epoch 633/800: 3.3 s
+2026-12-05 18:56:30,246 __main__: seed 1 epoch 634/800: 3.2 s
+2026-12-05 18:56:33,637 __main__: seed 1 epoch 635/800: 3.4 s
+2026-12-05 18:56:37,214 __main__: seed 1 epoch 636/800: 3.6 s
+2026-12-05 18:56:40,517 __main__: seed 1 epoch 637/800: 3.3 s
+2026-12-05 18:56:43,807 __main__: seed 1 epoch 638/800: 3.3 s
+2026-12-05 18:56:47,138 __main__: seed 1 epoch 639/800: 3.3 s
+2026-12-05 18:56:50,427 __main__: seed 1 epoch 640/800: 3.3 s
+2026-12-05 18:56:53,751 __main__: seed 1 epoch 641/800: 3.3 s
+2026-12-05 18:56:57,447 __main__: seed 1 epoch 642/800: 3.7 s
+2026-12-05 18:57:00,740 __main__: seed 1 epoch 643/800: 3.3 s
+2026-12-05 18:57:04,093 __main__: seed 1 epoch 644/800: 3.4 s
+2026-12-05 18:57:07,287 __main__: seed 1 epoch 645/800: 3.2 s
+2026-12-05 18:57:10,718 __main__: seed 1 epoch 646/800: 3.4 s
+2026-12-05 18:57:13,963 __main__: seed 1 epoch 647/800: 3.2 s
+2026-12-05 18:57:17,373 __main__: seed 1 epoch 648/800: 3.4 s
+2026-12-05 18:57:20,642 __main__: seed 1 epoch 649/800: 3.3 s
+2026-12-05 18:57:30,857 __main__: seed 1 epoch 650/800: 3.3 s
+2026-12-05 18:57:34,196 __main__: seed 1 epoch 651/800: 3.3 s
+2026-12-05 18:57:37,472 __main__: seed 1 epoch 652/800: 3.3 s
+2026-12-05 18:57:40,934 __main__: seed 1 epoch 653/800: 3.5 s
+2026-12-05 18:57:44,226 __main__: seed 1 epoch 654/800: 3.3 s
+2026-12-05 18:57:47,569 __main__: seed 1 epoch 655/800: 3.3 s
+2026-12-05 18:57:50,999 __main__: seed 1 epoch 656/800: 3.4 s
+2026-12-05 18:57:54,536 __main__: seed 1 epoch 657/800: 3.5 s
+2026-12-05 18:57:57,855 __main__: seed 1 epoch 658/800: 3.3 s
+2026-12-05 18:58:01,065 __main__: seed 1 epoch 659/800: 3.2 s
+2026-12-05 18:58:04,289 __main__: seed 1 epoch 660/800: 3.2 s
+2026-12-05 18:58:07,566 __main__: seed 1 epoch 661/800: 3.3 s
+2026-12-05 18:58:10,888 __main__: seed 1 epoch 662/800: 3.3 s
+2026-12-05 18:58:14,137 __main__: seed 1 epoch 663/800: 3.2 s
+2026-12-05 18:58:17,457 __main__: seed 1 epoch 664/800: 3.3 s
+2026-12-05 18:58:20,731 __main__: seed 1 epoch 665/800: 3.3 s
+2026-12-05 18:58:24,107 __main__: seed 1 epoch 666/800: 3.4 s
+2026-12-05 18:58:27,425 __main__: seed 1 epoch 667/800: 3.3 s
+2026-12-05 18:58:30,641 __main__: seed 1 epoch 668/800: 3.2 s
+2026-12-05 18:58:33,924 __main__: seed 1 epoch 669/800: 3.3 s
+2026-12-05 18:58:37,263 __main__: seed 1 epoch 670/800: 3.3 s
+2026-12-05 18:58:40,781 __main__: seed 1 epoch 671/800: 3.5 s
+2026-12-05 18:58:44,186 __main__: seed 1 epoch 672/800: 3.4 s
+2026-12-05 18:58:47,451 __main__: seed 1 epoch 673/800: 3.3 s
+2026-12-05 18:58:50,686 __main__: seed 1 epoch 674/800: 3.2 s
+2026-12-05 18:59:00,482 __main__: seed 1 epoch 675/800: 3.3 s
+2026-12-05 18:59:03,987 __main__: seed 1 epoch 676/800: 3.5 s
+2026-12-05 18:59:07,335 __main__: seed 1 epoch 677/800: 3.3 s
+2026-12-05 18:59:10,645 __main__: seed 1 epoch 678/800: 3.3 s
+2026-12-05 18:59:14,018 __main__: seed 1 epoch 679/800: 3.4 s
+2026-12-05 18:59:17,374 __main__: seed 1 epoch 680/800: 3.4 s
+2026-12-05 18:59:20,748 __main__: seed 1 epoch 681/800: 3.4 s
+2026-12-05 18:59:24,087 __main__: seed 1 epoch 682/800: 3.3 s
+2026-12-05 18:59:27,407 __main__: seed 1 epoch 683/800: 3.3 s
+2026-12-05 18:59:30,771 __main__: seed 1 epoch 684/800: 3.4 s
+2026-12-05 18:59:34,147 __main__: seed 1 epoch 685/800: 3.4 s
+2026-12-05 18:59:37,463 __main__: seed 1 epoch 686/800: 3.3 s
+2026-12-05 18:59:40,789 __main__: seed 1 epoch 687/800: 3.3 s
+2026-12-05 18:59:44,238 __main__: seed 1 epoch 688/800: 3.4 s
+2026-12-05 18:59:47,753 __main__: seed 1 epoch 689/800: 3.5 s
+2026-12-05 18:59:51,179 __main__: seed 1 epoch 690/800: 3.4 s
+2026-12-05 18:59:54,605 __main__: seed 1 epoch 691/800: 3.4 s
+2026-12-05 18:59:58,390 __main__: seed 1 epoch 692/800: 3.8 s
+2026-12-05 19:00:01,602 __main__: seed 1 epoch 693/800: 3.2 s
+2026-12-05 19:00:04,842 __main__: seed 1 epoch 694/800: 3.2 s
+2026-12-05 19:00:08,109 __main__: seed 1 epoch 695/800: 3.3 s
+2026-12-05 19:00:11,466 __main__: seed 1 epoch 696/800: 3.4 s
+2026-12-05 19:00:14,803 __main__: seed 1 epoch 697/800: 3.3 s
+2026-12-05 19:00:18,203 __main__: seed 1 epoch 698/800: 3.4 s
+2026-12-05 19:00:21,895 __main__: seed 1 epoch 699/800: 3.7 s
+2026-12-05 19:00:32,134 __main__: seed 1 epoch 700/800: 3.4 s
+2026-12-05 19:00:35,419 __main__: seed 1 epoch 701/800: 3.3 s
+2026-12-05 19:00:38,725 __main__: seed 1 epoch 702/800: 3.3 s
+2026-12-05 19:00:42,184 __main__: seed 1 epoch 703/800: 3.5 s
+2026-12-05 19:00:45,455 __main__: seed 1 epoch 704/800: 3.3 s
+2026-12-05 19:00:48,791 __main__: seed 1 epoch 705/800: 3.3 s
+2026-12-05 19:00:52,322 __main__: seed 1 epoch 706/800: 3.5 s
+2026-12-05 19:00:55,743 __main__: seed 1 epoch 707/800: 3.4 s
+2026-12-05 19:00:58,946 __main__: seed 1 epoch 708/800: 3.2 s
+2026-12-05 19:01:02,315 __main__: seed 1 epoch 709/800: 3.4 s
+2026-12-05 19:01:05,601 __main__: seed 1 epoch 710/800: 3.3 s
+2026-12-05 19:01:09,081 __main__: seed 1 epoch 711/800: 3.5 s
+2026-12-05 19:01:12,435 __main__: seed 1 epoch 712/800: 3.4 s
+2026-12-05 19:01:15,857 __main__: seed 1 epoch 713/800: 3.4 s
+2026-12-05 19:01:19,143 __main__: seed 1 epoch 714/800: 3.3 s
+2026-12-05 19:01:22,436 __main__: seed 1 epoch 715/800: 3.3 s
+2026-12-05 19:01:25,903 __main__: seed 1 epoch 716/800: 3.5 s
+2026-12-05 19:01:29,230 __main__: seed 1 epoch 717/800: 3.3 s
+2026-12-05 19:01:32,498 __main__: seed 1 epoch 718/800: 3.3 s
+2026-12-05 19:01:35,666 __main__: seed 1 epoch 719/800: 3.2 s
+2026-12-05 19:01:38,883 __main__: seed 1 epoch 720/800: 3.2 s
+2026-12-05 19:01:42,061 __main__: seed 1 epoch 721/800: 3.2 s
+2026-12-05 19:01:45,330 __main__: seed 1 epoch 722/800: 3.3 s
+2026-12-05 19:01:48,609 __main__: seed 1 epoch 723/800: 3.3 s
+2026-12-05 19:01:51,866 __main__: seed 1 epoch 724/800: 3.3 s
+2026-12-05 19:02:01,488 __main__: seed 1 epoch 725/800: 3.2 s
+2026-12-05 19:02:04,981 __main__: seed 1 epoch 726/800: 3.5 s
+2026-12-05 19:02:08,374 __main__: seed 1 epoch 727/800: 3.4 s
+2026-12-05 19:02:11,977 __main__: seed 1 epoch 728/800: 3.6 s
+2026-12-05 19:02:15,533 __main__: seed 1 epoch 729/800: 3.6 s
+2026-12-05 19:02:19,225 __main__: seed 1 epoch 730/800: 3.7 s
+2026-12-05 19:02:23,291 __main__: seed 1 epoch 731/800: 4.1 s
+2026-12-05 19:02:27,150 __main__: seed 1 epoch 732/800: 3.9 s
+2026-12-05 19:02:30,478 __main__: seed 1 epoch 733/800: 3.3 s
+2026-12-05 19:02:33,777 __main__: seed 1 epoch 734/800: 3.3 s
+2026-12-05 19:02:36,973 __main__: seed 1 epoch 735/800: 3.2 s
+2026-12-05 19:02:40,339 __main__: seed 1 epoch 736/800: 3.4 s
+2026-12-05 19:02:43,638 __main__: seed 1 epoch 737/800: 3.3 s
+2026-12-05 19:02:46,992 __main__: seed 1 epoch 738/800: 3.4 s
+2026-12-05 19:02:50,372 __main__: seed 1 epoch 739/800: 3.4 s
+2026-12-05 19:02:53,663 __main__: seed 1 epoch 740/800: 3.3 s
+2026-12-05 19:02:57,169 __main__: seed 1 epoch 741/800: 3.5 s
+2026-12-05 19:03:00,382 __main__: seed 1 epoch 742/800: 3.2 s
+2026-12-05 19:03:03,829 __main__: seed 1 epoch 743/800: 3.4 s
+2026-12-05 19:03:07,155 __main__: seed 1 epoch 744/800: 3.3 s
+2026-12-05 19:03:10,425 __main__: seed 1 epoch 745/800: 3.3 s
+2026-12-05 19:03:13,817 __main__: seed 1 epoch 746/800: 3.4 s
+2026-12-05 19:03:17,275 __main__: seed 1 epoch 747/800: 3.5 s
+2026-12-05 19:03:20,655 __main__: seed 1 epoch 748/800: 3.4 s
+2026-12-05 19:03:23,900 __main__: seed 1 epoch 749/800: 3.2 s
+2026-12-05 19:03:33,737 __main__: seed 1 epoch 750/800: 3.2 s
+2026-12-05 19:03:37,628 __main__: seed 1 epoch 751/800: 3.9 s
+2026-12-05 19:03:41,223 __main__: seed 1 epoch 752/800: 3.6 s
+2026-12-05 19:03:44,934 __main__: seed 1 epoch 753/800: 3.7 s
+2026-12-05 19:03:48,231 __main__: seed 1 epoch 754/800: 3.3 s
+2026-12-05 19:03:51,897 __main__: seed 1 epoch 755/800: 3.7 s
+2026-12-05 19:03:55,394 __main__: seed 1 epoch 756/800: 3.5 s
+2026-12-05 19:03:58,847 __main__: seed 1 epoch 757/800: 3.5 s
+2026-12-05 19:04:02,614 __main__: seed 1 epoch 758/800: 3.8 s
+2026-12-05 19:04:05,937 __main__: seed 1 epoch 759/800: 3.3 s
+2026-12-05 19:04:09,242 __main__: seed 1 epoch 760/800: 3.3 s
+2026-12-05 19:04:12,527 __main__: seed 1 epoch 761/800: 3.3 s
+2026-12-05 19:04:15,801 __main__: seed 1 epoch 762/800: 3.3 s
+2026-12-05 19:04:19,125 __main__: seed 1 epoch 763/800: 3.3 s
+2026-12-05 19:04:22,491 __main__: seed 1 epoch 764/800: 3.4 s
+2026-12-05 19:04:25,778 __main__: seed 1 epoch 765/800: 3.3 s
+2026-12-05 19:04:28,967 __main__: seed 1 epoch 766/800: 3.2 s
+2026-12-05 19:04:32,078 __main__: seed 1 epoch 767/800: 3.1 s
+2026-12-05 19:04:35,291 __main__: seed 1 epoch 768/800: 3.2 s
+2026-12-05 19:04:38,464 __main__: seed 1 epoch 769/800: 3.2 s
+2026-12-05 19:04:41,626 __main__: seed 1 epoch 770/800: 3.2 s
+2026-12-05 19:04:44,814 __main__: seed 1 epoch 771/800: 3.2 s
+2026-12-05 19:04:48,089 __main__: seed 1 epoch 772/800: 3.3 s
+2026-12-05 19:04:51,205 __main__: seed 1 epoch 773/800: 3.1 s
+2026-12-05 19:04:54,358 __main__: seed 1 epoch 774/800: 3.2 s
+2026-12-05 19:05:03,545 __main__: seed 1 epoch 775/800: 3.1 s
+2026-12-05 19:05:06,721 __main__: seed 1 epoch 776/800: 3.2 s
+2026-12-05 19:05:09,909 __main__: seed 1 epoch 777/800: 3.2 s
+2026-12-05 19:05:13,110 __main__: seed 1 epoch 778/800: 3.2 s
+2026-12-05 19:05:16,246 __main__: seed 1 epoch 779/800: 3.1 s
+2026-12-05 19:05:19,446 __main__: seed 1 epoch 780/800: 3.2 s
+2026-12-05 19:05:22,629 __main__: seed 1 epoch 781/800: 3.2 s
+2026-12-05 19:05:25,807 __main__: seed 1 epoch 782/800: 3.2 s
+2026-12-05 19:05:28,904 __main__: seed 1 epoch 783/800: 3.1 s
+2026-12-05 19:05:32,042 __main__: seed 1 epoch 784/800: 3.1 s
+2026-12-05 19:05:35,295 __main__: seed 1 epoch 785/800: 3.3 s
+2026-12-05 19:05:38,472 __main__: seed 1 epoch 786/800: 3.2 s
+2026-12-05 19:05:41,619 __main__: seed 1 epoch 787/800: 3.1 s
+2026-12-05 19:05:44,859 __main__: seed 1 epoch 788/800: 3.2 s
+2026-12-05 19:05:48,009 __main__: seed 1 epoch 789/800: 3.1 s
+2026-12-05 19:05:51,173 __main__: seed 1 epoch 790/800: 3.2 s
+2026-12-05 19:05:54,334 __main__: seed 1 epoch 791/800: 3.2 s
+2026-12-05 19:05:57,550 __main__: seed 1 epoch 792/800: 3.2 s
+2026-12-05 19:06:00,756 __main__: seed 1 epoch 793/800: 3.2 s
+2026-12-05 19:06:03,924 __main__: seed 1 epoch 794/800: 3.2 s
+2026-12-05 19:06:07,108 __main__: seed 1 epoch 795/800: 3.2 s
+2026-12-05 19:06:10,264 __main__: seed 1 epoch 796/800: 3.2 s
+2026-12-05 19:06:13,422 __main__: seed 1 epoch 797/800: 3.2 s
+2026-12-05 19:06:16,604 __main__: seed 1 epoch 798/800: 3.2 s
+2026-12-05 19:06:19,771 __main__: seed 1 epoch 799/800: 3.2 s
+2026-12-05 19:06:28,534 __main__: seed 1 epoch 800/800: 3.2 s
+2026-12-05 19:06:28,685 __main__: seed 1 done in 2927.5 s

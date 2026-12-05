@@ -18,7 +18,7 @@ def input_manifest(files: list[Path], project_root: Path) -> dict[str, str]:
     root = project_root.resolve()
     manifest: dict[str, str] = {}
     for path in sorted({file.resolve() for file in files}):
-        manifest[str(path.relative_to(root))] = sha256_file(path)
+        manifest[path.relative_to(root).as_posix()] = sha256_file(path)
     return manifest
 
 

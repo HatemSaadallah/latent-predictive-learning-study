@@ -4,3 +4,8 @@ artifacts/
 data/
 models/
 .rlab/state/
+
+# Conv-net checkpoints (~37 MB each) live in the private HF dataset
+# HatemSaadallah/lpl-reproduction-runs under runs/<name>/checkpoints/.
+research/experiments/convnet/runs/*/checkpoints/
+node_modules/

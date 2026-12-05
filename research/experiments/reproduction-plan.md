@@ -241,7 +241,7 @@ the variance, log and covariance terms always run in fp32.
 
 | ID | Paper / code | This reproduction |
 |---|---|---|
-| **D-C2** | 800 epochs (~32 000 steps at 40 steps/epoch) | **E epochs, E = TBD by r0010** (≤ 800). The 10-epoch warmup is kept and the cosine runs over E epochs. Lower accuracy is likely if E < 800 |
+| **D-C2** | 800 epochs (~32 000 steps at 40 steps/epoch) | **Resolved 2026-12-05: E = 800**, as in the paper, on Hugging Face Jobs H200 GPUs instead of the HPC slices (decision log). No deviation remains |
 
 ### 4.3 Method choices where paper and code disagree (code followed unless stated)
 
@@ -271,6 +271,8 @@ the variance, log and covariance terms always run in fp32.
 | D-E3 | Gaussian blur via cv2 | torchvision `GaussianBlur` with the same kernel size and σ range | small differences in blurred pixels |
 | D-E4 | – | 8k/2k sub-split of validation for monitoring | none on the final numbers (the final probe uses all 10k) |
 | D-E5 | fp32 | fp32, or bf16 autocast for convs if r0010 shows no difference | none expected; recorded either way |
+| D-E6 | – | 22 data-loader workers on the H200 jobs instead of the config's 6 (`LPL_NUM_WORKERS`) | none on the distribution of augmentations; the realised random draws differ |
+| D-E7 | Quadro RTX 5000 / V100 / A100 | NVIDIA H200 (HF Jobs), TF32 convolutions as PyTorch's cuDNN default | none expected beyond nondeterminism |
 
 Any further deviation found during implementation is added here and to the decision log
 before the affected run starts.

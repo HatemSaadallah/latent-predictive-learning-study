@@ -1,0 +1,268 @@
+// Section C (my reproduction), section D (wrap-up), backup slides and references.
+// Numbers come from build_deck's N (the recorded aggregates CSV) or results.md.
+"use strict";
+const path = require("path");
+const D = require("./build_deck");
+
+const { pres, content, bullets, card, stat, caption, addFitted, N, pct, agg } = D;
+const pm = (a) => `${pct(a.mean)} ± ${pct(a.sd)}`;
+
+const TABLE_HEAD = { bold: true, color: "FFFFFF", fill: { color: D.DARK } };
+function tableCell(text, extra = {}) {
+  return { text, options: { fontFace: D.BODY, fontSize: 14, color: D.INK, ...extra } };
+}
+
+function whatIReproduced() {
+  const s = content(D.SEC_C, "My reproduction", "Two experiments, trained from scratch, every condition on the same budget",
+    "[1:00] I reproduced two experiments with my own code, written in plain PyTorch against the " +
+    "paper and its official repository. First, the single neuron: the paper's full sigma_y grid " +
+    "and the crossover sweep, three rules, ten seeds each, three and a half thousand runs on a " +
+    "laptop CPU. Second, CIFAR-10 with the full VGG-11 conv stack, layer-local, for the paper's " +
+    "800 epochs: full LPL, the three ablations and the shuffled control, plus a supervised " +
+    "ceiling, a random-init floor and pixels, three seeds each. That is eighteen training runs " +
+    "on H200 GPUs, about 45 minutes each. The test set was touched once, at the end; " +
+    "everything during training was monitored on a validation split. Hypotheses and cutoffs " +
+    "were written down before any run. The main deviations: three seeds instead of four, and " +
+    "dimensionality and activity measured on validation rather than test data.");
+  const rows = [
+    [tableCell("Experiment", TABLE_HEAD), tableCell("Conditions", TABLE_HEAD),
+      tableCell("Seeds", TABLE_HEAD), tableCell("Budget", TABLE_HEAD)],
+    [tableCell("Single neuron\n(Fig. 2b–c, ED 8a–b)"),
+      tableCell("LPL, Pred. off (Hebbian only), Hebb. off (predictive only), Oja"),
+      tableCell("10"), tableCell("3 530 runs × 10 000 SGD steps, laptop CPU")],
+    [tableCell("CIFAR-10 VGG-11,\nlayer-local (ED 9a–d)"),
+      tableCell("LPL, Pred. off, Hebb. off, Decorr. off, LPL shuffled; supervised, random init, pixels"),
+      tableCell("3"), tableCell("800 epochs (as the paper), batch 1 024 pairs, 18 runs × ~45 min on H200")],
+  ];
+  s.addTable(rows, { x: 0.6, y: 1.8, w: 12.1, colW: [2.6, 4.6, 1.0, 3.9], border: { type: "solid",
+    pt: 0.75, color: "D0D4D8" }, rowH: [0.5, 1.0, 1.0], valign: "middle" });
+  bullets(s, [
+    "40k / 10k CIFAR-10 split; the test set is scored once, at the end",
+    "Hypotheses and pass/fail cutoffs fixed before any run",
+    "Deviations: 3 seeds (paper 4); activity and dimensionality on validation, not test",
+  ], { x: 0.6, y: 4.65, w: 12.1, h: 1.8 }, 16);
+}
+
+function mySingleNeuron() {
+  const s = content(D.SEC_C, "My reproduction · single neuron", "My LPL neuron stays selective at every noise level; Hebbian-only rules flip",
+    "[0:50] My Fig. 2b: selectivity against noise, ten seeds per point, with the paper's " +
+    "digitized curve as hollow markers. LPL, in pink, stays between 0.70 and 0.74 across four " +
+    "orders of magnitude of noise. The Hebbian-only rule and Oja drop to zero exactly where the " +
+    "variance of y passes that of x, near sigma_y of 1, on top of the paper's squares. One LPL " +
+    "seed dips at sigma_y 32, which the paper does not show.");
+  addFitted(s, path.join(D.TOY, "fig2b_selectivity_vs_noise.png"), { x: 0.4, y: 1.6, w: 9.0, h: 5.3 },
+    "my Fig 2b");
+  card(s, { x: 9.6, y: 2.0, w: 3.2, h: 3.6 }, "As in the paper",
+    "LPL χ ≥ 0.70 at every σ_y (paper ≈ 0.73)\n\nPred. off and Oja ≥ 0.72 below σ_y ≈ 0.75, ≤ 0.003 above 1.3",
+    D.LPL, "toy 2b card");
+}
+
+function mySingleNeuronCollapse() {
+  const s = content(D.SEC_C, "My reproduction · single neuron", "Without the Hebbian term, the neuron goes silent",
+    "[0:40] Fig. 2c at sigma_y = 1: LPL's activity settles at 3.43, the analytical fixed point; " +
+    "Hebbian-only stays active; predictive-only collapses to zero within two thousand steps. All " +
+    "five single-neuron hypotheses held, including the crossover sweep, which is in the backup. " +
+    "One lesson: the selectivity measure is scale-free, so the collapsed neuron still scores " +
+    "0.73 on the right. You have to look at activity to see collapse.");
+  addFitted(s, path.join(D.TOY, "fig2c_activity_over_training.png"), { x: 0.4, y: 1.6, w: 12.5, h: 4.6 },
+    "my Fig 2c");
+  card(s, { x: 0.6, y: 6.0, w: 12.1, h: 0.85 }, "All five pre-registered single-neuron tests passed",
+    "Predictive-only activity → 4·10⁻⁸ (LPL 3.43) · χ is scale-free: collapse shows only in activity",
+    D.LPL, "toy verdict card");
+}
+
+function myReadout() {
+  const s = content(D.SEC_C, "My reproduction · CIFAR-10", `Layer-local LPL reaches ${pct(N.lpl.mean)} % on CIFAR-10, on top of the paper's curve`,
+    `[1:30] This is the main result of my reproduction: test-set linear readout at every layer, ` +
+    `three seeds per condition, dots are seeds. Pink is LPL, and the hollow circles are the ` +
+    `paper's digitized values: they lie on my curve. At the last layer LPL reaches ` +
+    `${pct(N.lpl.mean)} percent, against the paper's 59.4; the difference is inside the seed ` +
+    `noise. It rises from 30 percent at block 1 to a plateau from block 4. The ablations ` +
+    `separate cleanly. Without the predictive term, orange, readout peaks at block 2 and then ` +
+    `falls to ${pct(N.pred.mean)} percent, below pixels, exactly the paper's shape. Shuffled ` +
+    `pairs, dashed purple, end at pixel level. Without decorrelation, green, about 20 percent ` +
+    `everywhere. Without the Hebbian term, chance at every layer. Supervised layer-local ` +
+    `training is the ceiling at ${pct(N.sup.mean)}, the paper's 81.7. Pixels give ` +
+    `${pct(N.pix.mean)}, the paper's 35.9.`);
+  addFitted(s, path.join(D.CONV, "readout_by_layer.png"), { x: 0.4, y: 1.65, w: 8.9, h: 5.2 },
+    "my readout by layer");
+  stat(s, 9.6, 1.9, `${pct(N.lpl.mean)}%`, `LPL, last layer (± ${pct(N.lpl.sd)} s.d., 3 seeds)\npaper: 59.4 ± 0.4 (s.e.m., n = 4)`, D.LPL);
+  stat(s, 9.6, 3.55, `${pct(N.sup.mean)}%`, "supervised, layer-local\npaper: 81.7 ± 0.2", "4D4D4D");
+  stat(s, 9.6, 5.2, `${pct(N.pix.mean)}%`, "pixels\npaper: 35.9", D.MUTED);
+}
+
+function collapse() {
+  const prL = N.prLpl.mean.toFixed(0);
+  const prP = N.prPred.mean.toFixed(0);
+  const s = content(D.SEC_C, "My reproduction · CIFAR-10", "Removing a term gives a specific failure: complete or dimensional collapse",
+    `[1:15] Why the ablations fail. Left, the dimensionality of the last layer, the ` +
+    `participation ratio. Without decorrelation it is ${N.prDec.mean.toFixed(1)}: every unit ` +
+    `codes the same direction. That is dimensional collapse, and activity is still high. ` +
+    `Without the Hebbian term, the middle panel: activity drops by three orders of magnitude ` +
+    `from block 2 on, half the units are dead, and the rest no longer vary across images, so ` +
+    `the dimensionality is undefined. That is complete collapse. Two things did not match the ` +
+    `paper. My LPL dimensionality is ${prL}, the paper reads about 14.5, so Pred. off at ${prP} ` +
+    `is below LPL rather than above it. And block 1 of Hebb. off keeps 6 percent of LPL's ` +
+    `activity, which fails the strict cutoff I had written down. I report both as failed ` +
+    `predictions rather than adjusting the cutoffs.`);
+  addFitted(s, path.join(D.CONV, "collapse_diagnostics.png"), { x: 0.4, y: 1.6, w: 12.5, h: 4.4 },
+    "my collapse diagnostics");
+  card(s, { x: 0.6, y: 6.0, w: 5.9, h: 0.85 }, "Matches the paper",
+    "Decorr. off → 1 dimension; Hebb. off → silent, readout at chance", D.DECORR, "match card");
+  card(s, { x: 6.8, y: 6.0, w: 5.9, h: 0.85 }, "Does not match",
+    `LPL dimensionality ${prL} vs ≈ 14.5, so Pred. off (${prP}) < LPL`, D.HEBB, "mismatch card");
+}
+
+function testTable() {
+  const s = content(D.SEC_C, "My reproduction · CIFAR-10", "Final test-set numbers next to the paper's",
+    "[0:45] The one-time test evaluation, last layer, next to the paper. Every condition " +
+    "lands within about one to two points of the paper's value, and the supervised and pixel " +
+    "references agree to a tenth of a point. My error is the standard deviation over three " +
+    "seeds; the paper reports the standard error over four, so I list both. Thirteen of my " +
+    "fifteen pre-registered criteria held; the two failures are the collapse-size ones on the " +
+    "previous slide.");
+  const rows = [
+    [tableCell("Condition (last layer)", TABLE_HEAD), tableCell("Mine, % (mean ± s.d., n = 3)", TABLE_HEAD),
+      tableCell("Mine, s.e.m.", TABLE_HEAD), tableCell("Paper, % (± s.e.m., n = 4)", TABLE_HEAD)],
+  ];
+  const lines = [
+    ["LPL", N.lpl, "59.4 ± 0.4", true],
+    ["Supervised (layer-local)", N.sup, "81.7 ± 0.2"],
+    ["Pixels", N.pix, "35.9"],
+    ["LPL shuffled", N.shuf, "≈ 36 (read off ED 9b)"],
+    ["Pred. off", N.pred, "≈ 21 (read off ED 9a)"],
+    ["Decorr. off", N.dec, "≈ 21 (read off ED 9a)"],
+    ["Hebb. off", N.hebb, "≈ 10, chance"],
+  ];
+  for (const [name, a, paper, bold] of lines) {
+    const extra = bold ? { bold: true, color: D.LPL } : {};
+    rows.push([tableCell(name, extra), tableCell(pm(a), extra),
+      tableCell(pct(a.sd / Math.sqrt(a.n))), tableCell(paper)]);
+  }
+  s.addTable(rows, { x: 0.6, y: 1.8, w: 12.1, colW: [3.6, 3.4, 1.8, 3.3],
+    border: { type: "solid", pt: 0.75, color: "D0D4D8" }, rowH: 0.52, valign: "middle" });
+  caption(s, "Source: research/experiments/convnet/runs/test-eval/metrics.jsonl, aggregated in convnet_aggregates.csv. Paper: Table 1 / Table S1 and ED Fig. 9.", 0.6, 6.15, 12.1);
+}
+
+function limitations() {
+  const s = content(D.SEC_D, "Wrap-up", "Limitations of the paper and of my reproduction",
+    "[1:00] Limitations. Of the paper: augmentations stand in for time; a real video stream " +
+    "would be the stronger test. Layer-local LPL is about 11 points below end-to-end LPL, " +
+    "and well below contrastive and supervised learning. Decorrelation needs the covariance " +
+    "of a whole layer, so it is layer-local, not synapse-local. The deep-net code has no " +
+    "stop-gradient although the methods describe one, and its online probe is scored on the " +
+    "test set during training. Of mine: three seeds, CIFAR-10 only, layer-local only, no swap " +
+    "or spiking experiments, and my dimensionality estimate disagrees with the paper's figure.");
+  card(s, { x: 0.6, y: 1.8, w: 5.9, h: 4.8 }, "The paper",
+    "• Augmented image pairs stand in for temporal sequences\n" +
+    "• Layer-local LPL is ~11 pp below end-to-end on CIFAR-10, and below contrastive (67.4) and supervised (81.7)\n" +
+    "• Decorrelation needs a layer's covariance: local to the layer, not the synapse\n" +
+    "• Code vs methods: no stop-gradient in the deep-net loss; online probe scored on the test set",
+    D.PRED, "paper limitations");
+  card(s, { x: 6.8, y: 1.8, w: 5.9, h: 4.8 }, "My reproduction",
+    "• 3 seeds instead of 4; CIFAR-10 and layer-local only\n" +
+    "• Swap experiment and spiking networks not reproduced\n" +
+    `• My LPL dimensionality (${N.prLpl.mean.toFixed(0)}) disagrees with the paper's ≈ 14.5; cause untested\n` +
+    "• Random-init floor is probe-limited in the deepest blocks (tiny activity, raw features)",
+    D.HEBB, "my limitations");
+}
+
+function takeaways() {
+  const s = content(D.SEC_D, "Wrap-up", "Each term prevents one failure, and together they learn without labels",
+    `[1:00] Three takeaways, one per term. The predictive term makes neurons slow, and that is ` +
+    `what makes them invariant: without it, readout falls below pixels. The Hebbian term, ` +
+    `scaled by one over the variance, prevents complete collapse. Decorrelation prevents ` +
+    `dimensional collapse. Together, applied layer by layer with no backprop between layers, ` +
+    `they learn features a linear readout classifies at about 60 percent on CIFAR-10. My ` +
+    `reproduction confirms the paper's readout numbers and ablations closely, ` +
+    `${pct(N.lpl.mean)} against 59.4, and the single-neuron results fully. It does not confirm ` +
+    `the dimensionality ordering between LPL and Pred. off. Thank you, I'm happy to take questions.`);
+  addFitted(s, path.join(D.ASSETS, "schematics", "lpl_rule_takeaways.png"),
+    { x: 0.4, y: 1.65, w: 7.6, h: 4.9 }, "takeaways schematic");
+  card(s, { x: 8.3, y: 1.8, w: 4.4, h: 4.6 }, "My reproduction",
+    `✓ Fig. 2 and ED Fig. 8: all single-neuron tests\n✓ ED Fig. 9a–b: LPL ${pct(N.lpl.mean)} % vs 59.4 %, ` +
+    `ablations on the paper's curves\n✓ Decorr. off → 1 dimension; Hebb. off → chance\n` +
+    `✗ Dimensionality: LPL ${N.prLpl.mean.toFixed(0)} vs ≈ 14.5\n\nQuestions?`,
+    D.LPL, "reproduction summary");
+}
+
+function backupCrossover() {
+  const s = content(D.SEC_X, "Backup B1", "With crossovers, LPL follows whichever feature is predictable (ED Fig. 8)",
+    "Backup. Left, ED Fig. 8a: with 20 percent crossover transitions, LPL stays selective up to " +
+    "sigma_y about 20 and partly loses it at the highest noise, as in the paper. Right, ED Fig. " +
+    "8b: sweeping the crossover probability P, LPL tracks x until P passes 0.5, where x stops " +
+    "being the more predictable feature.");
+  addFitted(s, path.join(D.TOY, "ed8a_selectivity_vs_noise_crossover.png"), { x: 0.4, y: 1.8, w: 6.2, h: 4.6 }, "my ED 8a");
+  addFitted(s, path.join(D.TOY, "ed8b_selectivity_vs_crossover.png"), { x: 6.8, y: 1.8, w: 6.2, h: 4.6 }, "my ED 8b");
+}
+
+function backupTraining() {
+  const s = content(D.SEC_X, "Backup B2", "Training curves: LPL is still rising slowly at epoch 800",
+    "Backup. Block-8 readout during training, on the validation split only. Supervised " +
+    "saturates by about epoch 300. LPL climbs through the whole run and is still rising slowly " +
+    "at 800 epochs, so a longer run might add a little. Pred. off and Decorr. off sit near 20 " +
+    "percent throughout; Hebb. off collapses immediately.");
+  addFitted(s, path.join(D.CONV, "training_curves.png"), D.CONTENT_BOX, "training curves");
+}
+
+function backupDifferences() {
+  const s = content(D.SEC_X, "Backup B3", "Where the paper and its code differ, and what I followed",
+    "Backup. The differences between the methods section and the official code that matter, " +
+    "and which one I followed. In each case the published numbers come from the code, so I " +
+    "followed the code, except where it scores the test set during training.");
+  const rows = [
+    [tableCell("Topic", TABLE_HEAD), tableCell("Paper", TABLE_HEAD), tableCell("Code", TABLE_HEAD), tableCell("Mine", TABLE_HEAD)],
+    [tableCell("Predictive term"), tableCell("stop-gradient on the past"), tableCell("symmetric MSE, both views"), tableCell("code (toy keeps SG)")],
+    [tableCell("Decorrelation"), tableCell("Eq. 6/7 (wrong, erratum)"), tableCell("mean squared off-diagonal cov."), tableCell("code / erratum")],
+    [tableCell("Variance ε"), tableCell("1e-6"), tableCell("1e-4 (net), 1e-8 (toy)"), tableCell("code")],
+    [tableCell("Learning rate"), tableCell("cosine to 0"), tableCell("10-epoch warmup, cosine to 1e-6"), tableCell("code")],
+    [tableCell("Online probe"), tableCell("–"), tableCell("scored on the test set each epoch"), tableCell("validation split only")],
+    [tableCell("Pixel line, ED 9a"), tableCell("≈ 0.36"), tableCell("notebook hard-codes 0.32 (STL-10)"), tableCell("measured: 0.359")],
+  ];
+  s.addTable(rows, { x: 0.6, y: 1.8, w: 12.1, colW: [2.4, 3.0, 3.8, 2.9],
+    border: { type: "solid", pt: 0.75, color: "D0D4D8" }, rowH: 0.55, valign: "middle" });
+}
+
+function backupCompute() {
+  const s = content(D.SEC_X, "Backup B4", "Compute and hyperparameters",
+    "Backup. Hyperparameters are the paper's code values; nothing was tuned. Compute: the " +
+    "single neuron runs on a laptop CPU; the conv net ran on Hugging Face H200 GPUs, three " +
+    "seconds per epoch.");
+  bullets(s, [
+    "VGG-11 conv stack (8 blocks, no BN, ~9.2 M parameters); loss on each block's global-average-pooled output, detached between blocks",
+    "Adam (0.9, 0.999), lr 1e-3, 10-epoch warmup, cosine to 1e-6; weight decay 1.5e-6 on weights; batch 1 024 pairs; 800 epochs",
+    "λ_Hebb = 1, λ_decorr = 10, ε = 1e-4; SimCLR-style augmentations (crop, flip, jitter, grayscale, blur)",
+    "Probe: logistic regression, Adam 1e-3, 20 epochs, batch 512, raw features; fitted on 10k validation, scored once on 10k test",
+    "Compute: 18 runs × ~45 min on NVIDIA H200 (Hugging Face Jobs), 3 s/epoch; toy: 3 530 runs on a laptop CPU",
+    "Seeds 0–2 for every conv condition (Python, NumPy, torch, loader workers); toy seeds 0–9",
+  ], { x: 0.6, y: 1.8, w: 12.1, h: 4.9 }, 16);
+}
+
+function references() {
+  const s = content(D.SEC_X, "References", "References",
+    "References for the background slides. All paper figures are reproduced under CC BY 4.0.");
+  const refs = [
+    "Halvagal, M. S. & Zenke, F. (2023). The combination of Hebbian and predictive plasticity learns invariant object representations in deep sensory networks. Nat. Neurosci. 26, 1906–1915.",
+    "DiCarlo, J. J. & Cox, D. D. (2007). Untangling invariant object recognition. Trends Cogn. Sci. 11, 333–341.",
+    "Rust, N. C. & DiCarlo, J. J. (2010). Selectivity and tolerance both increase from V4 to IT. J. Neurosci. 30, 12978–12995.",
+    "Hung, C. P. et al. (2005). Fast readout of object identity from macaque IT cortex. Science 310, 863–866.",
+    "Yamins, D. L. K. et al. (2014). Performance-optimized hierarchical models predict neural responses in higher visual cortex. PNAS 111, 8619–8624.",
+    "Földiák, P. (1991). Learning invariance from transformation sequences. Neural Comput. 3, 194–200.",
+    "Wiskott, L. & Sejnowski, T. J. (2002). Slow feature analysis. Neural Comput. 14, 715–770.",
+    "Li, N. & DiCarlo, J. J. (2008). Unsupervised natural experience rapidly alters invariant object representation in visual cortex. Science 321, 1502–1507.",
+    "Oja, E. (1982). Simplified neuron model as a principal component analyzer. J. Math. Biol. 15, 267–273.",
+    "Bienenstock, E. L., Cooper, L. N. & Munro, P. W. (1982). Theory for the development of neuron selectivity. J. Neurosci. 2, 32–48.",
+    "Chen, T. et al. (2020). SimCLR. ICML 2020. · Bardes, A. et al. (2022). VICReg. ICLR 2022. · Jing, L. et al. (2022). Dimensional collapse in contrastive SSL. ICLR 2022.",
+  ];
+  bullets(s, refs, { x: 0.6, y: 1.7, w: 12.1, h: 5.2 }, 12);
+}
+
+module.exports = {
+  addResultSlides() {
+    for (const make of [whatIReproduced, mySingleNeuron, mySingleNeuronCollapse, myReadout, collapse, testTable,
+      limitations, takeaways, backupCrossover, backupTraining, backupDifferences,
+      backupCompute, references]) {
+      make();
+    }
+  },
+};

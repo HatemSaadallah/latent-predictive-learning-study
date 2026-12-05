@@ -15,7 +15,7 @@ class MetricsWriter:
         target.parent.mkdir(parents=True, exist_ok=True)
         self._file = target.open("a")
 
-    def log(self, step: int, **metrics: float) -> None:
+    def log(self, step: int, **metrics: float | str) -> None:
         record = {"step": step, "time": time.time(), **metrics}
         self._file.write(json.dumps(record) + "\n")
         self._file.flush()

@@ -1,0 +1,8 @@
+{
+  "name": "lpl-talk-deck",
+  "private": true,
+  "description": "Builds the talk deck: node build_deck.js",
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  }
+}

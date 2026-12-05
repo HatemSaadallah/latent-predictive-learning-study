@@ -1,0 +1,54 @@
+{
+  "condition": "pred_off",
+  "seeds": [
+    2
+  ],
+  "device": "cuda",
+  "data": {
+    "root": "data/cifar10",
+    "num_workers": 22
+  },
+  "training": {
+    "epochs": 800,
+    "batch_size": 1024,
+    "learning_rate": 0.001,
+    "warmup_epochs": 10,
+    "warmup_start_learning_rate": 0.0,
+    "final_learning_rate": 1e-06,
+    "weight_decay": 1.5e-06,
+    "adam_betas": [
+      0.9,
+      0.999
+    ],
+    "variance_epsilon": 0.0001,
+    "max_steps_per_epoch": null
+  },
+  "evaluation": {
+    "monitor_every_epochs": 25,
+    "batch_size": 256,
+    "invariance_seed_offset": 2000,
+    "probe": {
+      "epochs": 20,
+      "batch_size": 512,
+      "learning_rate": 0.001
+    }
+  },
+  "smoke": {
+    "seeds": [
+      0
+    ],
+    "epochs": 2,
+    "max_steps_per_epoch": 5,
+    "monitor_every_epochs": 1,
+    "probe_epochs": 2
+  },
+  "timing": {
+    "seeds": [
+      0
+    ],
+    "epochs": 3,
+    "max_steps_per_epoch": null,
+    "monitor_every_epochs": 3,
+    "probe_epochs": 20
+  }
+}

@@ -269,3 +269,26 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   the notebook protocol first (minutes per seed), then STL-10. Spiking: deviations D-K5 (seed
   for the connectivity script) and D-K6 (two MPI calls in Auryn, direct compile) recorded
   before any simulation.
+- 2026-12-06 20:40 · agent: diagnostic 2 complete (400 dense epochs, 4 seeds, post hoc; HPC
+  runs `swap-dense400-s01`, `-s23`, read from their metrics files, not yet pulled). LPL swap
+  selectivity at exposure 400 per seed: 0.925, 0.685, 0.880, 0.827 (mean 0.829); non-swap
+  1.079, 0.912, 1.070, 0.989; control 1.017, 0.956, 1.042, 1.024. P fell and N rose at the swap
+  position in 4 of 4 seeds. Pred. off swap: 1.148, 0.972, 1.114, 1.098. Invariance cosine
+  0.83–0.90. One seed is under the 0.8 cutoff, three are not, so W1 is still not met.
+- 2026-12-06 20:40 · agent: the HPC's OpenMPI 5 module cannot run programs (libhcoll and other
+  libraries missing on login and compute nodes), so the spiking smoke job failed at start.
+  Rebuilding Boost.MPI, Auryn and the simulator against the Intel MPI module, which runs.
+  The co-author's HPC account is at its disk quota and cannot hold STL-10 (3.1 GB); STL-10
+  runs stay on the first account until space is freed there.
+- 2026-12-06 20:55 · agent: notebook protocol on CIFAR-10 (plan §4.6 run 1, post hoc), run
+  `swap-notebook-s0123`, figures and CSVs in `swap/figures/notebook-protocol/`: W1–W4 all
+  supported. LPL swap selectivity per seed 0.660, 0.682, 0.700, 0.647 (mean 0.672, s.d. 0.024);
+  non-swap 1.042 ± 0.040; control 1.043 ± 0.020; P fell and N rose in 4 of 4 seeds. Pred. off:
+  swap 0.962 ± 0.021. Per §4.6 the earlier miss is attributed to this project's reading of the
+  Methods for stages 2–3, not to the dataset. The pre-registered verdicts (W1, W4 falsified
+  under the `methods` protocol) stay as recorded. Diagnostic 2 figures in
+  `swap/figures/diagnose-dense400/`. STL-10 smoke (`swap-stl10-smoke`, 2 epochs of the smoke
+  cut): GPU peak 17.8 GiB at 1024 pairs.
+- 2026-12-06 20:57 · researcher: "delete the lexsi folder" on the co-author's HPC account;
+  asked to confirm because it is the co-author's 31 GB and cannot be undone, answered "Delete,
+  Nour agreed". Deleted.

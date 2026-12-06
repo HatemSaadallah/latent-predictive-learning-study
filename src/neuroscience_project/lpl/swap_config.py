@@ -4,6 +4,7 @@ The file is validated here, at the edge, and trusted inside. Stage 1 (pretrainin
 ordinary conv-net run with `swap/pretrain.yaml`; this config covers stages 2 and 3.
 """
 
+from enum import StrEnum
 from pathlib import Path
 
 import yaml
@@ -13,6 +14,33 @@ from neuroscience_project.lpl.convnet_config import ConvNetConfig, DataSettings,
 from neuroscience_project.lpl.rule import CONV_NET_VARIANCE_EPSILON, LPLCoefficients, LPLConfig
 
 FROZEN = ConfigDict(extra="forbid", frozen=True)
+
+
+class Rule(StrEnum):
+    """The learning rule of stage 3: the paper's LPL, or the exploratory E-W1 without prediction."""
+
+    LPL = "lpl"
+    PRED_OFF = "pred_off"
+
+    @property
+    def predictive(self) -> bool:
+        return self is Rule.LPL
+
+
+class CurveName(StrEnum):
+    """The three panels of Fig. 4b."""
+
+    SWAP = "swap"
+    NONSWAP = "nonswap"
+    CONTROL = "control"
+
+
+class Stage(StrEnum):
+    """What a metrics row of a swap run records."""
+
+    DENSE = "dense"
+    INVARIANCE = "invariance"
+    SWAP = "swap"
 
 
 class CanvasSettings(BaseModel):
@@ -48,6 +76,8 @@ class DenseStageSettings(BaseModel):
     max_steps_per_epoch: int | None = Field(default=None, ge=1)
     # Images per position for the position-invariance check (W5), from the validation split.
     invariance_images: int = Field(ge=2)
+    # Diagnostic only: also measure W5 at epoch 0 and every this many epochs; None: at the end.
+    invariance_every_epochs: int | None = Field(default=None, ge=1)
 
 
 class SwapStageSettings(BaseModel):
@@ -102,11 +132,11 @@ class SwapConfig(BaseModel):
     def pretraining(self) -> ConvNetConfig:
         return load_convnet_config(self.pretrain_config)
 
-    def lpl_config(self, predictive: bool) -> LPLConfig:
+    def lpl_config(self, rule: Rule) -> LPLConfig:
         """The LPL loss of both optimisers; the exploratory run E-W1 turns prediction off."""
         full = LPLCoefficients()
         coefficients = (
-            full if predictive else LPLCoefficients(0.0, full.hebbian, full.decorrelation)
+            full if rule.predictive else LPLCoefficients(0.0, full.hebbian, full.decorrelation)
         )
         return LPLConfig(coefficients=coefficients, variance_epsilon=self.variance_epsilon)
 

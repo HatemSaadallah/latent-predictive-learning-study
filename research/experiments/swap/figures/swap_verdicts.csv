@@ -1,0 +1,5 @@
+criterion,supported,detail
+W1,False,S swap per seed [1.231 1.089 1.178 0.91 ]
+W2,True,S non-swap [1.319 1.166 1.287 1.304]
+W3,True,S control [1.186 1.04  1.165 1.051]
+W4,False,"dP [ 0.0435  0.0109  0.0266 -0.0141], dN [-0.0294 -0.018  -0.0226  0.0221]"

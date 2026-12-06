@@ -5,7 +5,8 @@ data/
 models/
 .rlab/state/
 
-# Conv-net checkpoints (~37 MB each) live in the private HF dataset
-# HatemSaadallah/lpl-reproduction-runs under runs/<name>/checkpoints/.
+# Checkpoints (conv net ~37 MB; swap pretraining with Adam state ~110 MB) live in the public HF
+# dataset HatemSaadallah/lpl-reproduction-runs under runs/<name>/checkpoints/.
 research/experiments/convnet/runs/*/checkpoints/
+research/experiments/swap/runs/*/checkpoints/
 node_modules/

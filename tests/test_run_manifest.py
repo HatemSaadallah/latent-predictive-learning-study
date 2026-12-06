@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from neuroscience_project.lpl.convnet_run import experiment_inputs
+from neuroscience_project.lpl.run_setup import experiment_inputs
 from neuroscience_project.run_manifest import input_manifest, write_input_manifest
 
 CONFIG_PATH = Path("research/experiments/convnet/config.yaml")

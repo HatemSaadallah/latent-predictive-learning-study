@@ -81,7 +81,9 @@ Seeds 0–2 ran on Hugging Face Jobs:
 - `launch_hf.sh <run name> h200 <condition> <seeds>` starts a job;
 - the job sends its run folder back to the dataset.
 
-Seed 3 ran on the Bocconi HPC (Slurm), from a `git archive` snapshot of the code:
+Seed 3 and the swap experiment ran on the Bocconi HPC (Slurm), from a `git archive` snapshot
+of a commit made by `research/experiments/convnet/push_code_hpc.sh` (never from the working
+tree: on Windows it has CRLF line endings, which `sbatch` refuses):
 `sbatch --job-name=<run name> research/experiments/convnet/slurm_job.sh <run name> <condition> 3`.
 
 **Test evaluation, then the figures and aggregates.** Each record is written once. The

@@ -1,0 +1,238 @@
+slurm job 811021 on gnode04, code 6461f8ada9cecba484ba8cbc82d33d4dd987a44c + UNCOMMITTED.patch + research/experiments/swap/diagnose-dense100.yaml (diagnostic 1)
+Sun Dec  6 17:39:17 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100 80GB PCIe          On  |   00000000:CA:00.0 Off |                   On |
+| N/A   36C    P0             42W /  300W |     237MiB /  81920MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| MIG devices:                                                                            |
++------------------+----------------------------------+-----------+-----------------------+
+| GPU  GI  CI  MIG |              Shared Memory-Usage |        Vol|        Shared         |
+|      ID  ID  Dev |                Shared BAR1-Usage | SM     Unc| CE ENC  DEC  OFA  JPG |
+|                  |                                  |        ECC|                       |
+|==================+==================================+===========+=======================|
+|  0    1   0   0  |             135MiB / 40192MiB    | 56      0 |  4   0    2    0    0 |
+|                  |               0MiB / 24531MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+Installed 7 packages in 28.41s
+2026-12-06 17:40:49,356 neuroscience_project.envinfo: recorded environment in /home/<student-id>/lpl-repro/code-diag1/research/experiments/swap/runs/swap-dense100-s01/env.json (torch 2.14.1+cu126)
+2026-12-06 17:41:45,177 __main__: seed 0 dense epoch 1/100
+2026-12-06 17:41:54,593 __main__: seed 0 dense epoch 2/100
+2026-12-06 17:42:03,996 __main__: seed 0 dense epoch 3/100
+2026-12-06 17:42:13,420 __main__: seed 0 dense epoch 4/100
+2026-12-06 17:42:23,165 __main__: seed 0 dense epoch 5/100
+2026-12-06 17:42:32,567 __main__: seed 0 dense epoch 6/100
+2026-12-06 17:42:41,971 __main__: seed 0 dense epoch 7/100
+2026-12-06 17:42:51,378 __main__: seed 0 dense epoch 8/100
+2026-12-06 17:43:00,764 __main__: seed 0 dense epoch 9/100
+2026-12-06 17:43:10,498 __main__: seed 0 dense epoch 10/100
+2026-12-06 17:43:19,898 __main__: seed 0 dense epoch 11/100
+2026-12-06 17:43:29,320 __main__: seed 0 dense epoch 12/100
+2026-12-06 17:43:38,723 __main__: seed 0 dense epoch 13/100
+2026-12-06 17:43:48,119 __main__: seed 0 dense epoch 14/100
+2026-12-06 17:43:57,848 __main__: seed 0 dense epoch 15/100
+2026-12-06 17:44:07,242 __main__: seed 0 dense epoch 16/100
+2026-12-06 17:44:16,648 __main__: seed 0 dense epoch 17/100
+2026-12-06 17:44:26,063 __main__: seed 0 dense epoch 18/100
+2026-12-06 17:44:35,468 __main__: seed 0 dense epoch 19/100
+2026-12-06 17:44:45,181 __main__: seed 0 dense epoch 20/100
+2026-12-06 17:44:54,596 __main__: seed 0 dense epoch 21/100
+2026-12-06 17:45:04,001 __main__: seed 0 dense epoch 22/100
+2026-12-06 17:45:13,409 __main__: seed 0 dense epoch 23/100
+2026-12-06 17:45:22,819 __main__: seed 0 dense epoch 24/100
+2026-12-06 17:45:32,534 __main__: seed 0 dense epoch 25/100
+2026-12-06 17:45:41,935 __main__: seed 0 dense epoch 26/100
+2026-12-06 17:45:51,341 __main__: seed 0 dense epoch 27/100
+2026-12-06 17:46:00,744 __main__: seed 0 dense epoch 28/100
+2026-12-06 17:46:10,166 __main__: seed 0 dense epoch 29/100
+2026-12-06 17:46:19,919 __main__: seed 0 dense epoch 30/100
+2026-12-06 17:46:29,341 __main__: seed 0 dense epoch 31/100
+2026-12-06 17:46:38,754 __main__: seed 0 dense epoch 32/100
+2026-12-06 17:46:48,160 __main__: seed 0 dense epoch 33/100
+2026-12-06 17:46:57,555 __main__: seed 0 dense epoch 34/100
+2026-12-06 17:47:07,291 __main__: seed 0 dense epoch 35/100
+2026-12-06 17:47:16,718 __main__: seed 0 dense epoch 36/100
+2026-12-06 17:47:26,122 __main__: seed 0 dense epoch 37/100
+2026-12-06 17:47:35,532 __main__: seed 0 dense epoch 38/100
+2026-12-06 17:47:44,947 __main__: seed 0 dense epoch 39/100
+2026-12-06 17:47:54,690 __main__: seed 0 dense epoch 40/100
+2026-12-06 17:48:04,102 __main__: seed 0 dense epoch 41/100
+2026-12-06 17:48:13,514 __main__: seed 0 dense epoch 42/100
+2026-12-06 17:48:22,925 __main__: seed 0 dense epoch 43/100
+2026-12-06 17:48:32,319 __main__: seed 0 dense epoch 44/100
+2026-12-06 17:48:42,068 __main__: seed 0 dense epoch 45/100
+2026-12-06 17:48:51,497 __main__: seed 0 dense epoch 46/100
+2026-12-06 17:49:00,903 __main__: seed 0 dense epoch 47/100
+2026-12-06 17:49:10,311 __main__: seed 0 dense epoch 48/100
+2026-12-06 17:49:19,728 __main__: seed 0 dense epoch 49/100
+2026-12-06 17:49:29,438 __main__: seed 0 dense epoch 50/100
+2026-12-06 17:49:38,849 __main__: seed 0 dense epoch 51/100
+2026-12-06 17:49:48,274 __main__: seed 0 dense epoch 52/100
+2026-12-06 17:49:57,692 __main__: seed 0 dense epoch 53/100
+2026-12-06 17:50:07,110 __main__: seed 0 dense epoch 54/100
+2026-12-06 17:50:16,851 __main__: seed 0 dense epoch 55/100
+2026-12-06 17:50:26,244 __main__: seed 0 dense epoch 56/100
+2026-12-06 17:50:35,669 __main__: seed 0 dense epoch 57/100
+2026-12-06 17:50:45,106 __main__: seed 0 dense epoch 58/100
+2026-12-06 17:50:54,521 __main__: seed 0 dense epoch 59/100
+2026-12-06 17:51:04,261 __main__: seed 0 dense epoch 60/100
+2026-12-06 17:51:13,678 __main__: seed 0 dense epoch 61/100
+2026-12-06 17:51:23,080 __main__: seed 0 dense epoch 62/100
+2026-12-06 17:51:32,478 __main__: seed 0 dense epoch 63/100
+2026-12-06 17:51:41,882 __main__: seed 0 dense epoch 64/100
+2026-12-06 17:51:51,615 __main__: seed 0 dense epoch 65/100
+2026-12-06 17:52:01,022 __main__: seed 0 dense epoch 66/100
+2026-12-06 17:52:10,432 __main__: seed 0 dense epoch 67/100
+2026-12-06 17:52:19,834 __main__: seed 0 dense epoch 68/100
+2026-12-06 17:52:29,245 __main__: seed 0 dense epoch 69/100
+2026-12-06 17:52:38,991 __main__: seed 0 dense epoch 70/100
+2026-12-06 17:52:48,398 __main__: seed 0 dense epoch 71/100
+2026-12-06 17:52:57,806 __main__: seed 0 dense epoch 72/100
+2026-12-06 17:53:07,227 __main__: seed 0 dense epoch 73/100
+2026-12-06 17:53:16,635 __main__: seed 0 dense epoch 74/100
+2026-12-06 17:53:26,372 __main__: seed 0 dense epoch 75/100
+2026-12-06 17:53:35,786 __main__: seed 0 dense epoch 76/100
+2026-12-06 17:53:45,190 __main__: seed 0 dense epoch 77/100
+2026-12-06 17:53:54,593 __main__: seed 0 dense epoch 78/100
+2026-12-06 17:54:03,997 __main__: seed 0 dense epoch 79/100
+2026-12-06 17:54:13,729 __main__: seed 0 dense epoch 80/100
+2026-12-06 17:54:23,147 __main__: seed 0 dense epoch 81/100
+2026-12-06 17:54:32,559 __main__: seed 0 dense epoch 82/100
+2026-12-06 17:54:41,972 __main__: seed 0 dense epoch 83/100
+2026-12-06 17:54:51,381 __main__: seed 0 dense epoch 84/100
+2026-12-06 17:55:01,121 __main__: seed 0 dense epoch 85/100
+2026-12-06 17:55:10,532 __main__: seed 0 dense epoch 86/100
+2026-12-06 17:55:19,921 __main__: seed 0 dense epoch 87/100
+2026-12-06 17:55:29,334 __main__: seed 0 dense epoch 88/100
+2026-12-06 17:55:38,762 __main__: seed 0 dense epoch 89/100
+2026-12-06 17:55:48,502 __main__: seed 0 dense epoch 90/100
+2026-12-06 17:55:57,895 __main__: seed 0 dense epoch 91/100
+2026-12-06 17:56:07,309 __main__: seed 0 dense epoch 92/100
+2026-12-06 17:56:16,728 __main__: seed 0 dense epoch 93/100
+2026-12-06 17:56:31,567 __main__: seed 0 dense epoch 94/100
+2026-12-06 17:56:41,284 __main__: seed 0 dense epoch 95/100
+2026-12-06 17:56:50,683 __main__: seed 0 dense epoch 96/100
+2026-12-06 17:57:00,085 __main__: seed 0 dense epoch 97/100
+2026-12-06 17:57:14,574 __main__: seed 0 dense epoch 98/100
+2026-12-06 17:57:23,980 __main__: seed 0 dense epoch 99/100
+2026-12-06 17:57:33,712 __main__: seed 0 dense epoch 100/100
+2026-12-06 17:58:16,070 __main__: seed 0 rule lpl done
+2026-12-06 17:58:42,246 __main__: seed 0 rule pred_off done
+2026-12-06 17:59:20,077 __main__: seed 1 dense epoch 1/100
+2026-12-06 17:59:29,488 __main__: seed 1 dense epoch 2/100
+2026-12-06 17:59:38,899 __main__: seed 1 dense epoch 3/100
+2026-12-06 17:59:48,320 __main__: seed 1 dense epoch 4/100
+2026-12-06 17:59:58,055 __main__: seed 1 dense epoch 5/100
+2026-12-06 18:00:07,474 __main__: seed 1 dense epoch 6/100
+2026-12-06 18:00:16,884 __main__: seed 1 dense epoch 7/100
+2026-12-06 18:00:26,311 __main__: seed 1 dense epoch 8/100
+2026-12-06 18:00:35,722 __main__: seed 1 dense epoch 9/100
+2026-12-06 18:00:45,462 __main__: seed 1 dense epoch 10/100
+2026-12-06 18:00:54,877 __main__: seed 1 dense epoch 11/100
+2026-12-06 18:01:04,291 __main__: seed 1 dense epoch 12/100
+2026-12-06 18:01:13,715 __main__: seed 1 dense epoch 13/100
+2026-12-06 18:01:23,137 __main__: seed 1 dense epoch 14/100
+2026-12-06 18:01:32,887 __main__: seed 1 dense epoch 15/100
+2026-12-06 18:01:42,321 __main__: seed 1 dense epoch 16/100
+2026-12-06 18:01:51,741 __main__: seed 1 dense epoch 17/100
+2026-12-06 18:02:01,166 __main__: seed 1 dense epoch 18/100
+2026-12-06 18:02:10,594 __main__: seed 1 dense epoch 19/100
+2026-12-06 18:02:20,327 __main__: seed 1 dense epoch 20/100
+2026-12-06 18:02:29,747 __main__: seed 1 dense epoch 21/100
+2026-12-06 18:02:39,156 __main__: seed 1 dense epoch 22/100
+2026-12-06 18:02:48,574 __main__: seed 1 dense epoch 23/100
+2026-12-06 18:02:57,997 __main__: seed 1 dense epoch 24/100
+2026-12-06 18:03:07,758 __main__: seed 1 dense epoch 25/100
+2026-12-06 18:03:17,175 __main__: seed 1 dense epoch 26/100
+2026-12-06 18:03:26,580 __main__: seed 1 dense epoch 27/100
+2026-12-06 18:03:35,989 __main__: seed 1 dense epoch 28/100
+2026-12-06 18:03:45,407 __main__: seed 1 dense epoch 29/100
+2026-12-06 18:03:55,136 __main__: seed 1 dense epoch 30/100
+2026-12-06 18:04:04,536 __main__: seed 1 dense epoch 31/100
+2026-12-06 18:04:13,958 __main__: seed 1 dense epoch 32/100
+2026-12-06 18:04:23,359 __main__: seed 1 dense epoch 33/100
+2026-12-06 18:04:32,788 __main__: seed 1 dense epoch 34/100
+2026-12-06 18:04:42,527 __main__: seed 1 dense epoch 35/100
+2026-12-06 18:04:51,927 __main__: seed 1 dense epoch 36/100
+2026-12-06 18:05:01,323 __main__: seed 1 dense epoch 37/100
+2026-12-06 18:05:10,738 __main__: seed 1 dense epoch 38/100
+2026-12-06 18:05:20,155 __main__: seed 1 dense epoch 39/100
+2026-12-06 18:05:29,898 __main__: seed 1 dense epoch 40/100
+2026-12-06 18:05:39,292 __main__: seed 1 dense epoch 41/100
+2026-12-06 18:05:48,705 __main__: seed 1 dense epoch 42/100
+2026-12-06 18:05:58,101 __main__: seed 1 dense epoch 43/100
+2026-12-06 18:06:07,510 __main__: seed 1 dense epoch 44/100
+2026-12-06 18:06:17,243 __main__: seed 1 dense epoch 45/100
+2026-12-06 18:06:26,663 __main__: seed 1 dense epoch 46/100
+2026-12-06 18:06:36,068 __main__: seed 1 dense epoch 47/100
+2026-12-06 18:06:45,466 __main__: seed 1 dense epoch 48/100
+2026-12-06 18:06:54,881 __main__: seed 1 dense epoch 49/100
+2026-12-06 18:07:04,618 __main__: seed 1 dense epoch 50/100
+2026-12-06 18:07:14,044 __main__: seed 1 dense epoch 51/100
+2026-12-06 18:07:23,460 __main__: seed 1 dense epoch 52/100
+2026-12-06 18:07:32,859 __main__: seed 1 dense epoch 53/100
+2026-12-06 18:07:42,262 __main__: seed 1 dense epoch 54/100
+2026-12-06 18:07:52,014 __main__: seed 1 dense epoch 55/100
+2026-12-06 18:08:01,408 __main__: seed 1 dense epoch 56/100
+2026-12-06 18:08:10,827 __main__: seed 1 dense epoch 57/100
+2026-12-06 18:08:20,249 __main__: seed 1 dense epoch 58/100
+2026-12-06 18:08:29,657 __main__: seed 1 dense epoch 59/100
+2026-12-06 18:08:39,409 __main__: seed 1 dense epoch 60/100
+2026-12-06 18:08:48,821 __main__: seed 1 dense epoch 61/100
+2026-12-06 18:08:58,238 __main__: seed 1 dense epoch 62/100
+2026-12-06 18:09:07,643 __main__: seed 1 dense epoch 63/100
+2026-12-06 18:09:17,075 __main__: seed 1 dense epoch 64/100
+2026-12-06 18:09:26,811 __main__: seed 1 dense epoch 65/100
+2026-12-06 18:09:36,233 __main__: seed 1 dense epoch 66/100
+2026-12-06 18:09:45,646 __main__: seed 1 dense epoch 67/100
+2026-12-06 18:09:55,050 __main__: seed 1 dense epoch 68/100
+2026-12-06 18:10:04,462 __main__: seed 1 dense epoch 69/100
+2026-12-06 18:10:14,199 __main__: seed 1 dense epoch 70/100
+2026-12-06 18:10:23,615 __main__: seed 1 dense epoch 71/100
+2026-12-06 18:10:33,026 __main__: seed 1 dense epoch 72/100
+2026-12-06 18:10:42,447 __main__: seed 1 dense epoch 73/100
+2026-12-06 18:10:51,846 __main__: seed 1 dense epoch 74/100
+2026-12-06 18:11:01,591 __main__: seed 1 dense epoch 75/100
+2026-12-06 18:11:10,999 __main__: seed 1 dense epoch 76/100
+2026-12-06 18:11:20,418 __main__: seed 1 dense epoch 77/100
+2026-12-06 18:11:29,819 __main__: seed 1 dense epoch 78/100
+2026-12-06 18:11:39,252 __main__: seed 1 dense epoch 79/100
+2026-12-06 18:11:48,991 __main__: seed 1 dense epoch 80/100
+2026-12-06 18:11:58,408 __main__: seed 1 dense epoch 81/100
+2026-12-06 18:12:07,815 __main__: seed 1 dense epoch 82/100
+2026-12-06 18:12:17,221 __main__: seed 1 dense epoch 83/100
+2026-12-06 18:12:26,635 __main__: seed 1 dense epoch 84/100
+2026-12-06 18:12:36,377 __main__: seed 1 dense epoch 85/100
+2026-12-06 18:12:45,780 __main__: seed 1 dense epoch 86/100
+2026-12-06 18:12:55,195 __main__: seed 1 dense epoch 87/100
+2026-12-06 18:13:04,603 __main__: seed 1 dense epoch 88/100
+2026-12-06 18:13:14,030 __main__: seed 1 dense epoch 89/100
+2026-12-06 18:13:23,776 __main__: seed 1 dense epoch 90/100
+2026-12-06 18:13:33,192 __main__: seed 1 dense epoch 91/100
+2026-12-06 18:13:42,630 __main__: seed 1 dense epoch 92/100
+2026-12-06 18:13:52,034 __main__: seed 1 dense epoch 93/100
+2026-12-06 18:14:06,798 __main__: seed 1 dense epoch 94/100
+2026-12-06 18:14:16,538 __main__: seed 1 dense epoch 95/100
+2026-12-06 18:14:25,955 __main__: seed 1 dense epoch 96/100
+2026-12-06 18:14:35,366 __main__: seed 1 dense epoch 97/100
+2026-12-06 18:14:44,791 __main__: seed 1 dense epoch 98/100
+2026-12-06 18:14:54,202 __main__: seed 1 dense epoch 99/100
+2026-12-06 18:15:03,935 __main__: seed 1 dense epoch 100/100
+2026-12-06 18:15:40,489 __main__: seed 1 rule lpl done
+2026-12-06 18:16:06,673 __main__: seed 1 rule pred_off done

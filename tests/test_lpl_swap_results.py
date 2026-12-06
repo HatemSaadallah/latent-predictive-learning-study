@@ -3,8 +3,9 @@ from pathlib import Path
 
 import pytest
 
+from neuroscience_project.lpl.swap_config import CurveName, Rule
 from neuroscience_project.lpl.swap_figures import draw_figure
-from neuroscience_project.lpl.swap_results import CURVES, RULE_NAMES, load_swap_results, verdicts
+from neuroscience_project.lpl.swap_results import load_swap_results, verdicts
 
 
 def _write_rows(path: Path, swap_end: dict[int, float], logged_twice: bool = False) -> Path:
@@ -12,10 +13,10 @@ def _write_rows(path: Path, swap_end: dict[int, float], logged_twice: bool = Fal
     rows = []
     for seed, end in swap_end.items():
         rows.append({"step": 0, "seed": seed, "stage": "invariance", "invariance/cosine_x1": 0.9})
-        for rule in RULE_NAMES:
+        for rule in Rule:
             for step, fraction in ((0, 0.0), (400, 1.0)):
                 row: dict[str, object] = {"step": step, "seed": seed, "stage": "swap", "rule": rule}
-                for curve in CURVES:
+                for curve in CurveName:
                     gap = 1.0 + (end - 1.0) * fraction if curve == "swap" else 1.0
                     row[f"{curve}/p"] = 0.5 - (1.0 - gap) / 2
                     row[f"{curve}/n"] = -0.5 + (1.0 - gap) / 2

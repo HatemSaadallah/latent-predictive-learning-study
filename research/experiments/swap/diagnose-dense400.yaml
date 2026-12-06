@@ -1,0 +1,49 @@
+# POST-HOC DIAGNOSTIC 2, written after diagnostic 1 (diagnose-dense100.yaml): with 100 dense
+# epochs the W5 cosine rose from 0.11 / 0.30 to about 0.7 and was still rising at epoch 100, and
+# swap-position selectivity fell below 1 with LPL only. Identical to diagnose-dense100.yaml
+# except: 400 dense epochs, W5 logged every 20. Does the swap effect keep growing with
+# invariance? It does not replace the pre-registered run (config.yaml).
+
+seeds: [0, 1, 2, 3]
+device: cuda
+
+data:
+  root: data/cifar10
+  num_workers: 6
+
+# Stage-1 config and run folders (two HPC jobs: seeds 0-1 and 2-3).
+pretrain_config: research/experiments/swap/pretrain.yaml
+checkpoint_dirs:
+  - research/experiments/swap/runs/swap-pretrain-s01/checkpoints
+  - research/experiments/swap/runs/swap-pretrain-s23/checkpoints
+
+canvas:
+  slots: 13          # 13 x 32 = 416 rows: the conv map is 13 x 1, as Supp. Note S5
+  x1_slot: 0         # top end
+  centre_slot: 6
+  x2_slot: 12        # bottom end
+
+dense:
+  epochs: 400
+  batch_size: 1024
+  learning_rate: 0.02     # SGD; the Methods give 0.02 for the dense layer (stage 3)
+  output_units: 512
+  invariance_images: 1000 # first 1 000 validation images, for W5
+  invariance_every_epochs: 20
+
+swap:
+  swap_pairs: 16
+  control_pairs: 16
+  exposures: 400
+  measure_every: 10
+  conv_learning_rate: 1.0e-7
+  dense_learning_rate: 0.02
+  pair_seed_offset: 3000
+
+# RLAB_SMOKE=1: one seed, one dense epoch of three steps, five exposures measured every two.
+smoke:
+  seeds: [0]
+  dense_epochs: 1
+  dense_max_steps_per_epoch: 3
+  exposures: 5
+  measure_every: 2

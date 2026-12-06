@@ -2,19 +2,27 @@
 
 For unit i and pair k, P and N are fixed before any exposure as the pair's image with the larger
 and smaller response *at the measured position*, so every initial selectivity is positive.
+Everything here takes a `respond` function from canvases to outputs, so the real run and the
+positive control (cached conv maps) share one measurement path.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import torch
 from torch import Tensor
 from torch.nn import functional
 
-from neuroscience_project.lpl.swap_canvas import ImagePairs, Position, place_at
-from neuroscience_project.lpl.swap_config import CanvasSettings
+from neuroscience_project.lpl.swap_canvas import Curve, ImagePairs, Position, place_at
+from neuroscience_project.lpl.swap_config import CanvasSettings, CurveName
 from neuroscience_project.lpl.swap_train import SwapNetwork, responses
 
 MEASURE_BATCH_SIZE = 256
+Respond = Callable[[Tensor], Tensor]
+
+
+def network_respond(network: SwapNetwork) -> Respond:
+    return lambda canvases: responses(network, canvases, MEASURE_BATCH_SIZE)
 
 
 @dataclass(frozen=True)
@@ -24,17 +32,17 @@ class PairResponses:
     first: dict[Position, Tensor]
     second: dict[Position, Tensor]
 
+    def mapped(self, respond: Respond) -> "PairResponses":
+        """The same pairs passed through `respond` (e.g. a dense layer on cached maps)."""
+        with torch.no_grad():
+            first = {position: respond(value) for position, value in self.first.items()}
+            second = {position: respond(value) for position, value in self.second.items()}
+        return PairResponses(first, second)
 
-def pair_responses(
-    network: SwapNetwork, pairs: ImagePairs, canvas: CanvasSettings
-) -> PairResponses:
-    first = {}
-    second = {}
-    for position in Position:
-        first_canvases = place_at(pairs.first, position, canvas)
-        second_canvases = place_at(pairs.second, position, canvas)
-        first[position] = responses(network, first_canvases, MEASURE_BATCH_SIZE)
-        second[position] = responses(network, second_canvases, MEASURE_BATCH_SIZE)
+
+def pair_responses(respond: Respond, pairs: ImagePairs, canvas: CanvasSettings) -> PairResponses:
+    first = {p: respond(place_at(pairs.first, p, canvas)) for p in Position}
+    second = {p: respond(place_at(pairs.second, p, canvas)) for p in Position}
     return PairResponses(first, second)
 
 
@@ -67,17 +75,44 @@ class Preference:
         return preferred.mean(), not_preferred.mean()
 
 
-@torch.no_grad()
-def position_invariance(
-    network: SwapNetwork, images: Tensor, canvas: CanvasSettings
+def curve_metrics(
+    curves: list[Curve],
+    current: dict[CurveName, PairResponses],
+    preferences: dict[CurveName, Preference],
 ) -> dict[str, float]:
+    """`<curve>/p` and `<curve>/n`: the mean P and N responses of every curve."""
+    metrics = {}
+    for curve in curves:
+        preference = preferences[curve.name]
+        preferred, not_preferred = preference.preferred_and_not(
+            current[curve.name], curve.positions
+        )
+        metrics[f"{curve.name}/p"] = preferred.item()
+        metrics[f"{curve.name}/n"] = not_preferred.item()
+    return metrics
+
+
+def position_outputs(
+    respond: Respond, images: Tensor, canvas: CanvasSettings
+) -> dict[Position, Tensor]:
+    with torch.no_grad():
+        return {position: respond(place_at(images, position, canvas)) for position in Position}
+
+
+def invariance_metrics(outputs: dict[Position, Tensor]) -> dict[str, float]:
     """W5: cosine similarity and norm ratio of the outputs at X1 and X2 against the centre."""
-    centre = responses(network, place_at(images, Position.CENTRE, canvas), MEASURE_BATCH_SIZE)
+    centre = outputs[Position.CENTRE]
     metrics = {}
     for position in (Position.X1, Position.X2):
-        peripheral = responses(network, place_at(images, position, canvas), MEASURE_BATCH_SIZE)
+        peripheral = outputs[position]
         cosine = functional.cosine_similarity(peripheral, centre, dim=1).mean()
         norm_ratio = peripheral.norm(dim=1).mean() / centre.norm(dim=1).mean()
         metrics[f"invariance/cosine_{position}"] = cosine.item()
         metrics[f"invariance/norm_ratio_{position}"] = norm_ratio.item()
     return metrics
+
+
+def position_invariance(
+    network: SwapNetwork, images: Tensor, canvas: CanvasSettings
+) -> dict[str, float]:
+    return invariance_metrics(position_outputs(network_respond(network), images, canvas))

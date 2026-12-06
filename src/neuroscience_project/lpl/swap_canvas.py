@@ -12,7 +12,13 @@ import numpy as np
 import torch
 from torch import Tensor
 
-from neuroscience_project.lpl.swap_config import CanvasSettings
+from neuroscience_project.lpl.data import Cifar10Images, SplitName, cifar10_dataset, eval_transform
+from neuroscience_project.lpl.swap_config import (
+    CanvasSettings,
+    CurveName,
+    SwapConfig,
+    SwapStageSettings,
+)
 
 
 class Position(StrEnum):
@@ -69,19 +75,41 @@ class ImagePairs:
         return [Position.X2 if p is Position.X1 else Position.X1 for p in self.swap_positions]
 
 
+@dataclass(frozen=True)
+class Curve:
+    """One panel of Fig. 4b: some pairs, each measured at one position."""
+
+    name: CurveName
+    pairs: ImagePairs
+    positions: list[Position]
+
+
+@dataclass(frozen=True)
+class PairSets:
+    swap: ImagePairs
+    control: ImagePairs
+
+    def curves(self) -> list[Curve]:
+        return [
+            Curve(CurveName.SWAP, self.swap, self.swap.swap_positions),
+            Curve(CurveName.NONSWAP, self.swap, self.swap.nonswap_positions()),
+            Curve(CurveName.CONTROL, self.control, self.control.swap_positions),
+        ]
+
+
 def different_class_pairs(labels: np.ndarray, count: int, seed: int) -> list[tuple[int, int]]:
     """`count` disjoint index pairs, each from two classes, drawn in a seeded random order."""
     order = np.random.default_rng(seed).permutation(len(labels)).tolist()
     pairs: list[tuple[int, int]] = []
-    while len(pairs) < count:
-        if not order:
-            raise ValueError(f"cannot form {count} pairs of different classes")
+    while len(pairs) < count and order:
         first = order.pop(0)
         partner = next((index for index in order if labels[index] != labels[first]), None)
         if partner is None:
-            raise ValueError(f"cannot form {count} pairs of different classes")
+            break
         order.remove(partner)
         pairs.append((first, partner))
+    if len(pairs) < count:
+        raise ValueError(f"cannot form {count} pairs of different classes")
     return pairs
 
 
@@ -91,27 +119,53 @@ def alternating_positions(count: int) -> list[Position]:
     return [Position.X1] * half + [Position.X2] * (count - half)
 
 
+def slots_at(positions: list[Position], canvas: CanvasSettings) -> Tensor:
+    return torch.tensor([slot_of(position, canvas) for position in positions])
+
+
 def exposure_transitions(pairs: ImagePairs, canvas: CanvasSettings) -> tuple[Tensor, Tensor]:
     """One exposure: every swap pair's four saccades, as (canvases before, canvases after).
 
     At the swap position the identity changes during the saccade (a → b, b → a); at the
     non-swap position it does not (a → a, b → b). Every saccade ends at the centre.
     """
-    before = []
-    after = []
-    for index, (swap, nonswap) in enumerate(
-        zip(pairs.swap_positions, pairs.nonswap_positions(), strict=True)
-    ):
-        first = pairs.first[index : index + 1]
-        second = pairs.second[index : index + 1]
-        before += [place_at(first, swap, canvas), place_at(second, swap, canvas)]
-        after += [
-            place_at(second, Position.CENTRE, canvas),
-            place_at(first, Position.CENTRE, canvas),
-        ]
-        before += [place_at(first, nonswap, canvas), place_at(second, nonswap, canvas)]
-        after += [
-            place_at(first, Position.CENTRE, canvas),
-            place_at(second, Position.CENTRE, canvas),
-        ]
+    swap_slots = slots_at(pairs.swap_positions, canvas)
+    nonswap_slots = slots_at(pairs.nonswap_positions(), canvas)
+    first_at_centre = place_at(pairs.first, Position.CENTRE, canvas)
+    second_at_centre = place_at(pairs.second, Position.CENTRE, canvas)
+    before = [
+        place_on_canvas(pairs.first, swap_slots, canvas),
+        place_on_canvas(pairs.second, swap_slots, canvas),
+        place_on_canvas(pairs.first, nonswap_slots, canvas),
+        place_on_canvas(pairs.second, nonswap_slots, canvas),
+    ]
+    after = [second_at_centre, first_at_centre, first_at_centre, second_at_centre]
     return torch.cat(before), torch.cat(after)
+
+
+def validation_images(config: SwapConfig) -> Cifar10Images[Tensor]:
+    """The 10k validation images under the deterministic eval transform."""
+    return cifar10_dataset(SplitName.VAL, eval_transform(), config.data.root)
+
+
+def first_images(images: Cifar10Images[Tensor], count: int, device: torch.device) -> Tensor:
+    return torch.stack([images[index][0] for index in range(count)]).to(device)
+
+
+def load_pairs(
+    images: Cifar10Images[Tensor], settings: SwapStageSettings, seed: int, device: torch.device
+) -> PairSets:
+    """Swap and control pairs from the validation images, drawn with the seed."""
+    count = settings.swap_pairs + settings.control_pairs
+    labels = np.asarray(images.labels)
+    index_pairs = different_class_pairs(labels, count, seed + settings.pair_seed_offset)
+    first = torch.stack([images[a][0] for a, _ in index_pairs]).to(device)
+    second = torch.stack([images[b][0] for _, b in index_pairs]).to(device)
+    swap = slice(0, settings.swap_pairs)
+    control = slice(settings.swap_pairs, count)
+    swap_positions = alternating_positions(settings.swap_pairs)
+    control_positions = alternating_positions(settings.control_pairs)
+    return PairSets(
+        swap=ImagePairs(first[swap], second[swap], swap_positions),
+        control=ImagePairs(first[control], second[control], control_positions),
+    )

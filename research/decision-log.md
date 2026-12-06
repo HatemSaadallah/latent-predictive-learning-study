@@ -197,3 +197,48 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   800 epochs, Adam state saved) on the Bocconi HPC. Protocol, cutoffs W1–W5 and deviations
   D-W1–W3 written into the plan (§1.4, §2.3, §4.1) before any swap code ran. The cutoffs are the
   agent's; the researcher has not reviewed them.
+- Pre-registered swap run (`swap-exposure-s02`, `swap-exposure-s13`, code `6461f8a`, all exit 0):
+  W1 and W4 **falsified**, W2 and W3 supported only trivially (selectivity rose everywhere:
+  swap 1.10 ± 0.07, non-swap 1.27 ± 0.03, control 1.11 ± 0.04, mean ± s.e.m., n = 4). W5: the
+  dense outputs are barely position-invariant (cosine X1/Xc 0.11, X2/Xc 0.30), and the
+  stage-2 loss was still falling at epoch 10 in every seed.
+- researcher: "diagnose this i think we did something wrong or different", then "keep checking
+  and training until u match the paper results fully".
+- agent, post hoc (after seeing the results): diagnostics are run one change at a time, each in
+  its own config and run folder, reported next to the pre-registered run and never in place of
+  it; W1–W4 stay judged on the pre-registered run. Diagnostic 1, `diagnose-dense100.yaml`:
+  identical to `config.yaml` except 100 dense epochs and W5 logged every 5 epochs (was the dense
+  layer undertrained?). Known structural difference: the paper's 96-px images give a 3 × 3 map
+  per image that its 13 × 1 pooling averages into one cell; our 32-px images give one cell
+  with no averaging (D-W1).
+- agent, post hoc: positive control (`swap_control.py`, `run.sh control`, CPU, seed 0, conv
+  frozen; `controls/positive-control-seed0/controls.json`). A dense layer made position-invariant
+  by tying its 13 row blocks (cosine 0.93 / 0.97) still does not lower absolute selectivity:
+  after 400 exposures swap 1.98, non-swap 1.87, control 1.78 with LPL, and 2.27 / 1.94 / 1.86
+  with the predictive term off. The predictive term's effect is specific to the swap position
+  (−0.29 there against −0.07 and −0.08), so the pipeline carries the mechanism; the absolute
+  drop is masked by growth of every response difference. The stage-2 dense layer of the real run
+  repeats that run (1.18 / 1.26 / 1.15), so freezing the conv blocks does not change the result.
+  One seed only.
+- agent: checked and rejected an efficiency shortcut from code review (run the conv blocks on the
+  32 × 32 image and place its map in the slot). It is not equivalent: on the canvas, the image's
+  own map cell differs by 83 % (relative norm) from a 32 × 32 pass and the other 12 cells carry
+  more activity (×1.09) than it, because each 3 × 3 convolution spreads activity into the empty
+  rows (seed 0, 16 validation images).
+- Diagnostic 1 (`swap-dense100-s01`, `swap-dense100-s23`, code snapshot `code-diag1`), seeds 0
+  and 2 finished: W5 cosine X1 / X2 after 100 dense epochs 0.74 / 0.77 (seed 0) and
+  0.71 / 0.69 (seed 2), still rising at epoch 100. Selectivity after 400 exposures, LPL: swap
+  0.96 / 0.98, non-swap 1.12 / 1.14, control 1.05 / 1.08; P fell and N rose at the swap
+  position in both. Predictive term off: swap 1.17 / 1.21, non-swap 1.18 / 1.22.
+- Diagnostic 1 complete (both jobs exit 0; `figures/diagnose-dense100/`, n = 4, mean ± s.d.):
+  W5 cosine X1 / X2 0.68 ± 0.05 / 0.72 ± 0.04. Selectivity after 400 exposures, LPL: swap
+  0.90 ± 0.08 (per seed 0.96, 0.83, 0.98, 0.83), non-swap 1.10 ± 0.06, control 1.03 ± 0.04;
+  predictive term off: swap 1.15 ± 0.05, non-swap 1.20 ± 0.06, control 1.11 ± 0.04. At the
+  swap position P fell and N rose in all four seeds (the direction of W4). The swap curve is
+  below the non-swap curve in every seed, but no seed reaches the W1 cutoff of 0.8. Post hoc:
+  W1–W4 stay judged on the pre-registered run.
+- agent, post hoc: diagnostic 2, `diagnose-dense400.yaml`, identical to `diagnose-dense100.yaml`
+  except 400 dense epochs (W5 every 20). Question: does the swap effect keep growing as the
+  dense layer becomes more position-invariant? About 65 min per seed on a 4g.40gb slice.
+  Code snapshot from the working tree after the /simplify refactor, which reproduces the earlier
+  verdicts and aggregates exactly and the positive control to 4e-7.

@@ -23,7 +23,7 @@ from neuroscience_project.lpl.data import (
 )
 from neuroscience_project.lpl.rule import LPLConfig, layer_local_step, lpl_layer_loss
 from neuroscience_project.lpl.swap_canvas import Position, place_at, place_on_canvas
-from neuroscience_project.lpl.swap_config import SwapConfig
+from neuroscience_project.lpl.swap_config import Rule, SwapConfig
 
 DENSE_PREFIX = "dense"
 SWAP_PREFIX = "exposure"
@@ -125,7 +125,7 @@ def train_dense_epoch(
 ) -> EpochMeans:
     """One stage-2 epoch (or `max_steps_per_epoch` batches in a smoke run)."""
     device = next(network.dense.parameters()).device
-    lpl = config.lpl_config(predictive=True)
+    lpl = config.lpl_config(Rule.LPL)
     epoch_means = EpochMeans()
     for images, _ in loader:
         before, after = saccade_canvases(images.to(device, non_blocking=True), config, generator)

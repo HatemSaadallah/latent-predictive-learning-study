@@ -17,15 +17,15 @@ from matplotlib.lines import Line2D
 from matplotlib.typing import LineStyleType
 
 from neuroscience_project.lpl.convnet_figures import SeriesStyle
+from neuroscience_project.lpl.swap_config import CurveName, Rule
 from neuroscience_project.lpl.swap_results import (
-    CURVES,
-    RULE_NAMES,
     SeedCurve,
     SwapResults,
     load_swap_results,
     summary,
     verdicts,
 )
+from neuroscience_project.lpl.toy_figure_data import Band, seed_spread
 from neuroscience_project.lpl.toy_figures import PRIMARY_INK, SECONDARY_INK, style_axes, title_block
 from neuroscience_project.slides.style import HEBBIAN, apply_style, save_figure
 
@@ -35,13 +35,13 @@ LPL_COLOUR = "#CC79A7"
 P_COLOUR = "#C0504D"
 N_COLOUR = "#1F5A99"
 RULE_STYLE = {
-    "lpl": SeriesStyle("LPL (paper's rule)", LPL_COLOUR, "-"),
-    "pred_off": SeriesStyle("Pred. off (not in paper)", HEBBIAN, "--"),
+    Rule.LPL: SeriesStyle("LPL (paper's rule)", LPL_COLOUR, "-"),
+    Rule.PRED_OFF: SeriesStyle("Pred. off (not in paper)", HEBBIAN, "--"),
 }
 PANEL_TITLES = {
-    "swap": "Swap objects, swap position",
-    "nonswap": "Swap objects, non-swap position",
-    "control": "Control objects, swap position",
+    CurveName.SWAP: "Swap objects, swap position",
+    CurveName.NONSWAP: "Swap objects, non-swap position",
+    CurveName.CONTROL: "Control objects, swap position",
 }
 
 
@@ -53,14 +53,14 @@ def draw_band(
     dash: LineStyleType,
 ) -> None:
     """Seed mean with a ± s.e.m. band (seeds are rows)."""
-    mean = per_seed.mean(axis=0)
-    sem = per_seed.std(axis=0, ddof=1) / numpy.sqrt(per_seed.shape[0])
-    ax.fill_between(exposures, mean - sem, mean + sem, color=colour, alpha=0.2, linewidth=0)
-    ax.plot(exposures, mean, color=colour, linestyle=dash, linewidth=2)
+    spread = seed_spread(exposures, per_seed)
+    low, high = spread.band(Band.SEM)
+    ax.fill_between(exposures, low, high, color=colour, alpha=0.2, linewidth=0)
+    ax.plot(exposures, spread.mean, color=colour, linestyle=dash, linewidth=2)
 
 
-def draw_selectivity(ax: Axes, results: SwapResults, curve: str) -> None:
-    for rule in RULE_NAMES:
+def draw_selectivity(ax: Axes, results: SwapResults, curve: CurveName) -> None:
+    for rule in Rule:
         style = RULE_STYLE[rule]
         seed_curves = results.seed_curves(rule, curve)
         per_seed = numpy.stack([c.selectivity() for c in seed_curves])
@@ -78,8 +78,12 @@ def draw_responses(ax: Axes, seed_curves: list[SeedCurve]) -> None:
     draw_band(ax, exposures, numpy.stack([p for p, _ in centred]), P_COLOUR, "-")
     draw_band(ax, exposures, numpy.stack([n for _, n in centred]), N_COLOUR, "-")
     ax.axhline(0.0, color=SECONDARY_INK, linewidth=1, linestyle=":")
-    ax.text(exposures[-1], centred[0][0][-1] + 0.08, "P", color=P_COLOUR, ha="right")
-    ax.text(exposures[-1], centred[0][1][-1] - 0.15, "N", color=N_COLOUR, ha="right")
+    # P starts at +0.5 and N at -0.5, so the band around 0 stays free for the key.
+    handles = [
+        Line2D([], [], color=P_COLOUR, linewidth=2, label="P, preferred"),
+        Line2D([], [], color=N_COLOUR, linewidth=2, label="N, non-preferred"),
+    ]
+    ax.legend(handles=handles, loc="center right", frameon=False, fontsize=10)
     ax.set_title("Responses at the swap position (4c)", color=PRIMARY_INK, fontsize=12)
     style_axes(ax, "swap exposures", "response (rel. to initial P − N)")
 
@@ -87,9 +91,9 @@ def draw_responses(ax: Axes, seed_curves: list[SeedCurve]) -> None:
 def draw_figure(results: SwapResults, out_dir: Path) -> list[Path]:
     apply_style()
     fig, axes = plt.subplots(1, 4, figsize=(17, 5))
-    for ax, curve in zip(axes[:3], CURVES, strict=True):
+    for ax, curve in zip(axes[:3], CurveName, strict=True):
         draw_selectivity(ax, results, curve)
-    draw_responses(axes[3], results.seed_curves("lpl", "swap"))
+    draw_responses(axes[3], results.seed_curves(Rule.LPL, CurveName.SWAP))
     handles = [
         Line2D([], [], color=style.colour, linestyle=style.dash, linewidth=2, label=style.label)
         for style in RULE_STYLE.values()
@@ -108,8 +112,8 @@ def draw_figure(results: SwapResults, out_dir: Path) -> list[Path]:
 
 def aggregate_rows(results: SwapResults) -> list[dict[str, str | float]]:
     rows: list[dict[str, str | float]] = []
-    for rule in RULE_NAMES:
-        for curve in CURVES:
+    for rule in Rule:
+        for curve in CurveName:
             stats = summary(results.final_selectivity(rule, curve))
             rows.append({"rule": rule, "metric": f"selectivity_end/{curve}", **stats})
     for name in sorted(next(iter(results.invariance.values()))):

@@ -15,17 +15,12 @@ in turn, and writes into the run folder (`$RLAB_RUN_DIR`):
 """
 
 import argparse
-import json
 import logging
-import os
-import random
 import time
 from pathlib import Path
 
-import numpy
 import torch
 
-from neuroscience_project.envinfo import RUN_DIR_VARIABLE, find_uv_lock, write_env_info
 from neuroscience_project.lpl.convnet import Condition, set_learning_rate
 from neuroscience_project.lpl.convnet_config import ConvNetConfig, load_convnet_config
 from neuroscience_project.lpl.convnet_eval import (
@@ -43,45 +38,17 @@ from neuroscience_project.lpl.convnet_train import (
     save_checkpoint,
     train_epoch,
 )
-from neuroscience_project.run_manifest import write_input_manifest
+from neuroscience_project.lpl.run_setup import (
+    CHECKPOINT_DIR_NAME,
+    resolve_device,
+    seed_everything,
+    start_run,
+)
 from neuroscience_project.tracking import MetricsWriter
 
 log = logging.getLogger(__name__)
 
-RESOLVED_CONFIG_FILE_NAME = "config.resolved.json"
-CHECKPOINT_DIR_NAME = "checkpoints"
 MEBIBYTE = 2**20
-EXPERIMENT_SCRIPT_NAME = "run.sh"
-PLAN_FILE_NAME = "reproduction-plan.md"
-PACKAGE_DIR = Path(__file__).resolve().parents[1]
-
-
-def experiment_inputs(config_path: Path) -> tuple[list[Path], Path]:
-    """The files a conv-net run depends on, and the project root they live under."""
-    experiment_dir = config_path.parent
-    lock_path = find_uv_lock(experiment_dir)
-    files = [
-        config_path,
-        experiment_dir / EXPERIMENT_SCRIPT_NAME,
-        experiment_dir.parent / PLAN_FILE_NAME,
-        lock_path,
-        *PACKAGE_DIR.rglob("*.py"),
-    ]
-    return files, lock_path.parent
-
-
-def seed_everything(seed: int) -> None:
-    """Seed Python, NumPy and torch (CPU and every CUDA device)."""
-    random.seed(seed)
-    numpy.random.seed(seed)
-    torch.manual_seed(seed)
-
-
-def resolve_device(name: str) -> torch.device:
-    device = torch.device(name)
-    if device.type == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError(f"the config asks for {name}, but torch sees no CUDA device")
-    return device
 
 
 def peak_gpu_mebibytes(device: torch.device) -> dict[str, float]:
@@ -202,13 +169,7 @@ def main() -> None:
         config = config.for_smoke()
     if args.timing:
         config = config.for_timing()
-    run_dir = Path(os.environ.get(RUN_DIR_VARIABLE, "."))
-    run_dir.mkdir(parents=True, exist_ok=True)
-    write_env_info(run_dir)
-    input_files, project_root = experiment_inputs(args.config)
-    write_input_manifest(run_dir, input_files, project_root)
-    resolved = json.dumps(config.model_dump(mode="json"), indent=2)
-    (run_dir / RESOLVED_CONFIG_FILE_NAME).write_text(resolved + "\n")
+    run_dir = start_run(args.config, config)
     log.info(
         "condition %s, seeds %s, %d epochs", config.condition, config.seeds, config.training.epochs
     )

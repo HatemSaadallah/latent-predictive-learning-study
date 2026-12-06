@@ -1,0 +1,57 @@
+slurm job 810755 on gnode04, code 6461f8ada9cecba484ba8cbc82d33d4dd987a44c
+Sun Dec  6 15:22:36 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100 80GB PCIe          On  |   00000000:CA:00.0 Off |                   On |
+| N/A   40C    P0             44W /  300W |     237MiB /  81920MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| MIG devices:                                                                            |
++------------------+----------------------------------+-----------+-----------------------+
+| GPU  GI  CI  MIG |              Shared Memory-Usage |        Vol|        Shared         |
+|      ID  ID  Dev |                Shared BAR1-Usage | SM     Unc| CE ENC  DEC  OFA  JPG |
+|                  |                                  |        ECC|                       |
+|==================+==================================+===========+=======================|
+|  0    1   0   0  |             135MiB / 40192MiB    | 56      0 |  4   0    2    0    0 |
+|                  |               0MiB / 24531MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+2026-12-06 15:24:19,868 neuroscience_project.envinfo: recorded environment in /home/<student-id>/lpl-repro/code-6461f8a/research/experiments/swap/runs/swap-exposure-s02/env.json (torch 2.14.1+cu126)
+2026-12-06 15:24:48,037 __main__: seed 0 dense epoch 1/10
+2026-12-06 15:24:57,462 __main__: seed 0 dense epoch 2/10
+2026-12-06 15:25:06,881 __main__: seed 0 dense epoch 3/10
+2026-12-06 15:25:16,302 __main__: seed 0 dense epoch 4/10
+2026-12-06 15:25:25,727 __main__: seed 0 dense epoch 5/10
+2026-12-06 15:25:35,145 __main__: seed 0 dense epoch 6/10
+2026-12-06 15:25:44,551 __main__: seed 0 dense epoch 7/10
+2026-12-06 15:25:53,962 __main__: seed 0 dense epoch 8/10
+2026-12-06 15:26:03,362 __main__: seed 0 dense epoch 9/10
+2026-12-06 15:26:12,782 __main__: seed 0 dense epoch 10/10
+2026-12-06 15:26:41,542 __main__: seed 0 rule lpl done
+2026-12-06 15:27:07,680 __main__: seed 0 rule pred_off done
+2026-12-06 15:27:18,433 __main__: seed 2 dense epoch 1/10
+2026-12-06 15:27:27,846 __main__: seed 2 dense epoch 2/10
+2026-12-06 15:27:37,267 __main__: seed 2 dense epoch 3/10
+2026-12-06 15:27:46,685 __main__: seed 2 dense epoch 4/10
+2026-12-06 15:27:56,110 __main__: seed 2 dense epoch 5/10
+2026-12-06 15:28:05,526 __main__: seed 2 dense epoch 6/10
+2026-12-06 15:28:14,941 __main__: seed 2 dense epoch 7/10
+2026-12-06 15:28:24,357 __main__: seed 2 dense epoch 8/10
+2026-12-06 15:28:33,765 __main__: seed 2 dense epoch 9/10
+2026-12-06 15:28:43,194 __main__: seed 2 dense epoch 10/10
+2026-12-06 15:29:25,673 __main__: seed 2 rule lpl done
+2026-12-06 15:29:51,838 __main__: seed 2 rule pred_off done

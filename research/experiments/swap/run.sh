@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Swap experiment (Fig. 4). Usage: run.sh pretrain [seed ...] | run.sh swap [seed ...]
-# - pretrain: the bias-free layer-local LPL network on CIFAR-10 (pretrain.yaml), 800 epochs.
-# - swap: the dense layer on the canvas, then the swap exposures (config.yaml), on the
-#   checkpoints that config names.
+# Swap experiment (Fig. 4). Usage:
+#   run.sh pretrain [seed ...]            the bias-free layer-local LPL network (pretrain.yaml)
+#   run.sh swap [other.yaml] [seed ...]   dense layer, then swap exposures (config.yaml, or a
+#                                         diagnostic config next to it, e.g. diagnose-dense100.yaml)
+#   run.sh control <seed> <dense.pt>      the positive control on a stage-2 dense checkpoint (CPU)
 # rlab sets RLAB_RUN_DIR and RLAB_METRICS, and RLAB_SMOKE=1 for a smoke run. LPL_NUM_WORKERS
 # overrides the data-loader worker count.
 set -euo pipefail
@@ -20,10 +21,19 @@ case "$stage" in
         ;;
     swap)
         module=neuroscience_project.lpl.swap_run
-        args=(--config "$experiment_dir/config.yaml")
+        config=config.yaml
+        if [[ $# -ge 1 && "$1" == *.yaml ]]; then
+            config="$1"
+            shift
+        fi
+        args=(--config "$experiment_dir/$config")
+        ;;
+    control)
+        exec uv run --frozen python -m neuroscience_project.lpl.swap_control \
+            --config "$experiment_dir/config.yaml" --seed "$1" --dense "$2"
         ;;
     *)
-        echo "unknown stage: $stage (pretrain | swap)" >&2
+        echo "unknown stage: $stage (pretrain | swap | control)" >&2
         exit 2
         ;;
 esac

@@ -169,6 +169,27 @@ The verdicts are the same at n = 3 (seeds 0–2, judged before seed 3 existed) a
     fails for lack of invariance, not collapse. What does not reproduce is the LPL–Pred. off
     ordering.
 
+**Compared with the authors' released code and its saved output (2026-12-06, post hoc).**
+Neither failure comes from a difference between our code and theirs, and neither verdict is
+changed by what follows.
+
+- **Code.** Their `eval.py` measures both quantities as ours does: features after ReLU and
+  max-pooling, averaged over space, test images in batches of 256, participation ratio centred
+  per batch and averaged. Their ablations only set one coefficient to zero (`--pull_coeff 0.`,
+  `--push_coeff 0.`, `--decorr_coeff 0.`), as ours do.
+- **C3.** In the published ED Fig. 9d and in the saved output of their notebook
+  `3 - Deep nets.ipynb` (mean-activity cell), the Hebb. off point at block 1 is visibly above
+  zero, about 0.05 against LPL's 0.65 (read by eye). Ours is 0.042 against 0.672
+  (`convnet_aggregates.csv`, `test/mean_act`, n = 4). So our block-1 value matches the paper's
+  figure, and the "< 1 % at every block" cutoff asked for more than the figure shows. The
+  criterion was ours and stays failed as written.
+- **C5.** The saved output of the same notebook (dimensionality cell, `dataset = 'cifar10'`,
+  one run, log axis) shows LPL at about 34 and Pred. off at about 23 (read by eye): the same
+  values and the same ordering as ours (34.2 and 23.4, `test/dim_pr`, block 8, n = 4). The
+  published ED Fig. 9c shows the other ordering (about 14.5 and 27). We reproduce what the
+  released code produces; we cannot tell how the published panel was made, because the
+  release is a single commit and does not say which networks the panel used.
+
 ### 2.6 Other observations (not pre-registered)
 
 - **Augmentation invariance** (`final/invariance`, validation split): LPL's last block responds

@@ -297,3 +297,10 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   protocol's dense stage took 400 steps at 1024 pairs (run metrics), and the notebook protocol
   about 3 100 at 128. The swap write-up (results §3.4–3.6, README, deck, notebook 3) uses the
   CIFAR-10 counts.
+- 2026-12-06 21:25 · agent: checked the two conv-net failures against the authors' code and
+  the saved outputs of their notebook `3 - Deep nets.ipynb` (post hoc, nothing run). Measurement
+  and ablation code match ours. C3: block-1 Hebb. off activity is about 7 % of LPL's in the
+  published ED 9d and in their notebook, like our 6.2 %; the cutoff "< 1 % at every block" was
+  stricter than the figure. C5: their notebook's saved CIFAR-10 output shows LPL ≈ 34 and
+  Pred. off ≈ 23 (by eye), our values and ordering; the published ED 9c shows the reverse.
+  Both verdicts stay failed as pre-registered; results §2.5 records the comparison.

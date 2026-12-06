@@ -124,5 +124,8 @@ from it (e.g. a symmetric predictive loss with no stop-gradient). What still dif
 
 - Paper figures in the deck are used under CC BY 4.0, credited on each slide.
 - CIFAR-10: Krizhevsky (2009).
-- The reproduction code is my own. It was written against the paper and the authors' public
-  code (`fmi-basel/latent-predictive-learning`), and the notes record where the two differ.
+- Code: MIT licence ([`LICENSE`](LICENSE)), © 2026 Hatem Saadallah and Nour Jennane. It was
+  written against the paper and the authors' public code (`fmi-basel/latent-predictive-learning`,
+  also MIT), and the notes record where the two differ.
+- Runs, checkpoints and test records (public, MIT):
+  https://huggingface.co/datasets/HatemSaadallah/lpl-reproduction-runs

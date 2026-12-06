@@ -16,11 +16,11 @@ Nour Jennane. It covers:
 | Fig. 2b: Hebbian-only and Oja switch to the fast feature | above σ_y ≈ 1 | χ ≤ 0.003 above σ_y = 1.33 | reproduced |
 | Fig. 2c: predictive-only neuron collapses | activity → 0 | 4 · 10⁻⁸ | reproduced |
 | ED Fig. 8a–b: crossovers | LPL tracks the predictable feature | yes, switch at P = 0.5 | reproduced |
-| CIFAR-10 layer-local VGG-11, last-layer readout, LPL | 59.4 ± 0.4 % | **60.2 ± 0.5 %** (3 seeds, test set) | reproduced |
-| Same, supervised (layer-local) / pixels | 81.7 / 35.9 % | 81.8 / 35.9 % | reproduced |
-| ED Fig. 9a–b: ablation readouts by layer | Pred. off ≈ 21, Decorr. off ≈ 21, Hebb. off 10, shuffled ≈ 36 | 20.9, 19.5, 10.0, 35.8 % | reproduced |
+| CIFAR-10 layer-local VGG-11, last-layer readout, LPL | 59.4 ± 0.4 % | **59.7 ± 0.6 %** (4 seeds, test set, ± s.e.m.) | reproduced |
+| Same, supervised (layer-local) / pixels | 81.7 / 35.9 % | 82.0 / 35.9 % | reproduced |
+| ED Fig. 9a–b: ablation readouts by layer | Pred. off ≈ 21, Decorr. off ≈ 21, Hebb. off 10, shuffled ≈ 36 | 20.8, 19.8, 10.0, 35.4 % | reproduced |
 | ED Fig. 9c: Decorr. off is one-dimensional | PR ≈ 1 | PR 1.01 | reproduced |
-| ED Fig. 9c: Pred. off has a higher PR than LPL | ≈ 27 vs ≈ 14.5 | **24 vs 34** | **not reproduced** |
+| ED Fig. 9c: Pred. off has a higher PR than LPL | ≈ 27 vs ≈ 14.5 | **23 vs 34**, also measured exactly as the paper's code | **not reproduced** |
 
 Pre-registered tests: 13 of 15 criteria hold. The two that fail are
 1. Hebb. off keeps 6 % of LPL's activity in block 1. It is collapsed everywhere else, and
@@ -76,19 +76,28 @@ seed on an H200):
     bash research/experiments/convnet/run.sh lpl 0 1 2      # also pred_off, hebb_off, decorr_off,
                                                             # lpl_shuffled, supervised, random_init, pixels
 
-The runs in this repository ran on Hugging Face Jobs:
+Seeds 0–2 ran on Hugging Face Jobs:
 - `push_code_hf.sh` uploads a code snapshot to a private dataset;
 - `launch_hf.sh <run name> h200 <condition> <seeds>` starts a job;
 - the job sends its run folder back to the dataset.
 
-**One-time test evaluation, then the figures and aggregates:**
+Seed 3 ran on the Bocconi HPC (Slurm), from a `git archive` snapshot of the code:
+`sbatch --job-name=<run name> research/experiments/convnet/slurm_job.sh <run name> <condition> 3`.
 
-    RLAB_METRICS=research/experiments/convnet/runs/test-eval/metrics.jsonl \
-    uv run python -m neuroscience_project.lpl.convnet_test --config research/experiments/convnet/config.yaml \
-        --checkpoints research/experiments/convnet/runs/e800-* --pixel-seeds 0 1 2
-    uv run python -m neuroscience_project.lpl.convnet_figures \
-        --runs research/experiments/convnet/runs/e800-* research/experiments/convnet/runs/baseline-* \
-        --test-metrics research/experiments/convnet/runs/test-eval/metrics.jsonl \
+**Test evaluation, then the figures and aggregates.** Each record is written once. The
+readout of seeds 0–2 and of seed 3 went into separate records, because seed 3 was added later:
+
+    R=research/experiments/convnet/runs
+    C=research/experiments/convnet/config.yaml
+    RLAB_METRICS=$R/test-eval/metrics.jsonl uv run python -m neuroscience_project.lpl.convnet_test \
+        --config $C --checkpoints $R/e800-*-s[012] $R/baseline-random_init --pixel-seeds 0 1 2
+    RLAB_METRICS=$R/test-eval-s3/metrics.jsonl uv run python -m neuroscience_project.lpl.convnet_test \
+        --config $C --checkpoints $R/e800-*-s3 $R/baseline-random_init-s3 --pixel-seeds 3
+    RLAB_METRICS=$R/test-representation/metrics.jsonl uv run python -m neuroscience_project.lpl.convnet_test \
+        --config $C --measure representation --checkpoints $R/e800-* $R/baseline-random_init*
+    uv run python -m neuroscience_project.lpl.convnet_figures --runs $R/e800-* $R/baseline-* \
+        --test-metrics $R/test-eval/metrics.jsonl $R/test-eval-s3/metrics.jsonl \
+            $R/test-representation/metrics.jsonl \
         --out research/experiments/convnet/figures
 
 `convnet_test` refuses to run if its metrics file already exists, so the test set cannot be
@@ -101,11 +110,15 @@ scored twice by accident.
 ## Deviations from the paper (short list)
 
 The full list is in [`reproduction-plan.md`](research/experiments/reproduction-plan.md) §4.
-- 3 seeds instead of 4.
-- Training is monitored on a validation split, never the test set.
-- Activity and dimensionality are measured on validation data.
-- The deep-net predictive loss is symmetric, as in the official code, with no stop-gradient.
-- GPUs: H200 with TF32 convolutions.
+Matched to the paper: 4 seeds, 800 epochs, mean ± s.e.m., the same 40k/10k split, the same
+probe protocol, and activity and dimensionality on the test images as its `eval.py`. Where the
+paper's text and its code disagree, the code is followed, because the published numbers come
+from it (e.g. a symmetric predictive loss with no stop-gradient). What still differs:
+- training is monitored on a validation split, never the test set (the code scores test every
+  epoch; this does not touch the final numbers);
+- GPUs and libraries: seeds 0–2 on H200 (TF32 convolutions), seed 3 on an A100 MIG slice,
+  PyTorch 2.14 instead of 1.11, torchvision blur instead of cv2;
+- scope: CIFAR-10 layer-local only, plus a random-init baseline the paper does not have.
 
 ## Licence and credits
 

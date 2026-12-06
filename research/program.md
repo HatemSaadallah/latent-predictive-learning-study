@@ -24,11 +24,12 @@ Reproduced (plan: `experiments/reproduction-plan.md`):
 - Toy: a laptop CPU (done, run r4 of card r0011).
 - Conv net: originally 48 HPC slice-hours; run instead on Hugging Face Jobs H200 GPUs,
   18 runs of 800 epochs (≈ 45 min each), ≈ $100 in total including timing and one failed
-  launch (decision log, 2026-12-05). Test evaluation on the laptop CPU.
+  launch (decision log, 2026-12-05); seed 3 (6 runs, ≈ 2.7 h each) on the Bocconi HPC
+  (2026-12-06), to match the paper's n = 4. Test evaluation on the laptop CPU.
 
 ## Open questions
 
-- Our LPL last-layer participation ratio (~34) is more than twice the paper's visual estimate
-  (~14.5), and above Pred. off's, which reverses the paper's ordering (see `experiments/results.md`).
-  The paper does not print the PR batch size it plotted; ours is the code's per-256-batch
-  average on the validation split.
+- Our LPL last-layer participation ratio (34.2) is more than twice the paper's visual estimate
+  (~14.5), and above Pred. off's (23.4), which reverses the paper's ordering. Measuring it as
+  the paper's `eval.py` does (test images, batches of 256) gives the same numbers, so the split
+  and the estimator are ruled out (`experiments/results.md` §2.5).

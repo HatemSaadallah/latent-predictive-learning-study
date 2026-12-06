@@ -71,9 +71,13 @@ class ConditionRuns:
         names = [f"{metric}_l{block}" for block in BLOCKS]
         return self._spread(self.final, names)
 
-    def test_by_block(self) -> SeedSpread:
-        names = [f"probe_acc_l{block}" for block in BLOCKS]
+    def test_by_block(self, metric: str = "probe_acc") -> SeedSpread:
+        """A test-set metric per block (`metric` without `_l`): readout or representation."""
+        names = [f"{metric}_l{block}" for block in BLOCKS]
         return self._spread(self.test, names)
+
+    def has_test(self, metric: str) -> bool:
+        return any(f"{metric}_l1" in row for row in self.test.values())
 
     def test_pixels(self) -> SeedSpread:
         return self._spread(self.test, [PIXEL_METRIC])
@@ -112,19 +116,25 @@ def add_training_run(runs: dict[Condition, ConditionRuns], run_dir: Path) -> Non
 
 
 def add_test_record(runs: dict[Condition, ConditionRuns], metrics_path: Path) -> None:
+    """Merge one test record; several records may cover one seed, but never the same metric."""
     for row in read_rows(metrics_path):
         condition = Condition(str(row["condition"]))
         record = runs.setdefault(condition, ConditionRuns(condition))
         seed = int(row["seed"])
-        if seed in record.test:
-            raise ValueError(f"{condition} seed {seed} was scored on the test set twice")
-        record.test[seed] = _stripped(row, TEST_PREFIX)
+        scores = _stripped(row, TEST_PREFIX)
+        seen = record.test.setdefault(seed, {})
+        repeated = sorted(seen.keys() & scores.keys())
+        if repeated:
+            raise ValueError(
+                f"{condition} seed {seed} was scored on the test set twice: {repeated}"
+            )
+        seen.update(scores)
 
 
-def load_results(run_dirs: list[Path], test_metrics: Path | None) -> dict[Condition, ConditionRuns]:
+def load_results(run_dirs: list[Path], test_metrics: list[Path]) -> dict[Condition, ConditionRuns]:
     runs: dict[Condition, ConditionRuns] = {}
     for run_dir in run_dirs:
         add_training_run(runs, run_dir)
-    if test_metrics is not None:
-        add_test_record(runs, test_metrics)
+    for metrics_path in test_metrics:
+        add_test_record(runs, metrics_path)
     return runs

@@ -233,8 +233,8 @@ the variance, log and covariance terms always run in fp32.
 | D-S1 | STL-10 (Fig. 3, Table 1) and CIFAR-10 (ED Fig. 9) | CIFAR-10 only | STL-10 numbers are not reproduced |
 | D-S2 | Layer-local and end-to-end | layer-local only | the 11-point end-to-end gain is not tested |
 | D-S3 | Baselines: negative-sample (contrastive), supervised (layer-local and end-to-end), pixels | supervised layer-local and pixels; negative-sample and end-to-end supervised dropped; **random-init frozen net added** | no contrastive comparison |
-| D-S4 | n = 4 seeds (conv) | n = 3 | wider s.e.m.; criteria require all-seed agreement instead |
-| D-S5 | Hardware: Quadro RTX 5000 / V100 / A100 | MIG `4g.40gb` slices (HPC) | none expected beyond nondeterminism |
+| D-S4 | n = 4 seeds (conv) | **Resolved 2026-12-06: n = 4** (seed 3 added after the 3-seed results; all four reported) | none; the pre-registered criteria were judged on seeds 0-2 first, and are re-checked on all four |
+| D-S5 | Hardware: Quadro RTX 5000 / V100 / A100 | seeds 0-2: H200 (HF Jobs); seed 3: MIG `4g.40gb` slice of an A100 80GB (HPC) | none expected beyond nondeterminism |
 | D-S6 | IT swap, SNN, 3D Shapes, Supp. S3/S4 | not run | talk background only |
 
 ### 4.2 Training budget (fixed by r0010)
@@ -254,13 +254,13 @@ the variance, log and covariance terms always run in fp32.
 | D-C6 | lr cosine to 0 | 10-epoch warmup from 0, cosine to 1e-6 | **code** (over E epochs) | as above |
 | D-C7 | Eq. 8 decay "− η_w ΣW²" (sign typo) | + decay | **code** | the printed sign would make weights grow |
 | D-C8 | augmentations: crop, blur, jitter, flip | + RandomGrayscale(0.2) | **code** | as above |
-| D-C9 | activity on the "validation set"; PR split unnamed | activity and PR on the **test** set | **paper text: 10k validation split** | keeps the test set untouched until the one final evaluation; PR still per batch of 256 as in the code |
+| D-C9 | activity on the "validation set"; PR split unnamed | activity and PR on the **test** set | **both; the test-set values (as the code that drew ED 9c-d) are the ones compared with the paper** (changed 2026-12-06) | measured once from the final networks, after training; PR per batch of 256 as in the code |
 | D-C10 | – | online probe scored on the **test** set every epoch | monitoring probe on the 8k/2k **validation** split only | never look at test to choose anything |
 | D-C11 | – | Hebb. off PR NaN plotted as 0 | reported as undefined | NaN is not 0 |
 | D-C12 | ED 9a pixel line ≈ 0.36 | notebook hard-codes 0.32 | our measured pixel probe next to Table 1's 0.359 | the 0.32 is the STL-10 value |
 | D-C13 | ED 8a/8b caption: ± SEM | plots ± 1 s.d. | **code** (± 1 s.d.), labelled | the published curves show s.d. |
 | D-C14 | "ten random seeds" (toy) | 10 unseeded repetitions | 10 explicit seeds (0–9) | original seeds are unavailable; we record ours |
-| D-C15 | conv error bars ± s.e.m. (n = 4) | – | figures ± s.d. with seed points (card r0016); tables also give s.e.m. | n = 3 makes s.e.m. look tighter than the evidence |
+| D-C15 | conv error bars ± s.e.m. (n = 4) | – | tables: mean ± s.e.m. (n = 4) as the paper, with s.d. and min-max; figures show every seed | matches the paper's error bars |
 
 ### 4.4 Software and data handling
 

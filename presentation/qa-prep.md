@@ -17,11 +17,11 @@ Both failures are about the *size* of a collapse diagnostic. Neither is about re
 accuracy or which ablation fails how.
 
 - **C3 (Hebb. off: activity < 1 % of LPL's in every block).**
-  - What failed: blocks 2–8 are at 0.01–0.4 % of LPL's activity, but block 1 keeps 6.4 %
-    (0.044 vs 0.684).
+  - What failed: blocks 2–8 are at 0.01–0.4 % of LPL's activity, but block 1 keeps 6.2 %
+    (0.042 vs 0.672, test images, 4 seeds).
   - The network is still collapsed by every other measure:
     - readout at chance (10.0 %) in every block;
-    - 51–79 % dead units;
+    - 50–80 % dead units;
     - zero variance across images from block 2 on.
   - Why block 1 keeps a little activity: probably because it sees the raw, augmented pixels.
     The predictive term shrinks the response differences, and its gradient shrinks with them,
@@ -31,27 +31,31 @@ accuracy or which ablation fails how.
     paper does not state one. The claim "without the Hebbian term the network collapses"
     holds. I report the criterion as failed rather than moving it after the fact.
 - **C5 (Pred. off has a higher last-layer dimensionality than LPL).**
-  - What failed: Pred. off is 23.9 against LPL's 34.3, in every seed. The paper's ED 9c shows
-    about 27 against about 14.5.
-  - My Pred. off matches the paper; my LPL is more than twice the paper's value.
-  - Candidate causes, none tested:
-    1. The paper's PR values are read by eye from a bar plot.
-    2. PR depends on the batch it is estimated on. Ours is the code's per-256-image batch
-       average; the paper does not say which batch size its figure used.
-    3. I measured on the validation split, the code on the test split (deviation D-C9).
+  - What failed: Pred. off is 23.4 against LPL's 34.2, in every one of the 4 seeds. The
+    paper's ED 9c shows about 27 against about 14.5.
+  - My Pred. off is close to the paper; my LPL is more than twice the paper's value.
+  - What I checked: I measured it exactly as the paper's `eval.py` does, on the test images,
+    in batches of 256, averaged over batches. The numbers don't move (34.2 and 23.4, against
+    34.2 and 23.7 on validation). So the split and the estimator are ruled out.
+  - What remains, and can't be checked from our side: the paper's values are read by eye from
+    a bar plot, and the published networks differ from ours in library versions, GPUs and the
+    blur implementation.
   - Does it matter? Not for the paper's argument. ED 9c exists to show that Pred. off fails
-    for a reason other than dimensional collapse. My data support that: its PR is 24, far
+    for a reason other than dimensional collapse. My data support that: its PR is 23, far
     from the 1.0 of Decorr. off, while its augmentation invariance is near zero (0.02 vs
     LPL's 0.59). So Pred. off fails for lack of invariance, not collapse, as the paper says.
     What does not reproduce is the ordering between LPL and Pred. off, and I say so on
     slides 18 and 21.
-  - Follow-up check, cheap and not done: recompute PR from the saved checkpoints with several
-    batch sizes on the validation split. If LPL's PR moves strongly with batch size, cause 2
-    is likely.
 
-**Q: Your LPL number is higher than the paper's (60.2 vs 59.4). Is yours better?**
-No. My spread is ± 0.5 s.d. over 3 seeds and the paper's is ± 0.4 s.e.m. over 4. A 0.8-point
-gap is inside the seed noise. I claim agreement, not improvement.
+**Q: Your LPL number is 59.7 and the paper's 59.4. Is that a difference?**
+No. Both are mean ± s.e.m. over 4 seeds: 59.7 ± 0.6 and 59.4 ± 0.4. A 0.3-point gap is inside
+the seed noise of either study. I claim agreement, nothing more.
+
+**Q: Your seeds ran on different GPUs. Does that matter?**
+Seeds 0–2 ran on H200s (Hugging Face), seed 3 on an A100 slice (Bocconi HPC). Seed 3's LPL is
+the lowest of the four (58.1 vs 59.9–60.7), but it is also the highest for supervised and
+Decorr. off. One seed per machine can't separate hardware from seed noise, so I don't claim
+either.
 
 **Q: Why is random init at exactly chance in the last block, but above chance earlier?**
 - Random weights shrink the signal block by block: block-8 activity is 0.005.
@@ -62,24 +66,28 @@ gap is inside the seed noise. I claim agreement, not improvement.
 - The paper has no random-init baseline; I added it.
 
 **Q: How sure are you of the pixel baseline?**
-35.9 ± 0.1 % over 3 probe seeds, matching Table 1's 35.9. The paper's code notebook hard-codes
+35.9 ± 0.05 % (s.e.m.) over 4 probe seeds, matching Table 1's 35.9. The paper's code notebook hard-codes
 0.32 for the line in ED 9a, which is the STL-10 value; I measured it instead.
 
 **Q: Did you tune anything on the test set?**
 No.
 - Training was monitored on 2k images of the 10k validation split.
-- The test set was scored once, after all training: probes fitted on the 10k validation
-  images, scored on the 10k test images (`convnet/runs/test-eval/`).
+- The test set was used only after all training, with the paper's protocol: probes fitted on
+  the 10k validation images, scored on the 10k test images (`convnet/runs/test-eval/` for
+  seeds 0–2, `test-eval-s3/` for seed 3). Activity and dimensionality were then measured on
+  the test images, as the paper's code does (`test-representation/`). Nothing was chosen
+  from any of these.
 - The official code scores its online probe on the test set every epoch; I changed that.
 
-**Q: Why three seeds and not four?**
-The budget was set before the runs (deviation D-S4). The spreads are small (LPL s.d. 0.5 pp),
-and every claim I make holds in every seed, not just on average.
+**Q: You added the fourth seed after seeing the results. Isn't that a problem?**
+The plan had 3 seeds for budget reasons; the paper has 4, so I added seed 3 to match it. All
+four seeds are reported, the verdicts were already written for seeds 0–2, and they are the
+same with all four.
 
 **Q: How long did it take, and what did it cost?**
-- Conv net: 18 runs of 800 epochs, about 45 min each on one NVIDIA H200 (Hugging Face Jobs),
-  3 s per epoch.
-- Total spend about $100, including timing runs and one failed launch.
+- Conv net: 24 runs of 800 epochs. Seeds 0–2 on NVIDIA H200s (Hugging Face Jobs, 3 s per
+  epoch, about 45 min a run, about $100 including timing runs and one failed launch); seed 3
+  on A100 slices of the Bocconi HPC (12 s per epoch, about 2.7 h a run).
 - Single neuron: 3 530 runs on a laptop CPU.
 
 ## 2. The rule
@@ -118,12 +126,12 @@ which slows the neuron. The 1/σ² factor is the BCM-like homeostasis that preve
 Without it, each layer only keeps variance high and decorrelated: a kind of whitening or
 PCA. Nothing asks for invariance, so the features keep whatever varies most, including
 nuisance variation such as colour and position. Readout peaks at block 2–3 and then decays to
-20.9 % (slide 17). Invariance at block 8 is 0.02 vs LPL's 0.59.
+20.8 % (slide 17). Invariance at block 8 is 0.02 vs LPL's 0.59.
 
 **Q: Why does shuffling the pairs hurt?**
 With shuffled pairs, the predictive term pulls together the responses to *unrelated* images.
 That carries no information about object identity, so the representation ends near pixel
-level (35.8 %) with very high dimensionality (116).
+level (35.4 %) with very high dimensionality (116).
 
 ## 3. The paper's scope
 

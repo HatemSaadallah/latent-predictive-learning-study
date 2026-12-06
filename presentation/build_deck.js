@@ -57,9 +57,9 @@ const N = {
   shuf: test8("lpl_shuffled"),
   rand: test8("random_init"),
   pix: agg("test/probe_acc_pixels", "pixels", 1),
-  prLpl: agg("final/dim_pr", "lpl", 8),
-  prPred: agg("final/dim_pr", "pred_off", 8),
-  prDec: agg("final/dim_pr", "decorr_off", 8),
+  prLpl: agg("test/dim_pr", "lpl", 8),
+  prPred: agg("test/dim_pr", "pred_off", 8),
+  prDec: agg("test/dim_pr", "decorr_off", 8),
 };
 
 // ---------- image helpers ----------

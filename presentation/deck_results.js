@@ -5,7 +5,7 @@ const path = require("path");
 const D = require("./build_deck");
 
 const { pres, content, bullets, card, stat, caption, addFitted, N, pct, agg } = D;
-const pm = (a) => `${pct(a.mean)} ± ${pct(a.sd)}`;
+const pm = (a) => `${pct(a.mean)} ± ${pct(a.sd / Math.sqrt(a.n))}`;
 
 const TABLE_HEAD = { bold: true, color: "FFFFFF", fill: { color: D.DARK } };
 function tableCell(text, extra = {}) {
@@ -19,11 +19,11 @@ function whatIReproduced() {
     "and the crossover sweep, three rules, ten seeds each, three and a half thousand runs on a " +
     "laptop CPU. Second, CIFAR-10 with the full VGG-11 conv stack, layer-local, for the paper's " +
     "800 epochs: full LPL, the three ablations and the shuffled control, plus a supervised " +
-    "ceiling, a random-init floor and pixels, three seeds each. That is eighteen training runs " +
-    "on H200 GPUs, about 45 minutes each. The test set was touched once, at the end; " +
+    "ceiling, a random-init floor and pixels, four seeds each, as the paper. That is twenty-four " +
+    "training runs, on H200 GPUs and the Bocconi HPC. The test set was used only at the end; " +
     "everything during training was monitored on a validation split. Hypotheses and cutoffs " +
-    "were written down before any run. The main deviations: three seeds instead of four, and " +
-    "dimensionality and activity measured on validation rather than test data.");
+    "were written down before any run. Where the paper's text and its code disagree, I " +
+    "followed the code, because the published numbers come from it.");
   const rows = [
     [tableCell("Experiment", TABLE_HEAD), tableCell("Conditions", TABLE_HEAD),
       tableCell("Seeds", TABLE_HEAD), tableCell("Budget", TABLE_HEAD)],
@@ -32,14 +32,14 @@ function whatIReproduced() {
       tableCell("10"), tableCell("3 530 runs × 10 000 SGD steps, laptop CPU")],
     [tableCell("CIFAR-10 VGG-11,\nlayer-local (ED 9a–d)"),
       tableCell("LPL, Pred. off, Hebb. off, Decorr. off, LPL shuffled; supervised, random init, pixels"),
-      tableCell("3"), tableCell("800 epochs (as the paper), batch 1 024 pairs, 18 runs × ~45 min on H200")],
+      tableCell("4"), tableCell("800 epochs (as the paper), batch 1 024 pairs, 24 runs: H200 (HF Jobs) and A100 (Bocconi HPC)")],
   ];
   s.addTable(rows, { x: 0.6, y: 1.8, w: 12.1, colW: [2.6, 4.6, 1.0, 3.9], border: { type: "solid",
     pt: 0.75, color: "D0D4D8" }, rowH: [0.5, 1.0, 1.0], valign: "middle" });
   bullets(s, [
     "40k / 10k CIFAR-10 split; the test set is scored once, at the end",
     "Hypotheses and pass/fail cutoffs fixed before any run",
-    "Deviations: 3 seeds (paper 4); activity and dimensionality on validation, not test",
+    "Same seeds (4) and error bars (s.e.m.) as the paper; activity and dimensionality on test images, as its code",
   ], { x: 0.6, y: 4.65, w: 12.1, h: 1.8 }, 16);
 }
 
@@ -74,7 +74,7 @@ function mySingleNeuronCollapse() {
 function myReadout() {
   const s = content(D.SEC_C, "My reproduction · CIFAR-10", `Layer-local LPL reaches ${pct(N.lpl.mean)} % on CIFAR-10, on top of the paper's curve`,
     `[1:30] This is the main result of my reproduction: test-set linear readout at every layer, ` +
-    `three seeds per condition, dots are seeds. Pink is LPL, and the hollow circles are the ` +
+    `four seeds per condition, dots are seeds. Pink is LPL, and the hollow circles are the ` +
     `paper's digitized values: they lie on my curve. At the last layer LPL reaches ` +
     `${pct(N.lpl.mean)} percent, against the paper's 59.4; the difference is inside the seed ` +
     `noise. It rises from 30 percent at block 1 to a plateau from block 4. The ablations ` +
@@ -86,7 +86,7 @@ function myReadout() {
     `${pct(N.pix.mean)}, the paper's 35.9.`);
   addFitted(s, path.join(D.CONV, "readout_by_layer.png"), { x: 0.4, y: 1.65, w: 8.9, h: 5.2 },
     "my readout by layer");
-  stat(s, 9.6, 1.9, `${pct(N.lpl.mean)}%`, `LPL, last layer (± ${pct(N.lpl.sd)} s.d., 3 seeds)\npaper: 59.4 ± 0.4 (s.e.m., n = 4)`, D.LPL);
+  stat(s, 9.6, 1.9, `${pct(N.lpl.mean)}%`, `LPL, last layer (± ${pct(N.lpl.sd / Math.sqrt(N.lpl.n))} s.e.m., n = 4)\npaper: 59.4 ± 0.4 (s.e.m., n = 4)`, D.LPL);
   stat(s, 9.6, 3.55, `${pct(N.sup.mean)}%`, "supervised, layer-local\npaper: 81.7 ± 0.2", "4D4D4D");
   stat(s, 9.6, 5.2, `${pct(N.pix.mean)}%`, "pixels\npaper: 35.9", D.MUTED);
 }
@@ -102,9 +102,10 @@ function collapse() {
     `from block 2 on, half the units are dead, and the rest no longer vary across images, so ` +
     `the dimensionality is undefined. That is complete collapse. Two things did not match the ` +
     `paper. My LPL dimensionality is ${prL}, the paper reads about 14.5, so Pred. off at ${prP} ` +
-    `is below LPL rather than above it. And block 1 of Hebb. off keeps 6 percent of LPL's ` +
-    `activity, which fails the strict cutoff I had written down. I report both as failed ` +
-    `predictions rather than adjusting the cutoffs.`);
+    `is below LPL rather than above it. I measured it exactly as the paper's code does, on ` +
+    `the test images in batches of 256, and the gap stays. And block 1 of Hebb. off keeps 6 ` +
+    `percent of LPL's activity, which fails the strict cutoff I had written down. I report ` +
+    `both as failed predictions rather than adjusting the cutoffs.`);
   addFitted(s, path.join(D.CONV, "collapse_diagnostics.png"), { x: 0.4, y: 1.6, w: 12.5, h: 4.4 },
     "my collapse diagnostics");
   card(s, { x: 0.6, y: 6.0, w: 5.9, h: 0.85 }, "Matches the paper",
@@ -117,13 +118,13 @@ function testTable() {
   const s = content(D.SEC_C, "My reproduction · CIFAR-10", "Final test-set numbers next to the paper's",
     "[0:45] The one-time test evaluation, last layer, next to the paper. Every condition " +
     "lands within about one to two points of the paper's value, and the supervised and pixel " +
-    "references agree to a tenth of a point. My error is the standard deviation over three " +
+    "references agree to a few tenths of a point. Errors are standard errors over four " +
     "seeds; the paper reports the standard error over four, so I list both. Thirteen of my " +
     "fifteen pre-registered criteria held; the two failures are the collapse-size ones on the " +
     "previous slide.");
   const rows = [
-    [tableCell("Condition (last layer)", TABLE_HEAD), tableCell("Mine, % (mean ± s.d., n = 3)", TABLE_HEAD),
-      tableCell("Mine, s.e.m.", TABLE_HEAD), tableCell("Paper, % (± s.e.m., n = 4)", TABLE_HEAD)],
+    [tableCell("Condition (last layer)", TABLE_HEAD), tableCell("Mine, % (mean ± s.e.m., n = 4)", TABLE_HEAD),
+      tableCell("Mine, s.d.", TABLE_HEAD), tableCell("Paper, % (± s.e.m., n = 4)", TABLE_HEAD)],
   ];
   const lines = [
     ["LPL", N.lpl, "59.4 ± 0.4", true],
@@ -137,11 +138,11 @@ function testTable() {
   for (const [name, a, paper, bold] of lines) {
     const extra = bold ? { bold: true, color: D.LPL } : {};
     rows.push([tableCell(name, extra), tableCell(pm(a), extra),
-      tableCell(pct(a.sd / Math.sqrt(a.n))), tableCell(paper)]);
+      tableCell(pct(a.sd)), tableCell(paper)]);
   }
   s.addTable(rows, { x: 0.6, y: 1.8, w: 12.1, colW: [3.6, 3.4, 1.8, 3.3],
     border: { type: "solid", pt: 0.75, color: "D0D4D8" }, rowH: 0.52, valign: "middle" });
-  caption(s, "Source: research/experiments/convnet/runs/test-eval/metrics.jsonl, aggregated in convnet_aggregates.csv. Paper: Table 1 / Table S1 and ED Fig. 9.", 0.6, 6.15, 12.1);
+  caption(s, "Source: runs/test-eval (seeds 0–2) and runs/test-eval-s3 (seed 3), aggregated in convnet_aggregates.csv. Paper: Table 1 / Table S1 and ED Fig. 9.", 0.6, 6.15, 12.1);
 }
 
 function limitations() {
@@ -151,7 +152,7 @@ function limitations() {
     "and well below contrastive and supervised learning. Decorrelation needs the covariance " +
     "of a whole layer, so it is layer-local, not synapse-local. The deep-net code has no " +
     "stop-gradient although the methods describe one, and its online probe is scored on the " +
-    "test set during training. Of mine: three seeds, CIFAR-10 only, layer-local only, no swap " +
+    "test set during training. Of mine: CIFAR-10 only, layer-local only, no swap " +
     "or spiking experiments, and my dimensionality estimate disagrees with the paper's figure.");
   card(s, { x: 0.6, y: 1.8, w: 5.9, h: 4.8 }, "The paper",
     "• Augmented image pairs stand in for temporal sequences\n" +
@@ -160,9 +161,9 @@ function limitations() {
     "• Code vs methods: no stop-gradient in the deep-net loss; online probe scored on the test set",
     D.PRED, "paper limitations");
   card(s, { x: 6.8, y: 1.8, w: 5.9, h: 4.8 }, "My reproduction",
-    "• 3 seeds instead of 4; CIFAR-10 and layer-local only\n" +
+    "• CIFAR-10 and layer-local only; different GPUs and library versions from the paper\n" +
     "• Swap experiment and spiking networks not reproduced\n" +
-    `• My LPL dimensionality (${N.prLpl.mean.toFixed(0)}) disagrees with the paper's ≈ 14.5; cause untested\n` +
+    `• My LPL dimensionality (${N.prLpl.mean.toFixed(0)}) disagrees with the paper's ≈ 14.5, also when measured exactly as its code\n` +
     "• Random-init floor is probe-limited in the deepest blocks (tiny activity, raw features)",
     D.HEBB, "my limitations");
 }
@@ -233,8 +234,8 @@ function backupCompute() {
     "Adam (0.9, 0.999), lr 1e-3, 10-epoch warmup, cosine to 1e-6; weight decay 1.5e-6 on weights; batch 1 024 pairs; 800 epochs",
     "λ_Hebb = 1, λ_decorr = 10, ε = 1e-4; SimCLR-style augmentations (crop, flip, jitter, grayscale, blur)",
     "Probe: logistic regression, Adam 1e-3, 20 epochs, batch 512, raw features; fitted on 10k validation, scored once on 10k test",
-    "Compute: 18 runs × ~45 min on NVIDIA H200 (Hugging Face Jobs), 3 s/epoch; toy: 3 530 runs on a laptop CPU",
-    "Seeds 0–2 for every conv condition (Python, NumPy, torch, loader workers); toy seeds 0–9",
+    "Compute: seeds 0–2 on NVIDIA H200 (Hugging Face Jobs, 3 s/epoch); seed 3 on an A100 MIG slice (Bocconi HPC, 12 s/epoch); toy: 3 530 runs on a laptop CPU",
+    "Seeds 0–3 for every conv condition (Python, NumPy, torch, loader workers); toy seeds 0–9",
   ], { x: 0.6, y: 1.8, w: 12.1, h: 4.9 }, 16);
 }
 

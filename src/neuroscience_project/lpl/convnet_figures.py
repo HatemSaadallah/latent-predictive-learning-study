@@ -165,11 +165,18 @@ def draw_readout(runs: dict[Condition, ConditionRuns], digitized: Path, out_dir:
     save_figure(fig, out_dir, "readout_by_layer")
 
 
+def representation(record: ConditionRuns, metric: str, on_test: bool) -> SeedSpread:
+    """A representation measure per block, from the test record or the end-of-training rows."""
+    if on_test:
+        return record.test_by_block(metric)
+    return record.final_by_block(metric)
+
+
 def draw_dimensionality_bars(
-    axis: Axes, runs: dict[Condition, ConditionRuns], conditions: list[Condition]
+    axis: Axes, runs: dict[Condition, ConditionRuns], conditions: list[Condition], on_test: bool
 ) -> None:
     for position, condition in enumerate(conditions):
-        last = runs[condition].final_by_block("dim_pr").values[:, -1]
+        last = representation(runs[condition], "dim_pr", on_test).values[:, -1]
         style = STYLE[condition]
         defined = last[numpy.isfinite(last)]
         if defined.size:
@@ -198,10 +205,12 @@ def draw_block_panel(
     conditions: list[Condition],
     metric: str,
     labels: tuple[str, str],
+    on_test: bool,
 ) -> None:
     offsets = numpy.linspace(-SEED_JITTER, SEED_JITTER, len(conditions))
     for condition, offset in zip(conditions, offsets, strict=True):
-        draw_block_series(axis, runs[condition].final_by_block(metric), STYLE[condition], offset)
+        spread = representation(runs[condition], metric, on_test)
+        draw_block_series(axis, spread, STYLE[condition], offset)
     axis.set_xticks(BLOCKS)
     style_axes(axis, "block (layer)", labels[0])
     axis.set_title(labels[1], color=PRIMARY_INK, fontsize=13)
@@ -212,11 +221,13 @@ def draw_collapse(runs: dict[Condition, ConditionRuns], out_dir: Path) -> None:
     fig, axes = plt.subplots(1, 3, figsize=(16, 5.6))
     fig.subplots_adjust(left=0.05, right=0.99, top=0.78, bottom=0.25, wspace=0.28)
     pr_axis, activity_axis, dead_axis = axes
-    draw_dimensionality_bars(pr_axis, runs, conditions)
+    # The paper's ED 9c-d come from eval.py on the test images; use them when recorded.
+    on_test = all(runs[c].has_test("mean_act") for c in conditions)
+    draw_dimensionality_bars(pr_axis, runs, conditions, on_test)
     activity_labels = ("mean activity", "activity by block (ED 9d)")
-    draw_block_panel(activity_axis, runs, conditions, "mean_act", activity_labels)
+    draw_block_panel(activity_axis, runs, conditions, "mean_act", activity_labels, on_test)
     dead_labels = ("fraction of dead units", "dead units (not in paper)")
-    draw_block_panel(dead_axis, runs, conditions, "dead_frac", dead_labels)
+    draw_block_panel(dead_axis, runs, conditions, "dead_frac", dead_labels, on_test)
     # Activities are ReLU means, never negative; an exact 0 is clipped off the log axis.
     activity_axis.set_yscale("log", nonpositive="clip")
     dead_axis.set_ylim(-0.02, 1.02)
@@ -228,7 +239,8 @@ def draw_collapse(runs: dict[Condition, ConditionRuns], out_dir: Path) -> None:
         frameon=False,
         bbox_to_anchor=(0.5, 0.0),
     )
-    subtitle = "validation split after training; bars and lines = seed mean, dots = seeds"
+    split = "test set, as the paper's eval.py" if on_test else "validation split after training"
+    subtitle = f"{split}; PR per batch of 256; bars and lines = seed mean, dots = seeds"
     title_block(fig, "Two kinds of collapse", subtitle)
     save_figure(fig, out_dir, "collapse_diagnostics")
 
@@ -294,6 +306,9 @@ def write_tables(runs: dict[Condition, ConditionRuns], out_dir: Path) -> Path:
             rows += spread_rows("test/probe_acc_pixels", condition, record.test_pixels())
         elif record.test:
             rows += spread_rows("test/probe_acc", condition, record.test_by_block())
+        for metric in ("dim_pr", "mean_act", "dead_frac"):
+            if record.has_test(metric):
+                rows += spread_rows(f"test/{metric}", condition, record.test_by_block(metric))
         if record.final and condition is not Condition.PIXELS:
             for metric in ("probe_acc", "dim_pr", "mean_act", "dead_frac", "invariance"):
                 rows += spread_rows(f"final/{metric}", condition, record.final_by_block(metric))
@@ -307,7 +322,7 @@ def write_tables(runs: dict[Condition, ConditionRuns], out_dir: Path) -> Path:
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Draw the conv-net figures and tables.")
     parser.add_argument("--runs", type=Path, nargs="+", required=True)
-    parser.add_argument("--test-metrics", type=Path, default=None)
+    parser.add_argument("--test-metrics", type=Path, nargs="*", default=[])
     parser.add_argument("--digitized", type=Path, default=DEFAULT_DIGITIZED)
     parser.add_argument("--out", type=Path, required=True)
     return parser.parse_args()
@@ -319,7 +334,7 @@ def main() -> None:
     apply_style()
     runs = load_results(args.runs, args.test_metrics)
     args.out.mkdir(parents=True, exist_ok=True)
-    if args.test_metrics is not None:
+    if args.test_metrics:
         draw_readout(runs, args.digitized, args.out)
     draw_collapse(runs, args.out)
     draw_training(runs, args.out)

@@ -5,18 +5,24 @@ images and scored once on the official 10 000-image test set, with the eval tran
 run's seed as the probe seed. The pixel baseline is scored the same way, once per seed. This is
 the only module that loads the test split; nothing it produces is used to choose anything.
 
+With `--measure representation` it instead records what the official `eval.py` plots in ED
+Fig. 9c-d: mean activity, dead units and the participation ratio (per test batch of 256) of
+each block on the test images. No probe is fitted in that mode.
+
 Every row goes to `$RLAB_METRICS` (JSON lines, `step` 0) under `test/probe_acc_l<block>` (or
-`test/probe_acc_pixels`), with the condition and seed. The output file must not exist yet, so
-the test set cannot be scored twice into the same record by accident.
+`test/probe_acc_pixels`, `test/mean_act_l<block>`, ...), with the condition and seed. The
+output file must not exist yet, so the test set cannot be scored twice into the same record by
+accident.
 
 Usage: uv run python -m neuroscience_project.lpl.convnet_test --config CONFIG \
-    --checkpoints DIR [DIR ...] --pixel-seeds 0 1 2
+    --checkpoints DIR [DIR ...] --pixel-seeds 0 1 2 [--measure readout|representation]
 """
 
 import argparse
 import logging
 import os
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 import torch
@@ -33,7 +39,13 @@ from neuroscience_project.lpl.data import (
     loader_generator,
     seed_data_loader_worker,
 )
-from neuroscience_project.lpl.probe import FeatureSet, encoder_features, pixel_features, probe_score
+from neuroscience_project.lpl.probe import (
+    FeatureSet,
+    block_metrics,
+    encoder_features,
+    pixel_features,
+    probe_score,
+)
 from neuroscience_project.tracking import MetricsWriter
 
 log = logging.getLogger(__name__)
@@ -42,6 +54,13 @@ TEST_PREFIX = "test"
 CHECKPOINT_GLOB = "*.pt"
 # Eval loaders are deterministic; a fixed generator only fixes the worker seeds they draw.
 EVAL_LOADER_SEED = 0
+
+
+class Measure(StrEnum):
+    """What one test record holds: probe readouts, or the representation measures of ED 9c-d."""
+
+    READOUT = "readout"
+    REPRESENTATION = "representation"
 
 
 @dataclass(frozen=True)
@@ -114,6 +133,24 @@ class TestScorer:
             for block, accuracy in enumerate(accuracies, start=1)
         }
 
+    @torch.no_grad()
+    def representation_row(self, checkpoint: Checkpoint) -> dict[str, float]:
+        """Activity, dead units and participation ratio per block on the test images."""
+        blocks = vgg11_blocks()
+        blocks.load_state_dict(checkpoint.blocks)
+        blocks = blocks.to(self.device).eval()
+        features = encoder_features(blocks, self._loader(self.test), self.device)
+        row: dict[str, float] = {}
+        for block, block_features in enumerate(features.blocks, start=1):
+            summary = block_metrics(block_features)
+            row[f"{TEST_PREFIX}/mean_act_l{block}"] = summary.mean_activity
+            row[f"{TEST_PREFIX}/dead_frac_l{block}"] = summary.dead_fraction
+            defined = summary.participation_ratio_defined_fraction
+            row[f"{TEST_PREFIX}/dim_pr_defined_frac_l{block}"] = defined
+            if summary.participation_ratio is not None:
+                row[f"{TEST_PREFIX}/dim_pr_l{block}"] = summary.participation_ratio
+        return row
+
     def pixel_row(self, seed: int) -> dict[str, float]:
         fit = pixel_features(self._loader(self.validation), self.device)
         scored = pixel_features(self._loader(self.test), self.device)
@@ -121,11 +158,16 @@ class TestScorer:
         return {f"{TEST_PREFIX}/probe_acc_pixels": accuracy}
 
 
-def evaluate(scorer: TestScorer, checkpoints: list[Path], pixel_seeds: list[int]) -> None:
+def evaluate(
+    scorer: TestScorer, checkpoints: list[Path], pixel_seeds: list[int], measure: Measure
+) -> None:
     with MetricsWriter() as writer:
         for path in checkpoints:
             checkpoint = load_checkpoint(path)
-            row = scorer.network_row(checkpoint)
+            if measure is Measure.READOUT:
+                row = scorer.network_row(checkpoint)
+            else:
+                row = scorer.representation_row(checkpoint)
             writer.log(0, condition=str(checkpoint.condition), seed=checkpoint.seed, **row)
             log.info("%s seed %d: %s", checkpoint.condition, checkpoint.seed, row)
         for seed in pixel_seeds:
@@ -140,6 +182,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--checkpoints", type=Path, nargs="+", required=True)
     parser.add_argument("--pixel-seeds", type=int, nargs="*", default=[])
     parser.add_argument("--num-workers", type=int, default=None)
+    parser.add_argument("--measure", type=Measure, choices=list(Measure), default=Measure.READOUT)
     return parser.parse_args()
 
 
@@ -164,7 +207,9 @@ def main() -> None:
         len(args.pixel_seeds),
         device,
     )
-    evaluate(TestScorer(config, device), checkpoints, args.pixel_seeds)
+    if args.measure is Measure.REPRESENTATION and args.pixel_seeds:
+        raise ValueError("representation measures are per network; drop --pixel-seeds")
+    evaluate(TestScorer(config, device), checkpoints, args.pixel_seeds, args.measure)
 
 
 if __name__ == "__main__":

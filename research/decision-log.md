@@ -162,3 +162,29 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   `outline.md`. The PDF was exported with LibreOffice and every slide was checked by eye.
 - Q&A answers are in `presentation/qa-prep.md`. Not done: recomputing PR at several batch
   sizes, which would test one possible cause of the C5 mismatch.
+
+## 2026-12-06
+
+- researcher: "we need 4 seeds not 3 and all the untested things need to match the paper
+  exactly". Seed 3 was trained for the six trained conditions on the Bocconi HPC (Slurm `stud`,
+  MIG 4g.40gb slices of an A100 80GB, code `fcaafb5`, `slurm_job.sh`, ~12 s/epoch, 800 epochs,
+  all exit 0, finished 2026-12-06 05:30). Seeds 0-2 stay as they are (H200, HF Jobs).
+- agent, decided before any new test-set number was seen:
+  - D-S4 resolved: n = 4 seeds, as the paper. Tables report mean ± s.e.m. (n = 4) like Table 1,
+    with s.d. and min-max next to it.
+  - D-C9 aligned with the code that drew ED Fig. 9c-d: activity, dead units and participation
+    ratio (per test batch of 256, as `eval.py`) are now measured on the **test** images for all
+    four seeds (`convnet_test --measure representation`, record `runs/test-representation/`).
+    The validation-split values stay in the run folders and are reported alongside. This is a
+    measurement of fixed networks; nothing is chosen from it.
+  - Seed 3's readout is scored on the test set in its own record (`runs/test-eval-s3/`) with the
+    same protocol as seeds 0-2 (probe fitted on the 10k validation split, scored on test). Seeds
+    0-2 are not rescored.
+  - Random-init and pixel baselines for seed 3 run on the laptop CPU (`baseline-*-s3`), as
+    their seeds 0-2 needed no GPU either.
+  - Not changed, because the paper's published numbers come from the official code and we
+    already follow it (plan §4.3): symmetric predictive loss, decorrelation per erratum, ε,
+    LR schedule, decay sign, grayscale augmentation. The 40k/10k split already reproduces
+    pl_bolts' `random_split` with seed 42. Remaining differences that cannot be removed:
+    hardware and library versions (D-E1, D-E5-E7), cv2 vs torchvision blur (D-E3), and the
+    scope choices D-S1-S3, S6.

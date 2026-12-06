@@ -1,4 +1,4 @@
-"""Configuration of the CIFAR-10 conv-net experiment (ED Fig. 9; plan §1.2).
+"""Configuration of the conv-net experiment (ED Fig. 9; plan §1.2) and the swap pretraining.
 
 Values come from the official code (`lpl_main.py`, `models/module.py`, `eval.py`) unless the
 YAML file says otherwise. The file is validated here, at the edge, and trusted inside.
@@ -10,6 +10,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from neuroscience_project.lpl.convnet import Condition, LearningRateSchedule
+from neuroscience_project.lpl.image_data import DatasetName
 from neuroscience_project.lpl.probe import PARTICIPATION_RATIO_BATCH_SIZE, ProbeSettings
 from neuroscience_project.lpl.rule import CONV_NET_VARIANCE_EPSILON, LPLConfig
 
@@ -19,6 +20,8 @@ FROZEN = ConfigDict(extra="forbid", frozen=True)
 class DataSettings(BaseModel):
     model_config = FROZEN
 
+    # The image size, normalisation and splits follow from the dataset (image_data.py).
+    dataset: DatasetName = DatasetName.CIFAR10
     root: Path
     num_workers: int = Field(ge=0)
 
@@ -39,6 +42,21 @@ class TrainingSettings(BaseModel):
     variance_epsilon: float = Field(gt=0, default=CONV_NET_VARIANCE_EPSILON)
     # Only smoke runs cut epochs short; None trains on every batch.
     max_steps_per_epoch: int | None = Field(default=None, ge=1)
+    # A number makes the run resumable (convnet_resume.py): the full training state is saved
+    # every this many epochs and a run folder that holds one continues from it. None, as in
+    # every CIFAR-10 run, saves nothing and keeps those runs' loader random streams.
+    checkpoint_every_epochs: int | None = Field(default=None, ge=1)
+
+    @property
+    def resumable(self) -> bool:
+        return self.checkpoint_every_epochs is not None
+
+    def checkpoint_due(self, epochs_done: int) -> bool:
+        """Whether to save the training state now; the last epoch saves the final weights."""
+        every = self.checkpoint_every_epochs
+        if every is None or epochs_done == self.epochs:
+            return False
+        return epochs_done % every == 0
 
     @model_validator(mode="after")
     def _check_schedule(self) -> "TrainingSettings":
@@ -128,6 +146,14 @@ class ConvNetConfig(BaseModel):
     def _check_seeds(self) -> "ConvNetConfig":
         if len(set(self.seeds)) != len(self.seeds):
             raise ValueError(f"a seed is listed twice: {self.seeds}")
+        return self
+
+    @model_validator(mode="after")
+    def _check_labels(self) -> "ConvNetConfig":
+        if self.condition is Condition.SUPERVISED and not self.data.dataset.pretraining_has_labels:
+            raise ValueError(
+                f"{self.data.dataset} pretrains on unlabeled images: no {self.condition}"
+            )
         return self
 
     def lpl_config(self) -> LPLConfig | None:

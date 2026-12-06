@@ -18,12 +18,10 @@ from neuroscience_project.lpl.convnet import (
     vgg11_blocks,
 )
 from neuroscience_project.lpl.convnet_config import ConvNetConfig, TrainingSettings
-from neuroscience_project.lpl.data import (
-    loader_generator,
-    pretrain_pairs,
-    seed_data_loader_worker,
-)
+from neuroscience_project.lpl.data import loader_generator, seed_data_loader_worker
+from neuroscience_project.lpl.image_data import pretrain_pairs
 from neuroscience_project.lpl.rule import LayerLossValues
+from neuroscience_project.lpl.run_setup import atomic_torch_save
 
 TRAIN_PREFIX = "train"
 # A dataset item is ((view, view), int label); the default collate stacks the labels.
@@ -62,20 +60,34 @@ def build_optimizer(network: Network, training: TrainingSettings) -> torch.optim
     )
 
 
-def pretrain_loader(config: ConvNetConfig, seed: int) -> DataLoader[PairItem]:
-    """Shuffled batches of view pairs; the generator fixes order and augmentations."""
+@dataclass(frozen=True)
+class EpochData:
+    """The pretraining batches and the generator that fixes their order and augmentations."""
+
+    loader: Iterable[PairBatch]
+    generator: torch.Generator
+
+
+def pretrain_data(config: ConvNetConfig, seed: int) -> EpochData:
+    """Shuffled batches of view pairs of the configured dataset.
+
+    A resumable run reseeds the generator before every epoch (convnet_resume.py); its workers
+    must then start anew each epoch to take their seeds from it, so they do not persist.
+    """
     num_workers = config.data.num_workers
-    return DataLoader(
-        pretrain_pairs(config.data.root),
+    generator = loader_generator(seed)
+    loader: DataLoader[PairItem] = DataLoader(
+        pretrain_pairs(config.data.dataset, config.data.root),
         batch_size=config.training.batch_size,
         shuffle=True,
         drop_last=False,
         num_workers=num_workers,
         pin_memory=True,
-        persistent_workers=num_workers > 0,
+        persistent_workers=num_workers > 0 and not config.training.resumable,
         worker_init_fn=seed_data_loader_worker,
-        generator=loader_generator(seed),
+        generator=generator,
     )
+    return EpochData(loader, generator)
 
 
 class EpochMeans:
@@ -162,8 +174,7 @@ def save_checkpoint(
     optimizer: torch.optim.Optimizer | None = None,
 ) -> None:
     """The final weights (and optionally Adam's state), for the test evaluation and the swap."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    state = {
+    state: dict[str, object] = {
         "condition": str(condition),
         "seed": seed,
         "blocks": network.blocks.state_dict(),
@@ -172,4 +183,4 @@ def save_checkpoint(
         state["heads"] = network.heads.state_dict()
     if optimizer is not None:
         state["optimizer"] = optimizer.state_dict()
-    torch.save(state, path)
+    atomic_torch_save(state, path)

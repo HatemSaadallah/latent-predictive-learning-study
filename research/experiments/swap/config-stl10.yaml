@@ -1,0 +1,60 @@
+# Swap experiment (Fig. 4), stages 2 and 3 on STL-10 at 96 x 96 with the authors' NOTEBOOK
+# protocol (notebooks/4 - Comparison to experimental data.ipynb, ported in swap_notebook.py):
+# the closest we come to the paper's own run (decision log 2026-12-06). Stage 1 is
+# pretrain-stl10.yaml. config-stl10-methods.yaml is the same data under the methods protocol.
+# What still differs from the notebook is listed in stl10-setup.md.
+# Start: run.sh swap config-stl10.yaml <seed ...>.
+
+seeds: [0, 1, 2, 3]
+device: cuda
+protocol: notebook
+
+notebook:
+  weight_decay: 1.5e-6    # stage-2 Adam and stage-3 SGD, weights only (not the bias)
+  # The notebook's images are test-loader batch 1 of 192, first 48: positions 192-239. Ours
+  # are the same positions of the validation split; the test split is not touched.
+  first_image: 192
+
+data:
+  dataset: stl10
+  root: data/stl10
+  num_workers: 6
+
+# Stage-1 config and run folders (one job chain per seed).
+pretrain_config: research/experiments/swap/pretrain-stl10.yaml
+checkpoint_dirs:
+  - research/experiments/swap/runs/swap-stl10-pretrain-s0/checkpoints
+  - research/experiments/swap/runs/swap-stl10-pretrain-s1/checkpoints
+  - research/experiments/swap/runs/swap-stl10-pretrain-s2/checkpoints
+  - research/experiments/swap/runs/swap-stl10-pretrain-s3/checkpoints
+
+canvas:
+  slots: 13          # 13 x 96 = 1248 rows; the 39 x 3 conv map is averaged per slot to 13 x 1
+  x1_slot: 0
+  centre_slot: 6
+  x2_slot: 12
+
+dense:
+  epochs: 10
+  batch_size: 128         # the notebook's `batch_size`; 128 canvases fit in one forward pass
+  # Adam at `model.hparams['learning_rate']`: the pretraining base rate (pretrain-stl10.yaml).
+  learning_rate: 1.0e-3
+  output_units: 512
+  invariance_images: 1000
+
+swap:
+  swap_pairs: 16          # 8 that swap at X1 (P1, N1) and 8 at X2 (P2, N2)
+  control_pairs: 8        # PC, NC
+  exposures: 400
+  measure_every: 1        # the notebook records every step
+  conv_learning_rate: 1.0e-7
+  dense_learning_rate: 0.02
+  pair_seed_offset: 3000  # not used by this protocol: its images are fixed, not drawn
+
+# RLAB_SMOKE=1: one seed, one dense epoch of three steps, five exposures measured every two.
+smoke:
+  seeds: [0]
+  dense_epochs: 1
+  dense_max_steps_per_epoch: 3
+  exposures: 5
+  measure_every: 2

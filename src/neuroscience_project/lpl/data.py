@@ -69,6 +69,30 @@ FROZEN_SPLIT_SHA256 = {
 TransformedImage = TypeVar("TransformedImage")
 
 
+@dataclass(frozen=True)
+class ImageFormat:
+    """A dataset's image side and normalisation; the SimCLR sizes follow from the side."""
+
+    size: int
+    mean: tuple[float, float, float]
+    std: tuple[float, float, float]
+
+    @property
+    def blur_kernel_size(self) -> int:
+        """10% of the side, made odd as in `simclr_transforms.py`: 3 at 32 px, 9 at 96 px."""
+        kernel_size = int(0.1 * self.size)
+        if kernel_size % 2 == 0:
+            kernel_size += 1
+        return kernel_size
+
+    @property
+    def eval_resize(self) -> int:
+        return int(self.size + 0.1 * self.size)
+
+
+CIFAR10_FORMAT = ImageFormat(IMAGE_SIZE, CIFAR10_MEAN, CIFAR10_STD)
+
+
 class SplitName(StrEnum):
     """The data splits. PRETRAIN to VAL_EVAL index the official train set; TEST is the test set."""
 
@@ -144,8 +168,8 @@ def load_split() -> Cifar10Split:
     return split
 
 
-def normalization() -> transforms.Normalize:
-    return transforms.Normalize(mean=CIFAR10_MEAN, std=CIFAR10_STD)
+def normalization(image_format: ImageFormat = CIFAR10_FORMAT) -> transforms.Normalize:
+    return transforms.Normalize(mean=image_format.mean, std=image_format.std)
 
 
 class TensorTransform:
@@ -161,8 +185,8 @@ class TensorTransform:
         return transformed
 
 
-def view_transform() -> TensorTransform:
-    """One random SimCLR view of a PIL image, as a normalised 3x32x32 tensor."""
+def view_transform(image_format: ImageFormat = CIFAR10_FORMAT) -> TensorTransform:
+    """One random SimCLR view of a PIL image, as a normalised tensor (3x32x32 for CIFAR-10)."""
     color_jitter = transforms.ColorJitter(
         brightness=JITTER_STRENGTH,
         contrast=JITTER_STRENGTH,
@@ -170,28 +194,29 @@ def view_transform() -> TensorTransform:
         hue=JITTER_HUE,
     )
     # torchvision's blur replaces the code's cv2 blur: same kernel and sigma law (D-E3).
-    blur = transforms.GaussianBlur(kernel_size=BLUR_KERNEL_SIZE, sigma=BLUR_SIGMA_RANGE)
+    kernel_size = image_format.blur_kernel_size
+    blur = transforms.GaussianBlur(kernel_size=kernel_size, sigma=BLUR_SIGMA_RANGE)
     return TensorTransform(
         [
-            transforms.RandomResizedCrop(size=IMAGE_SIZE),
+            transforms.RandomResizedCrop(size=image_format.size),
             transforms.RandomHorizontalFlip(p=FLIP_PROBABILITY),
             transforms.RandomApply([color_jitter], p=JITTER_PROBABILITY),
             transforms.RandomGrayscale(p=GRAYSCALE_PROBABILITY),
             transforms.RandomApply([blur], p=BLUR_PROBABILITY),
             transforms.ToTensor(),
-            normalization(),
+            normalization(image_format),
         ]
     )
 
 
-def eval_transform() -> TensorTransform:
+def eval_transform(image_format: ImageFormat = CIFAR10_FORMAT) -> TensorTransform:
     """The deterministic transform for probes and activity metrics."""
     return TensorTransform(
         [
-            transforms.Resize(EVAL_RESIZE),
-            transforms.CenterCrop(IMAGE_SIZE),
+            transforms.Resize(image_format.eval_resize),
+            transforms.CenterCrop(image_format.size),
             transforms.ToTensor(),
-            normalization(),
+            normalization(image_format),
         ]
     )
 
@@ -214,7 +239,16 @@ def download_cifar10(root: Path = DEFAULT_DATA_ROOT) -> None:
     CIFAR10(str(root), train=False, download=True)
 
 
-class Cifar10Images(Dataset[tuple[TransformedImage, int]]):
+class LabelledImages(Dataset[tuple[TransformedImage, int]]):
+    """Images of one split as (transformed image, label), with every label known up front."""
+
+    labels: list[int]
+
+    def __len__(self) -> int:
+        return len(self.labels)
+
+
+class Cifar10Images(LabelledImages[TransformedImage]):
     """Some CIFAR-10 images as (transformed image, label), in the order of `indices`."""
 
     def __init__(

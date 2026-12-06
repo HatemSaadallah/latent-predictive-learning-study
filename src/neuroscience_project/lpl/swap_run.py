@@ -9,6 +9,8 @@ paper). Writes into the run folder (`$RLAB_RUN_DIR`):
   (`stage: swap`, `rule: lpl | pred_off`, `<curve>/p`, `<curve>/n`);
 - `checkpoints/dense-seed<s>.pt`: the stage-2 dense layer;
 - `config.resolved.json`, `env.json`, `inputs.sha256.json`, as the conv-net runs.
+`protocol: notebook` runs both stages as the authors' notebook does instead (swap_notebook.py,
+swap_notebook_stages.py); its swap rows hold the same `<curve>/p|n` keys and more.
 """
 
 import argparse
@@ -34,6 +36,7 @@ from neuroscience_project.lpl.swap_canvas import (
 )
 from neuroscience_project.lpl.swap_config import (
     CurveName,
+    Protocol,
     Rule,
     Stage,
     SwapConfig,
@@ -46,6 +49,11 @@ from neuroscience_project.lpl.swap_measure import (
     network_respond,
     pair_responses,
     position_invariance,
+)
+from neuroscience_project.lpl.swap_notebook import notebook_pairs
+from neuroscience_project.lpl.swap_notebook_stages import (
+    run_notebook_exposures,
+    train_notebook_dense,
 )
 from neuroscience_project.lpl.swap_train import (
     SwapNetwork,
@@ -132,19 +140,25 @@ def run_seed(
     network = load_swap_network(config, seed, device)
     validation = validation_images(config)
     images = first_images(validation, config.dense.invariance_images, device)
-    train_dense(network, config, seed, writer, workers, images)
+    notebook = config.protocol is Protocol.NOTEBOOK
+    train_stage_two = train_notebook_dense if notebook else train_dense
+    train_stage_two(network, config, seed, writer, workers, images)
     dense_state = network.dense.state_dict()
     dense_path = run_dir / CHECKPOINT_DIR_NAME / f"dense-seed{seed}.pt"
     dense_path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(dense_state, dense_path)
     invariance = position_invariance(network, images, config.canvas)
     writer.log(0, seed=seed, stage=Stage.INVARIANCE, **invariance)
-    pairs = load_pairs(validation, config.swap, seed, device)
+    if notebook:
+        pairs = notebook_pairs(validation, config, device)
+    else:
+        pairs = load_pairs(validation, config.swap, seed, device)
+    expose = run_notebook_exposures if notebook else run_exposures
     for rule in Rule:
         # Each rule starts from the stage-2 state: stage-1 conv blocks and Adam, trained dense.
         fresh = load_swap_network(config, seed, device)
         fresh.dense.load_state_dict(dense_state)
-        run_exposures(fresh, pairs, config, rule, writer, seed)
+        expose(fresh, pairs, config, rule, writer, seed)
         log.info("seed %d rule %s done", seed, rule)
 
 

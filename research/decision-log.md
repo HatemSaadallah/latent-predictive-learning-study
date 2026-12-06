@@ -249,3 +249,23 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   plan §1.5, criteria K1–K7 in §2.4, deviations D-K1–D-K4 in §4.5, all written before Auryn was
   built or any simulation ran. The cutoffs are the agent's; the researcher has not reviewed
   them. The authors' code is run unchanged; four seeds (123, the paper's, and 124–126).
+- 2026-12-06 19:30 · researcher: on the swap result, "it doesn't make sense to have it falsified
+  […] the results should be close because it's a bit probabilistic but shouldn't be too far".
+  Asked which STL-10 run to do, after the agent corrected its cost estimate (about 56 GPU-hours
+  per seed on a 4g.40gb slice, not "hours"), the researcher chose "Full paper setup on HPC":
+  STL-10 at 96×96, 800 pretraining epochs, 4 seeds. agent: this is a second, post-hoc swap run
+  on the paper's own dataset; the pre-registered CIFAR-10 verdicts (W1, W4 falsified) stay as
+  recorded. Its protocol, criteria and deviations go into the plan before any STL-10 run starts.
+- 2026-12-06 19:30 · agent: diagnostic 2 (400 dense epochs), seeds 0 and 2 of 4, read from
+  `swap-dense400-s01` and `-s23` metrics on the HPC: LPL swap selectivity 0.925 and 0.880
+  (100 epochs: 0.964, 0.981), non-swap 1.079 and 1.070, control 1.017 and 1.042; invariance
+  cosine 0.85/0.90 and 0.83/0.85. Pred. off: swap 1.148 and 1.114. No seed reaches 0.8.
+  Seeds 1 and 3 still running.
+- 2026-12-06 20:15 · agent: found the authors' notebook for Fig. 4 while preparing STL-10. Our
+  stages 2–3 follow the Methods text and differ from it (dense layer: SGD 0.02 at 1024 pairs,
+  about 930 steps, no bias, against Adam 1e-3 at 128, about 7 400 steps, with bias; views,
+  loss grouping and P/N convention also differ). Added `protocol: notebook` next to the
+  unchanged `methods` protocol, plan §4.6 written before any run of it. Order: CIFAR-10 with
+  the notebook protocol first (minutes per seed), then STL-10. Spiking: deviations D-K5 (seed
+  for the connectivity script) and D-K6 (two MPI calls in Auryn, direct compile) recorded
+  before any simulation.

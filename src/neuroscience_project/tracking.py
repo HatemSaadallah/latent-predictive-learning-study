@@ -13,6 +13,7 @@ class MetricsWriter:
     def __init__(self, path: Path | None = None) -> None:
         target = path or Path(os.environ.get("RLAB_METRICS", "metrics.jsonl"))
         target.parent.mkdir(parents=True, exist_ok=True)
+        self.path = target
         self._file = target.open("a")
 
     def log(self, step: int, **metrics: float | str) -> None:

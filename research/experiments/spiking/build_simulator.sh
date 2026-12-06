@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the authors' spiking simulator on a machine without Boost or root access (the HPC).
 # Usage: build_simulator.sh [target folder, default ~/spiking]
-# Needs: an MPI C++ compiler (mpicxx), cmake, curl, git, and uv for the two Python scripts.
+# Needs: an MPI C++ compiler (mpicxx), curl, git, and uv for the two Python scripts.
 # Result: <target>/lpl/spiking_simulations/sim_lpl_spiking with its rate and connectivity files.
 # The commits are the ones named in config.yaml (sources).
 set -euo pipefail
@@ -17,6 +17,9 @@ jobs="${BUILD_JOBS:-4}"
 # to a local disk that allows executing files (the HPC login node's /tmp does not). Only the
 # installed libraries go to the target.
 scratch="${BUILD_SCRATCH:-$target}"
+# The HPC's libmpi refers to a vendor library (hcoll) that its login node does not have;
+# without this flag nothing that uses MPI links there.
+mpi_link_flags="${MPI_LINK_FLAGS:--Wl,--allow-shlib-undefined}"
 mkdir -p "$target" "$scratch"
 cd "$target"
 
@@ -43,13 +46,21 @@ if [[ ! -d auryn ]]; then
     git clone --quiet https://github.com/fzenke/auryn.git
 fi
 git -C auryn checkout --quiet "$auryn_commit"
+# Auryn calls MPI's C++ bindings in two error paths; MPI 3 removed them and OpenMPI 5 has
+# none. The C call does the same. This is the only change to Auryn's source (plan D-K6).
+sed -i 's/MPI::COMM_WORLD.Abort(-1);/MPI_Abort(MPI_COMM_WORLD, -1);/' \
+    auryn/src/auryn/SyncBuffer.cpp
 if [[ ! -f auryn/build/release/src/libauryn.a ]]; then
     (
-        cd auryn/build/release
-        # Auryn's CMakeLists predates CMake 3.5, which current CMake refuses without this.
-        cmake ../../ -DCMAKE_BUILD_TYPE=Release -DBOOST_ROOT="$target/boost" \
-            -DBoost_NO_SYSTEM_PATHS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-        make -j"$jobs" auryn
+        # Auryn's CMake build also wants Boost's date_time and unit-test libraries, for its
+        # examples and tests only. The library is compiled directly, with the flags of its
+        # CMake release build.
+        mkdir -p auryn/build/release/src
+        cd auryn/build/release/src
+        ls ../../../src/auryn/*.cpp | xargs -P "$jobs" -n 1 \
+            mpicxx -O3 -DNDEBUG -march=native -ffast-math -pipe \
+            -I"$target/boost/include" -I../../../src -c
+        ar rcs libauryn.a ./*.o
     )
 fi
 
@@ -64,7 +75,7 @@ optimisation_flags="-O3 -DNDEBUG -ffast-math -funsafe-math-optimizations -march=
 boost_libraries="-lboost_program_options -lboost_serialization -lboost_mpi -lboost_system -lboost_filesystem"
 make sim_lpl_spiking CC=mpicxx AURYNDIR="$target/auryn" \
     CFLAGS="-ansi -Wall -pipe -pedantic $optimisation_flags $include_flags" \
-    LDFLAGS="$target/auryn/build/release/src/libauryn.a -L$target/boost/lib $boost_libraries"
+    LDFLAGS="$target/auryn/build/release/src/libauryn.a -L$target/boost/lib $boost_libraries $mpi_link_flags"
 
 # The authors' scripts, unchanged. seaborn is only imported for their plots. The connectivity
 # script has no seed of its own, so one is set here (plan D-K5).

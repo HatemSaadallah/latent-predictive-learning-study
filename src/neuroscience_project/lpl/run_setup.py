@@ -19,6 +19,7 @@ from neuroscience_project.run_manifest import write_input_manifest
 
 RESOLVED_CONFIG_FILE_NAME = "config.resolved.json"
 CHECKPOINT_DIR_NAME = "checkpoints"
+TEMPORARY_SUFFIX = ".tmp"
 EXPERIMENT_SCRIPT_NAME = "run.sh"
 PLAN_FILE_NAME = "reproduction-plan.md"
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
@@ -48,6 +49,20 @@ def start_run(config_path: Path, config: BaseModel, extra_inputs: tuple[Path, ..
     resolved = json.dumps(config.model_dump(mode="json"), indent=2)
     (run_dir / RESOLVED_CONFIG_FILE_NAME).write_text(resolved + "\n")
     return run_dir
+
+
+def atomic_torch_save(state: dict[str, object], path: Path) -> None:
+    """`torch.save` under a temporary name, flushed to disk, then renamed over `path`.
+
+    A job killed while saving therefore leaves the previous file, never a half-written one.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + TEMPORARY_SUFFIX)
+    with temporary.open("wb") as handle:
+        torch.save(state, handle)
+        handle.flush()
+        os.fsync(handle.fileno())
+    temporary.replace(path)
 
 
 def seed_everything(seed: int) -> None:

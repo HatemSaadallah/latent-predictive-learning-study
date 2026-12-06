@@ -27,6 +27,23 @@ class Rule(StrEnum):
         return self is Rule.LPL
 
 
+class Protocol(StrEnum):
+    """How stages 2 and 3 are run.
+
+    METHODS is the protocol written from the paper's Methods before the CIFAR-10 run (plan
+    D-W2). NOTEBOOK is the authors' `notebooks/4 - Comparison to experimental data.ipynb`,
+    ported in swap_notebook.py.
+    """
+
+    METHODS = "methods"
+    NOTEBOOK = "notebook"
+
+    @property
+    def dense_has_bias(self) -> bool:
+        """The notebook's `nn.Linear(13 * z_dim, z_dim)` keeps its bias; ours has none."""
+        return self is Protocol.NOTEBOOK
+
+
 class CurveName(StrEnum):
     """The three panels of Fig. 4b."""
 
@@ -78,6 +95,9 @@ class DenseStageSettings(BaseModel):
     invariance_images: int = Field(ge=2)
     # Diagnostic only: also measure W5 at epoch 0 and every this many epochs; None: at the end.
     invariance_every_epochs: int | None = Field(default=None, ge=1)
+    # Canvases per forward pass of the frozen conv blocks; the dense step still sees the whole
+    # batch. None passes the batch at once (CIFAR-10); 96-px canvases need less at a time.
+    conv_batch_size: int | None = Field(default=None, ge=1)
 
 
 class SwapStageSettings(BaseModel):
@@ -101,6 +121,18 @@ class SwapStageSettings(BaseModel):
         return self
 
 
+class NotebookSettings(BaseModel):
+    """What only the notebook protocol needs; the defaults are the notebook's values."""
+
+    model_config = FROZEN
+
+    # `weight_decay` of the notebook's stage-2 Adam and stage-3 SGD, on weights only.
+    weight_decay: float = Field(default=1.5e-6, ge=0)
+    # The notebook takes the first 48 images of evaluation batch 1 of 192, i.e. images
+    # 192-239 of its test split. We take the same positions of our validation split.
+    first_image: int = Field(default=192, ge=0)
+
+
 class SwapSmokeSettings(BaseModel):
     model_config = FROZEN
 
@@ -118,6 +150,8 @@ class SwapConfig(BaseModel):
 
     seeds: list[int] = Field(min_length=1)
     device: str
+    protocol: Protocol = Protocol.METHODS
+    notebook: NotebookSettings = Field(default_factory=NotebookSettings)
     data: DataSettings
     # The stage-1 config: its optimiser settings rebuild Adam before its state is restored.
     pretrain_config: Path
@@ -130,7 +164,14 @@ class SwapConfig(BaseModel):
     smoke: SwapSmokeSettings
 
     def pretraining(self) -> ConvNetConfig:
-        return load_convnet_config(self.pretrain_config)
+        """The stage-1 config; it must have trained on the dataset the canvas is built from."""
+        pretraining = load_convnet_config(self.pretrain_config)
+        if pretraining.data.dataset is not self.data.dataset:
+            raise ValueError(
+                f"{self.pretrain_config} pretrains on {pretraining.data.dataset}, "
+                f"but this swap config uses {self.data.dataset}"
+            )
+        return pretraining
 
     def lpl_config(self, rule: Rule) -> LPLConfig:
         """The LPL loss of both optimisers; the exploratory run E-W1 turns prediction off."""

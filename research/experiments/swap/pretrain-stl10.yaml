@@ -1,0 +1,68 @@
+# Swap experiment (Fig. 4), stage 1 on the paper's own data: the bias-free network pretrained on
+# STL-10 at 96 x 96 (post-hoc second swap run; decision log 2026-12-06). pretrain.yaml is the
+# CIFAR-10 version. Values follow the official code (lpl_main.py --dataset stl10 --no_biases,
+# pl_bolts 0.5.0 STL10DataModule) and the swap Methods; every choice is listed in
+# research/experiments/swap/stl10-setup.md.
+# Start: run.sh pretrain pretrain-stl10.yaml <seed>. One seed takes several 24-hour jobs:
+# submit the same command with the same run folder again and it continues.
+
+condition: lpl
+# Four seeds, as the paper; one job chain per seed.
+seeds: [0, 1, 2, 3]
+device: cuda
+
+network:
+  conv_bias: false
+  save_optimizer_state: true
+
+data:
+  # 96 x 96 images, pl_bolts' STL-10 normalisation, blur kernel 9. Pretraining uses 95 000 of
+  # the 100 000 unlabeled images (pl_bolts' seed-42 split), monitoring the 5 000 labelled ones.
+  dataset: stl10
+  root: data/stl10
+  num_workers: 6
+
+training:
+  epochs: 800
+  # Pairs per step (2 048 images of 96 x 96), the code's default and the paper's value.
+  # Estimated peak GPU memory 18-19 GiB (stl10-setup.md); the smoke run measures it.
+  batch_size: 1024
+  learning_rate: 1.0e-3
+  warmup_epochs: 10
+  warmup_start_learning_rate: 0.0
+  # The code's default --final_lr, which the authors' command for this run leaves unset
+  # (notebook 4: `lpl_main.py --dataset stl10 --no_biases --random_seed 1`). The Methods'
+  # "4e-9 after 800 epochs" would be a cosine to 0; we follow the command.
+  final_learning_rate: 1.0e-6
+  weight_decay: 1.5e-6              # coupled Adam L2, weights only
+  adam_betas: [0.9, 0.999]
+  variance_epsilon: 1.0e-4
+  # Resumable: the full training state is saved (atomically) after every epoch.
+  checkpoint_every_epochs: 1
+
+evaluation:
+  monitor_every_epochs: 25
+  batch_size: 256
+  invariance_seed_offset: 2000
+  probe:
+    epochs: 20
+    batch_size: 512
+    learning_rate: 1.0e-3
+
+# RLAB_SMOKE=1: one seed, two epochs of five full-size steps each, probes of two epochs,
+# monitoring and a saved training state after every epoch. Its `gpu_peak_mib` is the real
+# memory of a 1024-pair step. Use a run folder of its own.
+smoke:
+  seeds: [0]
+  epochs: 2
+  max_steps_per_epoch: 5
+  monitor_every_epochs: 1
+  probe_epochs: 2
+
+# --timing: one seed, three whole epochs, the real probes once at the end.
+timing:
+  seeds: [0]
+  epochs: 3
+  max_steps_per_epoch: null
+  monitor_every_epochs: 3
+  probe_epochs: 20

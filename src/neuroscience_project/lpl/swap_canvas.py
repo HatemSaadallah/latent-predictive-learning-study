@@ -1,8 +1,9 @@
 """The swap experiment's canvas, its image pairs and the transitions of one exposure (Fig. 4a).
 
-A canvas is `slots` CIFAR images stacked vertically (416 × 32 for 13 slots), zero everywhere
-except the slot holding the image. Zero in normalised units is the dataset-mean grey, so with a
-bias-free network the empty slots give exactly zero activity.
+A canvas is `slots` images stacked vertically (416 × 32 for 13 CIFAR-10 slots, 1248 × 96 for
+STL-10), zero everywhere except the slot holding the image. Zero in normalised units is the
+dataset-mean grey, so with a bias-free network the empty slots give exactly zero activity.
+The slot height is the height of the images given, so nothing here knows the image size.
 """
 
 from dataclasses import dataclass
@@ -12,7 +13,8 @@ import numpy as np
 import torch
 from torch import Tensor
 
-from neuroscience_project.lpl.data import Cifar10Images, SplitName, cifar10_dataset, eval_transform
+from neuroscience_project.lpl.data import LabelledImages, SplitName, eval_transform
+from neuroscience_project.lpl.image_data import image_format, split_images
 from neuroscience_project.lpl.swap_config import (
     CanvasSettings,
     CurveName,
@@ -143,17 +145,19 @@ def exposure_transitions(pairs: ImagePairs, canvas: CanvasSettings) -> tuple[Ten
     return torch.cat(before), torch.cat(after)
 
 
-def validation_images(config: SwapConfig) -> Cifar10Images[Tensor]:
-    """The 10k validation images under the deterministic eval transform."""
-    return cifar10_dataset(SplitName.VAL, eval_transform(), config.data.root)
+def validation_images(config: SwapConfig) -> LabelledImages[Tensor]:
+    """The validation images (10k CIFAR-10, 5k STL-10) under the deterministic eval transform."""
+    dataset = config.data.dataset
+    transform = eval_transform(image_format(dataset))
+    return split_images(dataset, SplitName.VAL, transform, config.data.root)
 
 
-def first_images(images: Cifar10Images[Tensor], count: int, device: torch.device) -> Tensor:
+def first_images(images: LabelledImages[Tensor], count: int, device: torch.device) -> Tensor:
     return torch.stack([images[index][0] for index in range(count)]).to(device)
 
 
 def load_pairs(
-    images: Cifar10Images[Tensor], settings: SwapStageSettings, seed: int, device: torch.device
+    images: LabelledImages[Tensor], settings: SwapStageSettings, seed: int, device: torch.device
 ) -> PairSets:
     """Swap and control pairs from the validation images, drawn with the seed."""
     count = settings.swap_pairs + settings.control_pairs

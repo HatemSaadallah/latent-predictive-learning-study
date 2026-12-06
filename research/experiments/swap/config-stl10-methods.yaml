@@ -1,0 +1,55 @@
+# Swap experiment (Fig. 4), stages 2 and 3 on STL-10 at 96 x 96 with the METHODS protocol of
+# the CIFAR-10 run (config.yaml): same transitions, pairs and measurement. The STL-10 run
+# itself uses the authors' notebook protocol (config-stl10.yaml); this variant only isolates
+# what the protocol changes. Stage 1 is pretrain-stl10.yaml. See stl10-setup.md.
+# Start: run.sh swap config-stl10-methods.yaml <seed ...>.
+
+seeds: [0, 1, 2, 3]
+device: cuda
+
+data:
+  dataset: stl10
+  root: data/stl10
+  num_workers: 6
+
+# Stage-1 config and run folders (one job chain per seed).
+pretrain_config: research/experiments/swap/pretrain-stl10.yaml
+checkpoint_dirs:
+  - research/experiments/swap/runs/swap-stl10-pretrain-s0/checkpoints
+  - research/experiments/swap/runs/swap-stl10-pretrain-s1/checkpoints
+  - research/experiments/swap/runs/swap-stl10-pretrain-s2/checkpoints
+  - research/experiments/swap/runs/swap-stl10-pretrain-s3/checkpoints
+
+canvas:
+  slots: 13          # 13 x 96 = 1248 rows; the 39 x 3 conv map is averaged per slot to 13 x 1
+  x1_slot: 0         # top end
+  centre_slot: 6
+  x2_slot: 12        # bottom end
+
+dense:
+  epochs: 10
+  # The LPL step sees 1024 saccade pairs, as on CIFAR-10. The frozen conv blocks cannot take
+  # 1024 canvases of 1248 x 96 at once in 40 GB, so they run 128 at a time; the result of the
+  # step is the same.
+  batch_size: 1024
+  conv_batch_size: 128
+  learning_rate: 0.02     # SGD
+  output_units: 512
+  invariance_images: 1000 # first 1 000 of the 5 000 validation images, for W5
+
+swap:
+  swap_pairs: 16
+  control_pairs: 16
+  exposures: 400
+  measure_every: 10
+  conv_learning_rate: 1.0e-7
+  dense_learning_rate: 0.02
+  pair_seed_offset: 3000
+
+# RLAB_SMOKE=1: one seed, one dense epoch of three steps, five exposures measured every two.
+smoke:
+  seeds: [0]
+  dense_epochs: 1
+  dense_max_steps_per_epoch: 3
+  exposures: 5
+  measure_every: 2

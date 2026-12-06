@@ -2,7 +2,8 @@
 
 The probe is fitted on the 8 000 val_fit images and scored on the 2 000 val_eval images
 (plan D-E4, D-C10). Participation ratio, mean activity, dead units and invariance use all
-10 000 validation images (plan D-C9). Nothing here loads the test split.
+10 000 validation images (plan D-C9). On STL-10 these are 4 500, 500 and 5 000 labelled images
+(stl10.py). Nothing here loads the test split.
 """
 
 from dataclasses import dataclass
@@ -18,12 +19,16 @@ from neuroscience_project.lpl.convnet_config import EvaluationSettings
 from neuroscience_project.lpl.data import (
     SplitName,
     TwoViewTransform,
-    cifar10_dataset,
     eval_transform,
-    load_split,
     loader_generator,
     seed_data_loader_worker,
     view_transform,
+)
+from neuroscience_project.lpl.image_data import (
+    DatasetName,
+    image_format,
+    split_images,
+    validation_indices,
 )
 from neuroscience_project.lpl.probe import (
     FeatureSet,
@@ -64,13 +69,15 @@ class ValidationData:
     scored_positions: Tensor
 
 
-def load_validation_data(root: Path) -> ValidationData:
-    split = load_split()
+def load_validation_data(root: Path, dataset: DatasetName = DatasetName.CIFAR10) -> ValidationData:
+    indices = validation_indices(dataset)
+    images = image_format(dataset)
+    two_views = TwoViewTransform(view_transform(images))
     return ValidationData(
-        eval_images=cifar10_dataset(SplitName.VAL, eval_transform(), root),
-        pair_images=cifar10_dataset(SplitName.VAL, TwoViewTransform(view_transform()), root),
-        fit_positions=subset_positions(split.val, split.val_fit),
-        scored_positions=subset_positions(split.val, split.val_eval),
+        eval_images=split_images(dataset, SplitName.VAL, eval_transform(images), root),
+        pair_images=split_images(dataset, SplitName.VAL, two_views, root),
+        fit_positions=subset_positions(indices.val, indices.val_fit),
+        scored_positions=subset_positions(indices.val, indices.val_eval),
     )
 
 

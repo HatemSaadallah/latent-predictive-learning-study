@@ -1,4 +1,4 @@
-"""Entry point of the CIFAR-10 conv-net experiment, started by research/experiments/convnet/run.sh.
+"""Entry point of the conv-net experiment, started by research/experiments/convnet/run.sh.
 
 One process trains one condition (the config's `condition`, or `--condition`) for every seed
 in turn, and writes into the run folder (`$RLAB_RUN_DIR`):
@@ -12,11 +12,16 @@ in turn, and writes into the run folder (`$RLAB_RUN_DIR`):
 - `config.resolved.json` (the config actually run), `env.json`, and `inputs.sha256.json`:
   the hashes of the config file, the experiment's run.sh, the reproduction plan, uv.lock and
   every module of the package, taken before training starts.
+With `training.checkpoint_every_epochs` set (the STL-10 swap pretraining) the run is resumable:
+see convnet_resume.py. Starting it again in the same run folder skips finished seeds and
+continues an unfinished one, logging a row with `resumed_from_epoch`; an epoch whose row is
+already in the metrics file is trained again but not logged twice.
 """
 
 import argparse
 import logging
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import torch
@@ -30,11 +35,20 @@ from neuroscience_project.lpl.convnet_eval import (
     load_validation_data,
     prefixed,
 )
+from neuroscience_project.lpl.convnet_resume import (
+    TrainingProgress,
+    epoch_loader_seed,
+    load_training_state,
+    logged_epochs,
+    save_training_state,
+    training_state_path,
+)
 from neuroscience_project.lpl.convnet_train import (
+    EpochData,
     Network,
     build_network,
     build_optimizer,
-    pretrain_loader,
+    pretrain_data,
     save_checkpoint,
     train_epoch,
 )
@@ -79,64 +93,106 @@ def final_row(validation_row: dict[str, float]) -> dict[str, float]:
     return {**validation_row, **prefixed(FINAL_PREFIX, final_metrics)}
 
 
-def train_seed(
-    config: ConvNetConfig,
-    network: Network,
-    monitor: Monitor,
-    writer: MetricsWriter,
-    seed: int,
-) -> torch.optim.Optimizer:
-    """Train one seed for every epoch, logging each epoch and monitoring on schedule."""
-    device = monitor.device
-    training = config.training
-    schedule = training.schedule()
+@dataclass(frozen=True)
+class SeedRun:
+    """What training one seed needs besides the network: its data, records and state file."""
+
+    config: ConvNetConfig
+    monitor: Monitor
+    writer: MetricsWriter
+    data: EpochData
+    state_path: Path
+
+
+def start_or_resume(
+    run: SeedRun, network: Network, optimizer: torch.optim.Optimizer
+) -> TrainingProgress:
+    """Continue from the run folder's training state if it has one; else log epoch 0."""
+    seed = run.monitor.seed
+    training = run.config.training
+    if not (training.resumable and run.state_path.is_file()):
+        run.writer.log(0, seed=seed, epoch=0, **timed_metrics(run.monitor, network))
+        return TrainingProgress()
+    progress = load_training_state(run.state_path, network, optimizer, run.config, seed)
+    done = progress.epochs_done
+    log.info("seed %d: resumed from %s at epoch %d/%d", seed, run.state_path, done, training.epochs)
+    run.writer.log(progress.global_step, seed=seed, epoch=done, resumed_from_epoch=done)
+    return progress
+
+
+def train_one_epoch(
+    run: SeedRun, network: Network, optimizer: torch.optim.Optimizer, epoch: int
+) -> tuple[int, dict[str, float]]:
+    """Train epoch `epoch` (counted from 0); returns its steps and its row before monitoring."""
+    seed = run.monitor.seed
+    device = run.monitor.device
+    training = run.config.training
+    learning_rate = training.schedule().at_epoch(epoch)
+    set_learning_rate(optimizer, learning_rate)
+    if training.resumable:
+        run.data.generator.manual_seed(epoch_loader_seed(seed, epoch))
+    start = time.perf_counter()
+    epoch_means = train_epoch(network, optimizer, run.data.loader, run.config, device)
+    epoch_seconds = time.perf_counter() - start
+    row = {"seed": seed, "epoch": epoch + 1, "lr": learning_rate, "epoch_seconds": epoch_seconds}
+    row.update(epoch_means.means())
+    row.update(peak_gpu_mebibytes(device))
+    log.info("seed %d epoch %d/%d: %.1f s", seed, epoch + 1, training.epochs, epoch_seconds)
+    return epoch_means.steps, row
+
+
+def train_seed(run: SeedRun, network: Network) -> torch.optim.Optimizer:
+    """Train one seed to the last epoch, logging each epoch and monitoring on schedule."""
+    seed = run.monitor.seed
+    training = run.config.training
+    every = run.config.evaluation.monitor_every_epochs
     optimizer = build_optimizer(network, training)
-    loader = pretrain_loader(config, seed)
-    every = config.evaluation.monitor_every_epochs
-    global_step = 0
-    writer.log(global_step, seed=seed, epoch=0, **timed_metrics(monitor, network))
-    for epoch in range(training.epochs):
-        learning_rate = schedule.at_epoch(epoch)
-        set_learning_rate(optimizer, learning_rate)
-        start = time.perf_counter()
-        epoch_means = train_epoch(network, optimizer, loader, config, device)
-        epoch_seconds = time.perf_counter() - start
-        global_step += epoch_means.steps
+    progress = start_or_resume(run, network, optimizer)
+    # Rows a killed job wrote after its last saved state; the file only grows, so they stay.
+    already_logged = logged_epochs(run.writer.path, seed) if progress.epochs_done else set()
+    for epoch in range(progress.epochs_done, training.epochs):
+        steps, row = train_one_epoch(run, network, optimizer, epoch)
         finished = epoch + 1
-        row = {"seed": seed, "epoch": finished, "lr": learning_rate, "epoch_seconds": epoch_seconds}
-        row.update(epoch_means.means())
-        row.update(peak_gpu_mebibytes(device))
+        progress = TrainingProgress(finished, progress.global_step + steps)
         is_last = finished == training.epochs
-        if is_last or finished % every == 0:
-            row.update(timed_metrics(monitor, network))
-        if is_last:
-            row = final_row(row)
-        writer.log(global_step, **row)
-        log.info("seed %d epoch %d/%d: %.1f s", seed, finished, training.epochs, epoch_seconds)
+        if finished not in already_logged:
+            if is_last or finished % every == 0:
+                row.update(timed_metrics(run.monitor, network))
+            if is_last:
+                row = final_row(row)
+            run.writer.log(progress.global_step, **row)
+        if training.checkpoint_due(finished):
+            save_training_state(run.state_path, network, optimizer, progress, run.config, seed)
     return optimizer
 
 
 def run_seed(config: ConvNetConfig, monitor: Monitor, writer: MetricsWriter, run_dir: Path) -> None:
     seed = monitor.seed
-    seed_everything(seed)
     condition = config.condition
+    checkpoint_dir = run_dir / CHECKPOINT_DIR_NAME
+    checkpoint = checkpoint_dir / f"{condition}-seed{seed}.pt"
+    if config.training.resumable and checkpoint.is_file():
+        log.info("seed %d: already finished (%s), skipped", seed, checkpoint)
+        return
+    seed_everything(seed)
     if not condition.uses_network:
         writer.log(0, seed=seed, epoch=0, **final_row(timed_metrics(monitor, None)))
         return
     network = build_network(condition, monitor.device, config.network.conv_bias)
     optimizer = None
     if condition.trains_network:
-        optimizer = train_seed(config, network, monitor, writer, seed)
+        state_path = training_state_path(checkpoint_dir, condition, seed)
+        run = SeedRun(config, monitor, writer, pretrain_data(config, seed), state_path)
+        optimizer = train_seed(run, network)
     else:
         writer.log(0, seed=seed, epoch=0, **final_row(timed_metrics(monitor, network)))
     saved_optimizer = optimizer if config.network.save_optimizer_state else None
-    checkpoint = run_dir / CHECKPOINT_DIR_NAME / f"{condition}-seed{seed}.pt"
     save_checkpoint(network, checkpoint, condition, seed, saved_optimizer)
 
 
 def run_experiment(config: ConvNetConfig, run_dir: Path) -> None:
     device = resolve_device(config.device)
-    validation_data = load_validation_data(config.data.root)
+    validation_data = load_validation_data(config.data.root, config.data.dataset)
     with MetricsWriter() as writer:
         for seed in config.seeds:
             monitor = Monitor(
@@ -171,7 +227,11 @@ def main() -> None:
         config = config.for_timing()
     run_dir = start_run(args.config, config)
     log.info(
-        "condition %s, seeds %s, %d epochs", config.condition, config.seeds, config.training.epochs
+        "condition %s on %s, seeds %s, %d epochs",
+        config.condition,
+        config.data.dataset,
+        config.seeds,
+        config.training.epochs,
     )
     run_experiment(config, run_dir)
 

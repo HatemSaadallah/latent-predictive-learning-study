@@ -32,7 +32,13 @@ from neuroscience_project.lpl.swap_canvas import (
     load_pairs,
     validation_images,
 )
-from neuroscience_project.lpl.swap_config import CurveName, Rule, SwapConfig, load_swap_config
+from neuroscience_project.lpl.swap_config import (
+    CurveName,
+    Protocol,
+    Rule,
+    SwapConfig,
+    load_swap_config,
+)
 from neuroscience_project.lpl.swap_measure import (
     PairResponses,
     Preference,
@@ -150,6 +156,10 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     config = load_swap_config(args.config)
+    if config.protocol is not Protocol.METHODS:
+        raise ValueError(
+            f"the positive control is written for protocol methods, not {config.protocol}"
+        )
     run_dir = start_run(args.config, config, (config.pretrain_config, args.dense))
     device = torch.device("cpu")
     seed_everything(args.seed)

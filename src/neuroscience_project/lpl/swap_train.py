@@ -2,6 +2,8 @@
 
 Stage 2 trains a dense layer on the frozen conv blocks' 13 × 1 × 512 canvas map with the LPL
 loss, on "true" transitions: one augmented image at X1 or X2, then the same image at Xc.
+At 32 px the last block gives that map directly; at 96 px it gives 39 × 3 and each slot's
+3 × 3 cells are averaged, as the authors' notebook does with `AdaptiveAvgPool2d((13, 1))`.
 Stage 3 runs the swap exposures: the conv blocks keep learning layer-locally with Adam restored
 from pretraining, the dense layer with SGD, both on the LPL loss.
 """
@@ -10,17 +12,18 @@ from dataclasses import dataclass
 
 import torch
 from torch import Tensor, nn
+from torch.nn import functional
 from torch.utils.data import DataLoader
 
 from neuroscience_project.lpl.convnet import VGG11_CHANNELS, set_learning_rate, vgg11_blocks
 from neuroscience_project.lpl.convnet_train import EpochMeans, Network, build_optimizer
 from neuroscience_project.lpl.data import (
     SplitName,
-    cifar10_dataset,
     loader_generator,
     seed_data_loader_worker,
     view_transform,
 )
+from neuroscience_project.lpl.image_data import image_format, split_images
 from neuroscience_project.lpl.rule import LPLConfig, layer_local_step, lpl_layer_loss
 from neuroscience_project.lpl.swap_canvas import Position, place_at, place_on_canvas
 from neuroscience_project.lpl.swap_config import Rule, SwapConfig
@@ -38,13 +41,35 @@ class SwapNetwork:
     dense: nn.Linear
 
 
+def slot_pooled(feature_map: Tensor) -> Tensor:
+    """One vector per canvas slot (B × C × slots × 1) from the last block's map.
+
+    The canvas is one image wide, so a slot covers as many map rows as the map has columns:
+    one at 32 px (nothing to pool), three at 96 px (the mean of the slot's 3 × 3 cells).
+    """
+    width = feature_map.shape[-1]
+    if width == 1:
+        return feature_map
+    return functional.avg_pool2d(feature_map, kernel_size=width)
+
+
 def conv_map(blocks: nn.ModuleList, canvases: Tensor) -> Tensor:
-    """The last block's feature map, flattened (B × 512·13); no gradient into the blocks."""
+    """The last block's slot-pooled feature map, flattened (B × 512·13); no gradient."""
     hidden = canvases
     with torch.no_grad():
         for block in blocks:
             hidden = block(hidden)
-    return hidden.flatten(start_dim=1)
+    return slot_pooled(hidden).flatten(start_dim=1)
+
+
+def conv_map_in_chunks(blocks: nn.ModuleList, canvases: Tensor, chunk_size: int | None) -> Tensor:
+    """`conv_map`, `chunk_size` canvases at a time; None passes the whole batch at once.
+
+    The frozen blocks treat every canvas alone, so only the memory changes.
+    """
+    if chunk_size is None:
+        return conv_map(blocks, canvases)
+    return torch.cat([conv_map(blocks, chunk) for chunk in canvases.split(chunk_size)])
 
 
 @torch.no_grad()
@@ -66,7 +91,8 @@ def load_swap_network(config: SwapConfig, seed: int, device: torch.device) -> Sw
     conv_optimizer.load_state_dict(state["optimizer"])
     set_learning_rate(conv_optimizer, config.swap.conv_learning_rate)
     map_units = VGG11_CHANNELS[-1] * config.canvas.slots
-    dense = nn.Linear(map_units, config.dense.output_units, bias=False).to(device)
+    bias = config.protocol.dense_has_bias
+    dense = nn.Linear(map_units, config.dense.output_units, bias=bias).to(device)
     return SwapNetwork(blocks, conv_optimizer, dense)
 
 
@@ -92,8 +118,10 @@ def dense_step(
 
 
 def dense_loader(config: SwapConfig, seed: int, num_workers: int) -> DataLoader[tuple[Tensor, int]]:
-    """Shuffled single augmented views of the 40k pretraining images."""
-    images = cifar10_dataset(SplitName.PRETRAIN, view_transform(), config.data.root)
+    """Shuffled single augmented views of the pretraining images (40k CIFAR-10, 95k STL-10)."""
+    dataset = config.data.dataset
+    transform = view_transform(image_format(dataset))
+    images = split_images(dataset, SplitName.PRETRAIN, transform, config.data.root)
     return DataLoader(
         images,
         batch_size=config.dense.batch_size,
@@ -129,7 +157,11 @@ def train_dense_epoch(
     epoch_means = EpochMeans()
     for images, _ in loader:
         before, after = saccade_canvases(images.to(device, non_blocking=True), config, generator)
-        maps = (conv_map(network.blocks, before), conv_map(network.blocks, after))
+        chunk_size = config.dense.conv_batch_size
+        maps = (
+            conv_map_in_chunks(network.blocks, before, chunk_size),
+            conv_map_in_chunks(network.blocks, after, chunk_size),
+        )
         step_values = dense_step(network.dense, optimizer, maps, lpl, DENSE_PREFIX)
         epoch_means.add(step_values, batch_size=images.shape[0])
         if epoch_means.steps == config.dense.max_steps_per_epoch:

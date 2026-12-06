@@ -419,6 +419,41 @@ before the affected run starts.
   the authors' seed 42). The seeds 123–126 therefore vary the simulator's randomness (initial
   weights, sparse connectivity, Poisson spikes), not the input signals or this matrix. The
   files' hashes are in each run's `simulator.sha256.json`.
+- **D-K6** (added before any simulation): Auryn at the pinned commit does not compile with
+  the HPC's OpenMPI 5, which has no MPI C++ bindings. Two lines in `SyncBuffer.cpp`, both in
+  error paths, are changed from `MPI::COMM_WORLD.Abort(-1)` to `MPI_Abort(MPI_COMM_WORLD, -1)`.
+  Auryn's library is compiled directly with its CMake release flags, because its CMake build
+  asks for Boost parts only its examples and tests use. Boost is 1.74. The authors' own
+  simulation code (`sim_lpl_spiking.cpp`, `LPLConnection`) is unchanged.
+
+### 4.6 Swap, second protocol (post hoc): the authors' notebook, then STL-10
+
+Written 2026-12-06, after the pre-registered CIFAR-10 swap run (W1, W4 falsified) and the
+post-hoc dense-stage diagnostics 1 and 2, and before any run of this protocol. Those verdicts
+stay as recorded; everything in this section is post hoc.
+
+Reason: stages 2 and 3 of §1.4 were built from the Methods text. The authors' repository holds
+the notebook that produced Fig. 4 (`notebooks/4 - Comparison to experimental data.ipynb`,
+official commit `0210f55`), and it differs: a dense layer with bias trained with Adam (1e-3,
+weight decay 1.5e-6) on 128 pairs per step for 10 epochs, two different augmented views each
+at a random one of the three positions, one fixed batch of 48 images for the 400 exposures
+(8 P and 8 N for each swap position, 8 + 8 controls), a loss built over all image groups at
+once, and P/N fixed from the centre response. The diagnostics pointed at the dense stage.
+
+Runs, in this order:
+1. `config-notebook.yaml`: the notebook protocol on the existing CIFAR-10 networks (seeds 0–3).
+2. `pretrain-stl10.yaml` then `config-stl10.yaml`: the paper's own setup, STL-10 at 96 px,
+   800 epochs, the authors' command line (`--dataset stl10 --no_biases`), seeds 0–3 (the
+   researcher's choice of 2026-12-06: "Full paper setup on HPC").
+
+Criteria: W1–W4 of §2.3, unchanged cutoffs, read with the notebook's P/N convention; the
+project's convention is logged next to it. Both runs are reported whatever they show. If the
+CIFAR-10 notebook run meets W1–W4, the earlier miss is attributed to this project's reading of
+the Methods, not to the dataset; if only the STL-10 run does, to the dataset and image size;
+if neither does, the swap effect's size is not reproduced here.
+
+Remaining differences from the notebook are listed in `swap/stl10-setup.md` (images from the
+validation split instead of the test loader, four networks instead of one, torchvision blur).
 
 ## 5. Order of work and freeze points
 

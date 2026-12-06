@@ -1,0 +1,48 @@
+# Swap experiment (Fig. 4), stages 2 and 3 (plan §1.4). Stage 1 is pretrain.yaml.
+# The paper gives the canvas (13 images tall), the 13 x 1 x 512 map, the dense 512-unit layer,
+# 10 dense epochs, 400 exposures, the fine-tuning rates (conv: restored Adam at 1e-7; dense: SGD
+# at 0.02) and the X1/X2 halving. Everything else is fixed here before any run (D-W2).
+# Schema and validation: src/neuroscience_project/lpl/swap_config.py.
+
+seeds: [0, 1, 2, 3]
+device: cuda
+
+data:
+  root: data/cifar10
+  num_workers: 6
+
+# Stage-1 config and run folders (two HPC jobs: seeds 0-1 and 2-3).
+pretrain_config: research/experiments/swap/pretrain.yaml
+checkpoint_dirs:
+  - research/experiments/swap/runs/swap-pretrain-s01/checkpoints
+  - research/experiments/swap/runs/swap-pretrain-s23/checkpoints
+
+canvas:
+  slots: 13          # 13 x 32 = 416 rows: the conv map is 13 x 1, as Supp. Note S5
+  x1_slot: 0         # top end
+  centre_slot: 6
+  x2_slot: 12        # bottom end
+
+dense:
+  epochs: 10
+  batch_size: 1024
+  learning_rate: 0.02     # SGD; the Methods give 0.02 for the dense layer (stage 3)
+  output_units: 512
+  invariance_images: 1000 # first 1 000 validation images, for W5
+
+swap:
+  swap_pairs: 16
+  control_pairs: 16
+  exposures: 400
+  measure_every: 10
+  conv_learning_rate: 1.0e-7
+  dense_learning_rate: 0.02
+  pair_seed_offset: 3000
+
+# RLAB_SMOKE=1: one seed, one dense epoch of three steps, five exposures measured every two.
+smoke:
+  seeds: [0]
+  dense_epochs: 1
+  dense_max_steps_per_epoch: 3
+  exposures: 5
+  measure_every: 2

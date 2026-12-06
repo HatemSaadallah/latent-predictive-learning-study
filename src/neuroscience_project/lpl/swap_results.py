@@ -1,0 +1,142 @@
+"""Swap-experiment results: per-seed curves from the metrics files, aggregates and W1–W4.
+
+Selectivity is normalised per seed by its value at exposure 0, so every curve starts at 1.
+Fig. 4c's responses are shown the same way, centred on the initial midpoint (P0 + N0) / 2, so
+they start at +0.5 and −0.5 as in the paper.
+"""
+
+import json
+import math
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy
+
+CURVES = ("swap", "nonswap", "control")
+RULE_NAMES = ("lpl", "pred_off")
+# Plan §2.3, frozen before any swap run.
+SWAP_CEILING = 0.8
+PRESERVED_FLOOR = 0.9
+
+
+@dataclass(frozen=True)
+class SeedCurve:
+    """Mean P and N responses of one curve, one seed and one rule, at each measured exposure."""
+
+    exposures: numpy.ndarray
+    preferred: numpy.ndarray
+    not_preferred: numpy.ndarray
+
+    def initial_gap(self) -> float:
+        return float(self.preferred[0] - self.not_preferred[0])
+
+    def selectivity(self) -> numpy.ndarray:
+        return (self.preferred - self.not_preferred) / self.initial_gap()
+
+    def centred(self) -> tuple[numpy.ndarray, numpy.ndarray]:
+        midpoint = (self.preferred[0] + self.not_preferred[0]) / 2
+        gap = self.initial_gap()
+        return (self.preferred - midpoint) / gap, (self.not_preferred - midpoint) / gap
+
+
+@dataclass(frozen=True)
+class SwapResults:
+    curves: dict[tuple[str, str, int], SeedCurve]
+    invariance: dict[int, dict[str, float]]
+
+    def seeds(self) -> list[int]:
+        return sorted({seed for _, _, seed in self.curves})
+
+    def seed_curves(self, rule: str, curve: str) -> list[SeedCurve]:
+        return [self.curves[(rule, curve, seed)] for seed in self.seeds()]
+
+    def final_selectivity(self, rule: str, curve: str) -> numpy.ndarray:
+        return numpy.array([c.selectivity()[-1] for c in self.seed_curves(rule, curve)])
+
+
+def read_rows(metrics_files: list[Path]) -> list[dict[str, object]]:
+    rows = []
+    for path in metrics_files:
+        lines = path.read_text().splitlines()
+        rows += [json.loads(line) for line in lines if line.strip()]
+    return rows
+
+
+def swap_curves(rows: list[dict[str, object]]) -> dict[tuple[str, str, int], SeedCurve]:
+    """Every (rule, curve, seed) series; raises if an exposure is logged twice."""
+    points: dict[tuple[str, str, int], dict[int, tuple[float, float]]] = {}
+    for row in rows:
+        if row["stage"] != "swap":
+            continue
+        rule, seed, step = str(row["rule"]), int(str(row["seed"])), int(str(row["step"]))
+        for curve in CURVES:
+            series = points.setdefault((rule, curve, seed), {})
+            if step in series:
+                raise ValueError(f"{rule} {curve} seed {seed}: exposure {step} logged twice")
+            series[step] = (float(str(row[f"{curve}/p"])), float(str(row[f"{curve}/n"])))
+    curves = {}
+    for key, series in points.items():
+        exposures = numpy.array(sorted(series))
+        values = numpy.array([series[step] for step in exposures])
+        curves[key] = SeedCurve(exposures, values[:, 0], values[:, 1])
+    return curves
+
+
+def load_swap_results(metrics_files: list[Path]) -> SwapResults:
+    rows = read_rows(metrics_files)
+    invariance = {
+        int(str(row["seed"])): {k: float(str(v)) for k, v in row.items() if "/" in k}
+        for row in rows
+        if row["stage"] == "invariance"
+    }
+    return SwapResults(swap_curves(rows), invariance)
+
+
+@dataclass(frozen=True)
+class Verdict:
+    criterion: str
+    supported: bool
+    detail: str
+
+
+def response_moves(results: SwapResults) -> tuple[list[float], list[float]]:
+    """Per seed, the change of mean P and of mean N at the swap position (full LPL)."""
+    curves = results.seed_curves("lpl", "swap")
+    p_changes = [float(c.preferred[-1] - c.preferred[0]) for c in curves]
+    n_changes = [float(c.not_preferred[-1] - c.not_preferred[0]) for c in curves]
+    return p_changes, n_changes
+
+
+def verdicts(results: SwapResults) -> list[Verdict]:
+    """W1–W4 of plan §2.3, judged on the full-LPL rule at the last exposure, every seed."""
+    swap = results.final_selectivity("lpl", "swap")
+    nonswap = results.final_selectivity("lpl", "nonswap")
+    control = results.final_selectivity("lpl", "control")
+    p_changes, n_changes = response_moves(results)
+    return [
+        Verdict("W1", bool(swap.max() <= SWAP_CEILING), f"S swap per seed {numpy.round(swap, 3)}"),
+        Verdict(
+            "W2", bool(nonswap.min() >= PRESERVED_FLOOR), f"S non-swap {numpy.round(nonswap, 3)}"
+        ),
+        Verdict(
+            "W3", bool(control.min() >= PRESERVED_FLOOR), f"S control {numpy.round(control, 3)}"
+        ),
+        Verdict(
+            "W4",
+            all(p < 0 for p in p_changes) and all(n > 0 for n in n_changes),
+            f"dP {numpy.round(p_changes, 4)}, dN {numpy.round(n_changes, 4)}",
+        ),
+    ]
+
+
+def summary(values: numpy.ndarray) -> dict[str, float]:
+    """Mean, s.e.m. (n − 1), min and max over seeds."""
+    count = values.size
+    sem = float(values.std(ddof=1) / math.sqrt(count)) if count > 1 else math.nan
+    return {
+        "mean": float(values.mean()),
+        "sem": sem,
+        "min": float(values.min()),
+        "max": float(values.max()),
+        "n": float(count),
+    }

@@ -127,5 +127,7 @@ from it (e.g. a symmetric predictive loss with no stop-gradient). What still dif
 - Code: MIT licence ([`LICENSE`](LICENSE)), © 2026 Hatem Saadallah and Nour Jennane. It was
   written against the paper and the authors' public code (`fmi-basel/latent-predictive-learning`,
   also MIT), and the notes record where the two differ.
-- Runs, checkpoints and test records (public, MIT):
-  https://huggingface.co/datasets/HatemSaadallah/lpl-reproduction-runs
+- Everything on Hugging Face (public, MIT), gathered in the collection
+  [LPL reproduction: Halvagal & Zenke 2023](https://huggingface.co/collections/HatemSaadallah/lpl-reproduction-halvagal-and-zenke-2023-6b151c3e1921e6cad7772947):
+  - [`lpl-vgg11-cifar10`](https://huggingface.co/HatemSaadallah/lpl-vgg11-cifar10): final weights, 7 conditions × 4 seeds;
+  - [`lpl-reproduction-runs`](https://huggingface.co/datasets/HatemSaadallah/lpl-reproduction-runs): every run's config, metrics, logs and the test-set records.

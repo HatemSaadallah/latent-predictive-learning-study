@@ -131,7 +131,7 @@ N§3.5). Chance = 0.10.
 
 ### 1.3 Panels not reproduced (talk background only)
 
-Fig. 1 (schematic), Fig. 3 and Table 1 STL-10 column (STL-10), Figs 5–6 and ED Figs 6–7 (spiking network in Auryn), ED Figs 4–5 (3D Shapes),
+Fig. 1 (schematic), Fig. 3 and Table 1 STL-10 column (STL-10), Fig. 6 and ED Fig. 7 (STDP protocols; Fig. 5 moved to §1.5 on 2026-12-06), ED Figs 4–5 (3D Shapes),
 ED Figs 1–3 and 10, end-to-end bars of ED Fig. 9a and the end-to-end column of Table 1, the
 negative-sample baseline, Table S2 variants, Supp. Notes S3 (naive variance / VICReg variants)
 and S4 (MNIST digits).
@@ -180,6 +180,49 @@ temporal term nothing links P at the swap position to N at the centre, so no swa
 drop is expected. Reported, not judged.
 
 ---
+
+### 1.5 Spiking network (Fig. 5c–h, ED Fig. 6) — experiment `spiking` (added 2026-12-06)
+
+Added at the researcher's request ("bro do it and do everything"). The reason given earlier for
+leaving it out (compute) was wrong: the network has 125 neurons; what it needs is the authors'
+simulator. The authors' own code is run unchanged.
+
+- **Code:** `spiking_simulations/` of the official repository at commit `0210f55`
+  (`sim_lpl_spiking.cpp`, `LPLConnection.cpp`), built against Auryn at commit `36b3c197` (the
+  commit the paper's Reporting Summary names), Boost 1.74 and OpenMPI 5.0.9 on the Bocconi HPC.
+  No source file is edited. The simulated rule is the code's, which the erratum says differs
+  from Methods eq. (18) in five places (D-K1).
+- **Network:** 100 excitatory and 25 inhibitory conductance-based LIF neurons; 500 Poisson
+  inputs in five groups of 100: P0 constant 5 Hz, P1 and P2 slow signals (periods 3 s and
+  3 + 1/13 s), P1ctl and P2ctl their time-shuffled copies (`mk_rates.py`, NumPy seed 42).
+  Input → excitatory weights learn with spiking LPL; inhibitory → excitatory weights learn with
+  inhibitory STDP in the conditions that have it.
+- **Conditions** (the five of Fig. 5d–f), each with the flags of the authors' run script:
+
+  | Condition | Script | λ (Hebbian) | φ (predictive) | Inhibition |
+  |---|---|---|---|---|
+  | LPL | `run_snn.sh` | 1 | 1 | 25 neurons, plastic (`--ieplastic`) |
+  | Pred. off | `run_snn.sh` | 1 | 0 | plastic |
+  | Hebb. off | `run_snn.sh` | 0 | 1 | plastic |
+  | Inhib. off | `run_snn_feedforward.sh` | 1 | 1 | none (`--ni 0`) |
+  | Inhib. fixed | `run_snn_fixed_inh.sh` | 1 | 1 | 25 neurons, fixed |
+
+  Common flags: `--simtime 100000` (≈ 28 h of simulated time), `--eta 1e-2 --zeta 1e-3 --kappa 10
+  --sparseness 0.1 --ne 100 --wext 0.15 --wee 0 --wei 0.5 --wie 0.5 --wii 0.4 --psize 100
+  --plen 4 --tau_mean 600 --tau_sigma2 30 --tau_weight_decay 1e9 --ampa 1`.
+- **Seeds:** 123 (the paper's only seed) and 124, 125, 126: four seeds per condition, 20 runs
+  (D-K2). The seed sets the connectivity and the Poisson spikes; the input rate signals are the
+  same in every run, as in the paper.
+- **Measurements,** as the authors' notebook `5 - LPL spiking.ipynb`, on the last 100 s:
+  - mean input weight per excitatory neuron and input group (from `input_con.0.wmat`);
+  - signal selectivity per neuron, (w_signal − w_ctl) / (w_signal + w_ctl), for P1 and P2;
+  - relative selectivity between the signals, (w_P2 − w_P1) / (w_P2 + w_P1);
+  - firing rate per excitatory neuron (spikes in the last 100 s / 100 s);
+  - participation ratio of the excitatory spike counts in 25-ms bins;
+  - R² of a Lasso (α = 0.1) from the binned excitatory activity to each input group's binned
+    spike count, fitted on the first 95 s and scored on the last 5 s.
+- **Not reproduced:** Fig. 6 and ED Fig. 7 (STDP induction protocols), Fig. 5a–b's raster
+  panels as figures (their R² is measured).
 
 ## 2. Hypotheses and falsification criteria (approved by the researcher)
 
@@ -241,6 +284,27 @@ PR for Hebb. off is undefined when all units are silent (0/0). It is reported as
 (silent)", not plotted as 0 as the notebook does.
 
 ---
+
+### 2.4 Spiking network (Fig. 5c–h; 4 seeds; last 100 s of 100 000 s)
+
+Written 2026-12-06, before Auryn was built and before any simulation ran. The paper gives no
+numbers for these panels in the text, so the cutoffs below are the agent's reading of its
+qualitative claims; the researcher has not reviewed them. "Every seed" means the criterion must
+hold in each of the four seeds separately; selectivity is the median over the 100 excitatory
+neurons, rate the mean over them.
+
+| ID | Claim (paper) | Supported if | Falsified if |
+|---|---|---|---|
+| K1 | LPL weights prefer the slow signals to their shuffled controls (Fig. 5c–d) | LPL: selectivity ≥ 0.2 for P1 **and** for P2, every seed | either is < 0.2 in any seed |
+| K2 | That selectivity is lost without the predictive term, the Hebbian term or inhibitory plasticity (Fig. 5d) | Pred. off, Hebb. off and Inhib. fixed: selectivity for P1 and for P2 each ≤ half of LPL's in the same seed, every seed | any of the six is > half of LPL's in any seed |
+| K3 | Activity collapses without the Hebbian term and stays intermediate otherwise (Fig. 5e) | Hebb. off rate < 1 Hz; LPL, Pred. off and Inhib. fixed between 1 and 50 Hz, every seed | any outside its range |
+| K4 | Without inhibition, firing rates are excessive (Fig. 5e) | Inhib. off rate ≥ 3 × LPL's, every seed | < 3 × in any seed |
+| K5 | Without inhibition, dimensionality drops; fixed inhibition keeps it (Fig. 5f) | PR(Inhib. off) ≤ 0.5 × PR(LPL) **and** PR(Inhib. fixed) ≥ 0.5 × PR(LPL), every seed | either fails in any seed |
+| K6 | The slow signals can be read out from the activity, their controls cannot (Fig. 5b) | LPL: R²(P1) and R²(P2) each ≥ 0.3 and each ≥ its control's R² + 0.2, every seed | either fails in any seed |
+| K7 | With plastic inhibition neurons are selective to P1 or to P2; without inhibition fewer are (Fig. 5g–h) | fraction of neurons with \|relative selectivity\| > 0.5: LPL > Inhib. off, every seed | not greater in any seed |
+
+Descriptive, no verdict: the values for the paper's seed 123 next to the other three seeds;
+inhibitory firing rates; the weight distributions of Fig. 5c.
 
 ## 3. Compute budget
 
@@ -336,6 +400,18 @@ Any further deviation found during implementation is added here and to the decis
 before the affected run starts.
 
 ---
+
+### 4.5 Spiking network (added 2026-12-06)
+
+- **D-K1:** the authors' released code is run as it is; where it differs from Methods eq. (18)
+  (the erratum's five points: transmitter-triggered term inside the filter, filter amplitudes,
+  and the others listed there) the code is followed, as for the deep networks.
+- **D-K2:** four seeds (123–126) instead of the paper's single seed 123, to state every claim
+  per seed. The paper's Fig. 5 statistics are over the 100 neurons of one run.
+- **D-K3:** Boost 1.74 and OpenMPI 5.0.9 with GCC 11.5 (the paper does not give its versions);
+  one MPI rank per run.
+- **D-K4:** figures are redrawn from the same quantities with this project's plotting code, not
+  with the authors' notebook; Fig. 6 and ED Fig. 7 (STDP protocols) are not reproduced.
 
 ## 5. Order of work and freeze points
 

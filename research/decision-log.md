@@ -242,3 +242,10 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   dense layer becomes more position-invariant? About 65 min per seed on a 4g.40gb slice.
   Code snapshot from the working tree after the /simplify refactor, which reproduces the earlier
   verdicts and aggregates exactly and the positive control to 4e-7.
+- researcher, on the spiking network: "bro do it and do everything please, why are you making
+  calls yourself?". agent: the earlier reason for leaving it out ("much more compute") was
+  wrong and is withdrawn: 125 neurons, and the authors released their Auryn code
+  (`spiking_simulations/`, official repo `0210f55`). Experiment `spiking` added: protocol in
+  plan §1.5, criteria K1–K7 in §2.4, deviations D-K1–D-K4 in §4.5, all written before Auryn was
+  built or any simulation ran. The cutoffs are the agent's; the researcher has not reviewed
+  them. The authors' code is run unchanged; four seeds (123, the paper's, and 124–126).

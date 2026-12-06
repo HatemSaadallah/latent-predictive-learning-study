@@ -425,6 +425,12 @@ before the affected run starts.
   Auryn's library is compiled directly with its CMake release flags, because its CMake build
   asks for Boost parts only its examples and tests use. Boost is 1.74. The authors' own
   simulation code (`sim_lpl_spiking.cpp`, `LPLConnection`) is unchanged.
+- **D-K7** (added 2026-12-06, after the 30-second smoke run and before any full run): the
+  simulator is built and run with the HPC's Intel MPI 2021.8 instead of OpenMPI 5, whose
+  module cannot start programs on the nodes (missing `libhcoll` and others). Each run is one
+  process, so no messages are exchanged. The authors' simulator also primes the network for
+  `3 × tau_mean` simulated seconds before the 100 000 s; that is their code, unchanged, and
+  the analysis window is still the last 100 s.
 
 ### 4.6 Swap, second protocol (post hoc): the authors' notebook, then STL-10
 

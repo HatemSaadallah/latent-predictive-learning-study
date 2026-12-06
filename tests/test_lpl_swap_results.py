@@ -5,7 +5,7 @@ import pytest
 
 from neuroscience_project.lpl.swap_config import CurveName, Rule
 from neuroscience_project.lpl.swap_figures import draw_figure
-from neuroscience_project.lpl.swap_results import load_swap_results, verdicts
+from neuroscience_project.lpl.swap_results import load_swap_results, per_seed_rows, verdicts
 
 
 def _write_rows(path: Path, swap_end: dict[int, float], logged_twice: bool = False) -> Path:
@@ -43,3 +43,10 @@ def test_figure_is_written_as_svg_and_png(tmp_path: Path) -> None:
     metrics = _write_rows(tmp_path / "metrics.jsonl", {0: 0.3, 1: 0.4})
     written = draw_figure(load_swap_results([metrics]), tmp_path / "figures")
     assert sorted(path.suffix for path in written) == [".png", ".svg"]
+
+
+def test_per_seed_rows_give_each_seed_its_own_final_selectivity(tmp_path: Path) -> None:
+    metrics = _write_rows(tmp_path / "metrics.jsonl", {0: 0.3, 1: 0.85})
+    rows = per_seed_rows(load_swap_results([metrics]))
+    swap_ends = {row["seed"]: row["lpl/swap"] for row in rows}
+    assert swap_ends == {"0": pytest.approx(0.3), "1": pytest.approx(0.85)}

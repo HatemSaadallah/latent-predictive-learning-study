@@ -21,19 +21,30 @@ Nour Jennane. It covers:
 | ED Fig. 9a–b: ablation readouts by layer | Pred. off ≈ 21, Decorr. off ≈ 21, Hebb. off 10, shuffled ≈ 36 | 20.8, 19.8, 10.0, 35.4 % | reproduced |
 | ED Fig. 9c: Decorr. off is one-dimensional | PR ≈ 1 | PR 1.01 | reproduced |
 | ED Fig. 9c: Pred. off has a higher PR than LPL | ≈ 27 vs ≈ 14.5 | **23 vs 34**, also measured exactly as the paper's code | **not reproduced** |
-| Fig. 4b: swap exposure lowers selectivity at the swap position (CIFAR-10 network, 4 seeds) | ≈ 0.3 of its start | **1.10 ± 0.07** as pre-registered (it rose) | **not reproduced** |
-| Same, post-hoc diagnostic: dense layer trained 100 epochs instead of 10 | ≈ 0.3 | 0.90 ± 0.04; P falls and N rises in 4 of 4 seeds; no drop with the predictive term off | pattern appears, far smaller |
+| Fig. 4b: swap exposure lowers selectivity at the swap position (CIFAR-10 network, 4 seeds), pre-registered run, my reading of the Methods | ≈ 0.3 of its start | **1.10 ± 0.07** (it rose) | **not reproduced** (W1, W4 falsified; stands) |
+| Same, post-hoc diagnostics: dense layer trained 100 / 400 epochs instead of 10 | ≈ 0.3 | 0.90 ± 0.04 / 0.83 ± 0.05; P falls and N rises in 4 of 4 seeds | pattern appears, cutoff not met |
+| Same, **post hoc**: the authors' Fig. 4 notebook protocol, same four networks | ≈ 0.3 | **0.67 ± 0.01** (per seed 0.65–0.70); non-swap 1.04 ± 0.02, control 1.04 ± 0.01; Pred. off 0.96 ± 0.01 | W1–W4 met in every seed, post hoc; smaller drop than the paper's |
 
 Pre-registered tests: 13 of 15 criteria hold. The two that fail are
 1. Hebb. off keeps 6 % of LPL's activity in block 1. It is collapsed everywhere else, and
    its readout is at chance.
 2. The PR ordering (ED Fig. 9c row above).
 
-The swap experiment (Fig. 4) was added later with its own pre-registered criteria: W1 and W4
-are falsified, and W2 and W3 pass only because selectivity rose everywhere. The diagnostic row
-was run after seeing that result, so it is a diagnosis and not a reproduction
-(`results.md` §3). The spiking network (Figs 5–6) is in progress, using the Auryn code the
-authors released.
+The swap experiment (Fig. 4) was added later with its own pre-registered criteria (± is
+s.e.m. over 4 seeds):
+- As pre-registered, with the added dense layer trained as I read the paper's Methods, W1 and
+  W4 are falsified, and W2 and W3 pass only because selectivity rose everywhere. Those
+  verdicts stand.
+- Everything after that is **post hoc**. The effect grows with dense-layer training (10, 100,
+  400 epochs: 1.10, 0.90, 0.83). The authors' own Fig. 4 notebook trains that layer
+  differently; ported and run on the same four CIFAR-10 networks it meets W1–W4 in every
+  seed. So the earlier miss is attributed to my reading of the Methods, not to the paper or
+  the dataset.
+- The drop (to 0.67) is still smaller than the paper's (≈ 0.3), and STL-10, the paper's
+  dataset, has not been run.
+
+Details: `results.md` §3. The spiking network (Figs 5–6) is in progress, using the Auryn code
+the authors released.
 
 Full write-up, with every number traced to its file: [`research/experiments/results.md`](research/experiments/results.md).
 
@@ -61,7 +72,7 @@ The deck is generated from source, so every number on it comes from the recorded
 | `tests/` | pytest suite |
 | `research/papers/` | Reading notes on the paper and its code, and background notes |
 | `research/experiments/reproduction-plan.md` | Pre-registered hypotheses, cutoffs and every deviation from the paper |
-| `research/experiments/toy/`, `convnet/`, `swap/` | Frozen `config.yaml`, `run.sh`, and the figures (`swap/` also has `pretrain.yaml` and the post-hoc `diagnose-*.yaml`) |
+| `research/experiments/toy/`, `convnet/`, `swap/` | Frozen `config.yaml`, `run.sh`, and the figures (`swap/` also has `pretrain.yaml` and the post-hoc `diagnose-*.yaml` and `config-notebook.yaml`) |
 | `research/experiments/convnet/runs/` | Every conv-net run folder: config, metrics, environment, log. Checkpoints are in the public Hugging Face model repo (see Licence and credits) |
 | `research/experiments/r00xx-*/` | Earlier cards: the toy runs, smoke tests and timing |
 | `research/decision-log.md` | Dated record of every decision and incident |
@@ -75,7 +86,8 @@ The deck is generated from source, so every number on it comes from the recorded
 - [`2_conv_net.ipynb`](notebooks/2_conv_net.ipynb): the CIFAR-10 layer-local network
   (Fig. 3 / ED Fig. 9), criteria C1–C7 with the two that fail (C3, C5);
 - [`3_swap_experiment.ipynb`](notebooks/3_swap_experiment.ipynb): the swap experiment (Fig. 4),
-  W1 and W4 falsified, then the positive control and the diagnostic, both labelled post hoc.
+  W1 and W4 falsified as pre-registered, then the positive control, the two diagnostics and
+  the authors' notebook protocol (W1–W4 met), all labelled post hoc.
 
 Each one states the question, the rule and the pre-registered criteria, then calls the package
 to load the recorded metrics, show the figures and recompute the verdicts and seed aggregates.
@@ -133,15 +145,24 @@ scored twice by accident.
 
     bash research/experiments/swap/run.sh pretrain 0 1 2 3   # bias-free LPL network, 800 epochs (pretrain.yaml)
     bash research/experiments/swap/run.sh swap 0 1 2 3       # dense layer, then 400 swap exposures (config.yaml)
-    bash research/experiments/swap/run.sh swap diagnose-dense100.yaml 0 1 2 3   # post-hoc diagnostic
+    bash research/experiments/swap/run.sh swap diagnose-dense100.yaml 0 1 2 3   # post-hoc diagnostic 1
+    bash research/experiments/swap/run.sh swap diagnose-dense400.yaml 0 1 2 3   # post-hoc diagnostic 2
     bash research/experiments/swap/run.sh control 0 <dense-seed0.pt>            # positive control, CPU
     uv run python -m neuroscience_project.lpl.swap_figures \
         --metrics research/experiments/swap/runs/swap-exposure-s02/metrics.jsonl \
                   research/experiments/swap/runs/swap-exposure-s13/metrics.jsonl \
         --out research/experiments/swap/figures
 
-`swap_figures` writes the figure, the aggregates and the W1–W4 verdicts. On the HPC the stages
-ran as `LPL_EXPERIMENT=swap sbatch ... slurm_job.sh <run name> <stage> <seeds>`.
+The authors' notebook protocol (post hoc), on the same pretrained networks:
+
+    bash research/experiments/swap/run.sh swap config-notebook.yaml 0 1 2 3
+    uv run python -m neuroscience_project.lpl.swap_figures \
+        --metrics research/experiments/swap/runs/swap-notebook-s0123/metrics.jsonl \
+        --out research/experiments/swap/figures/notebook-protocol
+
+`swap_figures` writes the figure, the aggregates and the W1–W4 verdicts; the diagnostics'
+are in `figures/diagnose-dense100/` and `figures/diagnose-dense400/`. On the HPC the stages
+ran as `LPL_EXPERIMENT=swap sbatch ... slurm_job.sh <run name> <stage> [config] <seeds>`.
 
 **Checks:**
 
@@ -159,7 +180,9 @@ from it (e.g. a symmetric predictive loss with no stop-gradient). What still dif
 - GPUs and libraries: seeds 0–2 on H200 (TF32 convolutions), seed 3 on an A100 MIG slice,
   PyTorch 2.14 instead of 1.11, torchvision blur instead of cv2;
 - scope: CIFAR-10 layer-local only, plus a random-init baseline the paper does not have;
-- the swap experiment pretrains on CIFAR-10 (32 px), not STL-10 (96 px) as the paper.
+- the swap experiment pretrains on CIFAR-10 (32 px), not STL-10 (96 px) as the paper; its
+  pre-registered stages 2–3 follow the Methods text, which differs from the authors' notebook
+  (run post hoc as a second protocol).
 
 ## Licence and credits
 

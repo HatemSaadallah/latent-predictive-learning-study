@@ -292,3 +292,8 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
 - 2026-12-06 20:57 · researcher: "delete the lexsi folder" on the co-author's HPC account;
   asked to confirm because it is the co-author's 31 GB and cannot be undone, answered "Delete,
   Nour agreed". Deleted.
+- 2026-12-06 21:10 · agent: correction to the 20:15 entry. "About 930 steps" and "about 7 400
+  steps" are the STL-10 counts (95 000 images). On CIFAR-10 (40 000 images) the methods
+  protocol's dense stage took 400 steps at 1024 pairs (run metrics), and the notebook protocol
+  about 3 100 at 128. The swap write-up (results §3.4–3.6, README, deck, notebook 3) uses the
+  CIFAR-10 counts.

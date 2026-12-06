@@ -151,29 +151,57 @@ A natural video stream would be the stronger test, and that is the main limitati
   at the swap position only, with the same pattern as the monkey data: P falls, N rises
   (slide 12). Selectivity ends near 0.3 of its starting value.
 - Mine (slide 20, `results.md` §3) runs on a CIFAR-10 network, not STL-10, with 4 seeds and
-  criteria fixed before the run. As pre-registered it is **not reproduced**:
+  criteria fixed before the run. The short answer has two parts, and both are said:
+  1. As pre-registered it is **not reproduced**, and that verdict stands.
+  2. Post hoc, with the authors' own notebook protocol on the same networks, every criterion
+     is met in every seed, with a smaller drop than the paper's.
+- The pre-registered run (`swap/figures/swap_aggregates.csv`, `swap_verdicts.csv`):
   - selectivity at the swap position rose to 1.10 ± 0.07 (cutoff ≤ 0.8), so W1 is falsified;
   - P rose and N fell in 3 of 4 seeds, so W4 is falsified;
   - it also rose at the non-swap position (1.27 ± 0.03) and for the control objects
     (1.11 ± 0.04), so W2 and W3 pass only because everything rose.
-  Source: `swap/figures/swap_aggregates.csv` and `swap_verdicts.csv`.
 
-**Q: Why did it fail, and what is the "post-hoc diagnostic"?**
-- After the result I looked for the cause. The added dense layer, trained for 10 epochs, was
-  barely position-invariant: the cosine between its responses to one object at two positions
-  was 0.11 ± 0.03 and 0.30 ± 0.04, and its loss was still falling.
+**Q: Why did it fail, and what did you do afterwards?** (everything here is post hoc)
+- The added dense layer, trained for 10 epochs as I read the Methods, was barely
+  position-invariant: the cosine between its responses to one object at two positions was
+  0.11 ± 0.03 and 0.30 ± 0.04, and its loss was still falling.
 - Positive control (seed 0 only, `swap/controls/positive-control-seed0/controls.json`): with a
   dense layer made position-invariant by construction, the predictive term lowers selectivity
   by 0.29 at the swap position against 0.07 and 0.08 elsewhere. So the code can find the
   effect.
-- Diagnostic 1 (`swap/figures/diagnose-dense100/`): the dense layer trained for 100 epochs
-  instead of 10, 4 seeds. Cosine rises to 0.68 ± 0.03 and 0.72 ± 0.02. Selectivity at the swap
-  position falls to 0.90 ± 0.04 (0.83–0.98), stays at 1.10 ± 0.03 at the non-swap position,
-  P falls and N rises in 4 of 4 seeds, and with the predictive term off it rises (1.15 ± 0.02).
-- This is the paper's pattern, but far smaller (0.90 against about 0.3), and no seed is below
-  the 0.8 cutoff. It was chosen after seeing the failed run, so it is a diagnosis. The
-  pre-registered verdicts stay as they are.
-- A second diagnostic (400 dense epochs) is still running and is not in the talk.
+- Diagnostics 1 and 2 (`swap/figures/diagnose-dense100/`, `diagnose-dense400/`): the same
+  config with 100 and 400 dense epochs, 4 seeds each. Selectivity at the swap position ends at
+  0.90 ± 0.04 and 0.83 ± 0.05 (10 epochs: 1.10 ± 0.07); P falls and N rises in 4 of 4 seeds in
+  both. At 400 epochs one seed is under the 0.8 cutoff (0.69) and three are not (up to 0.93),
+  so W1 is still not met. The 100-to-400 step is inside the seed spread; only the direction
+  over the three runs is claimed.
+- Then I found the authors' notebook for Fig. 4 in their repository. Its dense stage differs
+  from my reading of the Methods: Adam at 1e-3 with 128 images per step and a bias (mine: SGD
+  0.02, 1 024 pairs, no bias), two different augmented views at independently drawn positions,
+  one fixed batch of 48 images for the exposures, and P and N fixed from the centre response.
+
+**Q: What does the notebook-protocol run show?** (post hoc; `swap/figures/notebook-protocol/`)
+- Run `swap-notebook-s0123`, same four CIFAR-10 networks, same cutoffs. Mean ± s.e.m., n = 4:
+  swap position 0.67 ± 0.01 (per seed 0.660, 0.682, 0.700, 0.647; s.d. 0.024), non-swap
+  1.04 ± 0.02, control 1.04 ± 0.01; P falls and N rises in 4 of 4 seeds. W1–W4 all met.
+- With the predictive term off: 0.96 ± 0.01 at the swap position, 0.97 ± 0.02 at the non-swap
+  position. The drop needs the predictive term.
+- The rule for reading it was written before the run (plan §4.6): if the CIFAR-10 notebook
+  run meets W1–W4, the earlier miss is attributed to my reading of the Methods, not to the
+  dataset. That is what happened.
+
+**Q: So is Fig. 4 reproduced or not?**
+- Pre-registered: no. Post hoc: the direction, the position specificity, the P/N pattern and
+  the dependence on the predictive term, yes, in every seed. I do not call the post-hoc run a
+  pre-registered confirmation: I ran it after seeing a failure, and I ported the notebook
+  myself.
+- The size is not reproduced: 0.67 against about 0.3.
+- The paper's network is trained on STL-10 at 96 px; mine on CIFAR-10 at 32 px. STL-10 has
+  not been run, so I cannot say whether it accounts for the rest.
+- I did not isolate which of the protocol differences matters; they were changed together.
+- Remaining differences from the notebook (`swap/stl10-setup.md`): the 48 images come from my
+  validation split, not the test loader; four networks instead of one; different random
+  streams; W1–W4 use selectivity relative to exposure 0, where the notebook plots raw values.
 
 **Q: Does it work with spikes?**
 - The paper shows a spiking implementation that learns predictive features and gives an STDP

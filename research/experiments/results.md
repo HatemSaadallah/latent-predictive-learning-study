@@ -21,11 +21,22 @@ the last layer (paper 59.4 ± 0.4 %), supervised **82.0 ± 0.2 %** (paper 81.7 �
 pixels **35.9 %** (paper 35.9 %). The per-layer curves of LPL, Pred. off and LPL shuffled lie
 on the paper's ED Fig. 9b values, and LPL's activity per layer matches ED Fig. 9d within 0.05.
 
-**Swap experiment (Fig. 4), added 2026-12-06 (§3).** The pre-registered run does **not**
-reproduce the paper: selectivity rose at the swap position (1.10 ± 0.07, cutoff ≤ 0.8), so W1
-and W4 are falsified. A post-hoc diagnostic that trains the dense layer 100 epochs instead of
-10 shows the paper's pattern in all four seeds (swap position 0.90 ± 0.04, P falls and N
-rises, no drop with the predictive term off), but far smaller than the paper's drop to ≈ 0.3.
+**Swap experiment (Fig. 4), added 2026-12-06 (§3).**
+- **Pre-registered run** (stages 2–3 built from the paper's Methods text, protocol `methods`):
+  it does **not** reproduce the paper. Selectivity rose at the swap position (1.10 ± 0.07,
+  cutoff ≤ 0.8), so **W1 and W4 are falsified, and those verdicts stand.**
+- **Post hoc, diagnostics:** the effect grows with the training of the added dense layer. At
+  10, 100 and 400 dense epochs the swap-position selectivity ends at 1.10 ± 0.07, 0.90 ± 0.04
+  and 0.83 ± 0.05; W1 is still not met at 400 (three of four seeds above 0.8).
+- **Post hoc, the authors' notebook protocol:** the notebook that drew Fig. 4 trains the dense
+  layer differently from our reading of the Methods. Ported and run on the same four CIFAR-10
+  networks, it meets W1–W4 in every seed: swap position 0.67 ± 0.01 (per seed 0.65–0.70),
+  non-swap 1.04 ± 0.02, control 1.04 ± 0.01, P falls and N rises in 4 of 4 seeds, and no such
+  drop with the predictive term off (0.96 ± 0.01). Following plan §4.6, written before this
+  run, the earlier miss is attributed to this project's reading of the Methods, not to the
+  paper or the dataset. The drop is still smaller than the paper's ≈ 0.3.
+- This second result was obtained after seeing the first and is labelled post hoc throughout.
+  STL-10, the paper's dataset, has not been run.
 
 ---
 
@@ -178,6 +189,11 @@ reviewed them. Deviation D-W1: the network is pretrained on CIFAR-10 (32 px), no
 (96 px) as in the paper. Selectivity S is P − N at the last of 400 swap exposures divided by
 its value at exposure 0, so every curve starts at 1.
 
+Only §3.1 is pre-registered. §3.2 to §3.5 were all done after seeing §3.1 and are post hoc;
+they do not change the verdicts of §3.1. Two protocols for stages 2–3 appear below:
+`methods` (ours, written from the paper's Methods text; §3.1 to §3.4) and `notebook` (ported
+from the authors' own Fig. 4 notebook; §3.5).
+
 ### 3.1 Pre-registered run: the paper's effect does not appear
 
 Runs `swap/runs/swap-exposure-s02` and `swap-exposure-s13` (seeds 0–3, 10 dense epochs as the
@@ -251,7 +267,136 @@ Reading: the dense layer was undertrained after 10 epochs on our 32-px network, 
 trained longer the qualitative pattern of Fig. 4 appears, at a fraction of the paper's size.
 This is a diagnosis made after the fact, not a reproduction of Fig. 4.
 
-Diagnostic 2: pending (`swap/diagnose-dense400.yaml`, 400 dense epochs, running on 2026-12-06).
+### 3.4 Diagnostic 2 (post hoc): 400 dense epochs
+
+**Post hoc.** The pre-registered config with the dense stage trained 400 epochs
+(`swap/diagnose-dense400.yaml`), protocol `methods`. Runs `swap/runs/swap-dense400-s01` and
+`swap-dense400-s23`, seeds 0–3. Aggregates, verdicts and figure:
+`swap/figures/diagnose-dense400/`. Mean ± s.e.m. over 4 seeds. The cutoffs are again quoted
+for comparison only.
+
+| | Swap position | Non-swap position | Control objects |
+|---|---|---|---|
+| LPL | 0.83 ± 0.05 (0.69–0.93) | 1.01 ± 0.04 | 1.01 ± 0.02 |
+| Pred. off | 1.08 ± 0.04 | 1.08 ± 0.04 | 1.07 ± 0.02 |
+
+- Per seed at the swap position: 0.925, 0.685, 0.880, 0.827. One seed is under the 0.8 cutoff
+  of W1 and three are not, so **W1 is still not met**. The cutoffs of W2, W3 and W4 are met
+  (non-swap 1.079, 0.912, 1.070, 0.989; control 1.017, 0.956, 1.042, 1.024).
+- P fell and N rose at the swap position in all four seeds
+  (`diagnose-dense400/swap_verdicts.csv`: dP −0.027, −0.136, −0.042, −0.063; dN +0.032,
+  +0.141, +0.050, +0.063).
+- With LPL the swap curve ends below the non-swap curve in every seed; with the predictive
+  term off the two are equal (1.08 and 1.08).
+- Position invariance (W5): cosine 0.84 ± 0.005 / 0.88 ± 0.01.
+
+Across the three `methods` runs, which differ only in the dense epochs:
+
+| Dense epochs | Cosine X1 / X2 | LPL, swap position | Seeds ≤ 0.8 | Status |
+|---|---|---|---|---|
+| 10 | 0.11 / 0.30 | 1.10 ± 0.07 | 0 of 4 | pre-registered (§3.1) |
+| 100 | 0.68 / 0.72 | 0.90 ± 0.04 | 0 of 4 | post hoc (§3.3) |
+| 400 | 0.84 / 0.88 | 0.83 ± 0.05 | 1 of 4 | post hoc (§3.4) |
+
+The mean falls with dense-layer training, but the step from 100 to 400 epochs (0.90 to 0.83)
+is inside the seed spread of either run (s.d. 0.08 and 0.10), so only the direction over the
+three runs is claimed, not that 400 is better than 100. Forty times the Methods' dense
+training does not reach the W1 cutoff with this protocol.
+
+![Diagnostic 2](swap/figures/diagnose-dense400/swap_selectivity.png)
+
+### 3.5 The authors' notebook protocol on CIFAR-10 (post hoc; plan §4.6, run 1)
+
+**Post hoc.** After the diagnostics pointed at the dense stage, the authors' repository was
+found to hold the notebook that produced Fig. 4
+(`notebooks/4 - Comparison to experimental data.ipynb`, official commit `0210f55`). Its
+stages 2–3 differ from ours, which were written from the Methods text. Plan §4.6 was written
+before any run of the notebook protocol: same criteria W1–W4, same cutoffs, and the reading
+rule "if the CIFAR-10 notebook run meets W1–W4, the earlier miss is attributed to this
+project's reading of the Methods, not to the dataset".
+
+| Stage | `methods` (ours, §3.1) | `notebook` (authors') |
+|---|---|---|
+| Dense layer | no bias | with bias |
+| Dense optimiser | SGD 0.02, 1 024 pairs per step, 400 steps in 10 epochs | Adam 1e-3, 128 per step, 3 130 steps in 10 epochs |
+| Dense inputs | the same image at a peripheral position, then at the centre | two different augmented views, each at X1, Xc or X2 drawn independently |
+| Exposure images | 16 swap and 16 control pairs | one fixed batch of 48 images: 16 swap pairs (8 swap at X1, 8 at X2) and 8 control pairs |
+| P and N | fixed at the measured position | fixed from the centre response, at all positions |
+
+(Step counts: the last dense row of each run's `metrics.jsonl`. The rest: `swap/config.yaml`,
+`swap/config-notebook.yaml` and `swap/stl10-setup.md`.)
+
+Run `swap/runs/swap-notebook-s0123` (`config-notebook.yaml`, seeds 0–3, exit 0), on the same
+four stage-1 networks as §3.1 (`swap-pretrain-s01`, `-s23`). Aggregates, verdicts and figure:
+`swap/figures/notebook-protocol/`. S at exposure 400, relative to exposure 0.
+
+| Seed | LPL, swap position | LPL, non-swap | LPL, control | dP / dN at the swap position | Pred. off, swap position |
+|---|---|---|---|---|---|
+| 0 | 0.660 | 1.084 | 1.030 | −0.130 / +0.132 | 0.952 |
+| 1 | 0.682 | 1.051 | 1.025 | −0.112 / +0.135 | 0.972 |
+| 2 | 0.700 | 1.045 | 1.070 | −0.123 / +0.123 | 0.986 |
+| 3 | 0.647 | 0.987 | 1.045 | −0.137 / +0.131 | 0.938 |
+| **mean** | **0.672** | **1.042** | **1.043** | | **0.962** |
+| s.d. | 0.024 | 0.040 | 0.020 | | 0.021 |
+| s.e.m. | 0.012 | 0.020 | 0.010 | | 0.011 |
+| paper (plan §2.3) | ≈ 0.3 | ≈ 1.03 | ≈ 0.93 | P falls, N rises | not in the paper |
+
+| # | Cutoff (plan §2.3, unchanged) | Observed (`notebook-protocol/swap_verdicts.csv`) | Outcome (post hoc) |
+|---|---|---|---|
+| W1 | S(swap position) ≤ 0.8 in every seed | max 0.700 | **met** |
+| W2 | S(non-swap position) ≥ 0.9 in every seed | min 0.987 | **met** |
+| W3 | S(control) ≥ 0.9 in every seed | min 1.025 | **met** |
+| W4 | P falls and N rises at the swap position, every seed | 4 of 4 seeds | **met** |
+| W5 | descriptive: cosine at X1 / X2 against the centre | 0.80 ± 0.005 / 0.81 ± 0.01 | reported |
+
+- **Pred. off** (E-W1, not in the paper or the notebook): with the predictive term off the
+  swap position ends at 0.96 ± 0.01, next to 0.97 ± 0.02 at the non-swap position and
+  1.06 ± 0.01 for the controls, so the swap position is not treated differently. The LPL
+  curve ends 0.29 below Pred. off at the swap position in every seed (0.286–0.292). The drop
+  needs the predictive term.
+- **Seed spread.** The four seeds lie within 0.65–0.70 at the swap position (s.d. 0.024); the
+  distance to the 0.8 cutoff is more than four s.d.
+- **Other P/N convention.** The same responses read with the `methods` convention (P fixed at
+  the measured position; keys `measured/swap/p|n` of the run's `metrics.jsonl`, exposure 400
+  over exposure 0) give 0.720, 0.764, 0.765, 0.732 at the swap position (mean 0.745), also
+  under 0.8 in every seed, with P falling and N rising in every seed. These four values were
+  computed from the metrics file for this document and are not in a figures CSV.
+- **Size.** 0.67 is still a smaller drop than the paper's ≈ 0.3. The paper's network is
+  trained on STL-10 at 96 px; whether that accounts for the rest is not known.
+
+![Notebook protocol](swap/figures/notebook-protocol/swap_selectivity.png)
+
+**Remaining differences from the notebook** (`swap/stl10-setup.md`):
+1. Images: positions 192–239 of our validation split, where the notebook takes those
+   positions of its test loader. The test split is not touched. The same 48 images for every
+   seed.
+2. Four networks (seeds 0–3) instead of one, and CIFAR-10 at 32 px with our CIFAR-10 stage 1
+   (cosine to 1e-6, 40 000 images) instead of STL-10 at 96 px.
+3. Random streams: stage-2 positions are drawn per batch from a generator seeded with the run
+   seed; the notebook draws per image from the global stream after `seed_everything(1)`.
+4. One forward pass of the 96 swap canvases instead of twelve of 8, and the control pairs
+   measured without a graph (the same numbers up to rounding).
+5. One extra row at exposure 400, measured after the last step; the notebook's last point is
+   399. Verdicts read the last row.
+6. Stage 3 is repeated with the predictive term off, which the notebook does not have.
+7. W1–W4 use selectivity relative to exposure 0; the notebook plots the raw value.
+8. The positive control (§3.2) exists for the `methods` protocol only.
+9. Stage 1 as in §2 and §4: torchvision blur instead of cv2.
+
+### 3.6 What the swap results say
+
+- **Pre-registered (`methods` protocol, §3.1): W1 and W4 falsified.** This is the only
+  pre-registered swap result and it stays as recorded.
+- **Post hoc:** the miss is attributed to this project's reading of the Methods for stages
+  2–3, not to the paper's claim and not to CIFAR-10. The evidence is §3.5 (same networks, same
+  data, same cutoffs, only the protocol changed, 4 of 4 seeds) and the trend in §3.4. The
+  attribution rule was written before the notebook run (plan §4.6), but the run itself, the
+  port and the choice to look for the notebook all came after seeing §3.1.
+- **Not shown:** the paper's effect size (≈ 0.3 against our 0.67), and anything on STL-10.
+  The STL-10 runs of plan §4.6 (run 2) have not been run; only a 2-epoch smoke cut exists
+  (`swap/runs/swap-stl10-smoke`), from which no result is taken.
+- Which of the protocol differences in the table above carries the effect was not isolated;
+  they were changed together.
 
 ## 4. Deviations from the plan and the paper
 
@@ -271,6 +416,7 @@ All deviations are in `reproduction-plan.md` §4 and the decision log.
   torchvision blur instead of cv2 (D-E1, D-E3, D-E5 to D-E7); test evaluation on a laptop CPU.
 - **Scope:** CIFAR-10 layer-local only; no STL-10, end-to-end or contrastive experiments
   (D-S1 to D-S3). Random-init baseline added (not in the paper). The swap experiment was added
-  on 2026-12-06 on the CIFAR-10 network (§3; D-S6 updated, D-W1 to D-W3). The spiking network
+  on 2026-12-06 on the CIFAR-10 network (§3; D-S6 updated, D-W1 to D-W3), with a second,
+  post-hoc protocol ported from the authors' notebook (plan §4.6; §3.5). The spiking network
   (Figs 5–6) is in progress, using the Auryn code the authors released; it was first left out
   for lack of time, and nothing from it is reported here yet.

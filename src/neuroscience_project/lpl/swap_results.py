@@ -126,6 +126,21 @@ def verdicts(results: SwapResults) -> list[Verdict]:
     ]
 
 
+def per_seed_rows(results: SwapResults) -> list[dict[str, str | float]]:
+    """One row per seed: selectivity at the last exposure and the P and N moves behind W4."""
+    p_changes, n_changes = response_moves(results)
+    rows: list[dict[str, str | float]] = []
+    for index, seed in enumerate(results.seeds()):
+        row: dict[str, str | float] = {"seed": str(seed)}
+        for rule in Rule:
+            for curve in CurveName:
+                row[f"{rule}/{curve}"] = float(results.final_selectivity(rule, curve)[index])
+        row["lpl/dP"] = p_changes[index]
+        row["lpl/dN"] = n_changes[index]
+        rows.append(row)
+    return rows
+
+
 def summary(values: numpy.ndarray) -> dict[str, float]:
     """Mean, s.d. and s.e.m. (n − 1), min and max over seeds, as the other experiments' tables."""
     spread = seed_spread(numpy.zeros(1), values[:, None])

@@ -103,8 +103,7 @@ def draw_figure(results: SwapResults, out_dir: Path) -> list[Path]:
     title_block(
         fig,
         "Swap exposure (Fig. 4b–c), CIFAR-10 network",
-        "dense outputs (512 units), 16 swap and 16 control pairs; "
-        f"mean ± s.e.m. over {seeds} seeds",
+        f"dense outputs (512 units); mean ± s.e.m. over {seeds} seeds",
     )
     fig.subplots_adjust(top=0.78, bottom=0.13, left=0.05, right=0.99, wspace=0.3)
     return save_figure(fig, out_dir, "swap_selectivity")

@@ -58,6 +58,16 @@ class TrainingSettings(BaseModel):
         )
 
 
+class NetworkSettings(BaseModel):
+    """Architecture switches; the defaults are the ED Fig. 9 network."""
+
+    model_config = FROZEN
+
+    conv_bias: bool = True
+    # The swap experiment restores Adam's state at the end of pretraining (Methods).
+    save_optimizer_state: bool = False
+
+
 class ProbeConfig(BaseModel):
     model_config = FROZEN
 
@@ -107,6 +117,7 @@ class ConvNetConfig(BaseModel):
     condition: Condition
     seeds: list[int] = Field(min_length=1)
     device: str
+    network: NetworkSettings = Field(default_factory=NetworkSettings)
     data: DataSettings
     training: TrainingSettings
     evaluation: EvaluationSettings

@@ -1,0 +1,64 @@
+# Swap experiment (Fig. 4), stage 1: pretraining of the bias-free network on CIFAR-10.
+# The ED Fig. 9 LPL config (research/experiments/convnet/config.yaml) with two changes from the
+# swap Methods: no biases in the conv layers, and Adam's state saved with the weights so the
+# swap fine-tuning can restore it. The paper pretrains on STL-10; we use CIFAR-10 (plan §1.3).
+
+# The ablation flag: lpl | pred_off | hebb_off | decorr_off | lpl_shuffled | supervised |
+# random_init | pixels. run.sh's first argument overrides it, so every condition shares
+# this one file.
+condition: lpl
+# Four seeds, as the paper.
+seeds: [0, 1, 2, 3]
+device: cuda
+
+network:
+  conv_bias: false
+  save_optimizer_state: true
+
+data:
+  root: data/cifar10
+  # Plan §3: six CPUs per HPC job; r0010 checks that this keeps the GPU busy.
+  num_workers: 6
+
+training:
+  # Paper: 800. Plan D-C2: r0010 sets E = min(800, floor(2.0 h / t_epoch)), rounded down
+  # to a multiple of 25, and writes it here before any production run.
+  epochs: 800
+  batch_size: 1024                  # pairs per step (2 048 images)
+  learning_rate: 1.0e-3
+  warmup_epochs: 10                 # linear warmup from warmup_start_learning_rate
+  warmup_start_learning_rate: 0.0
+  final_learning_rate: 1.0e-6       # cosine end point (plan D-C6)
+  weight_decay: 1.5e-6              # coupled Adam L2, weights only
+  adam_betas: [0.9, 0.999]
+  variance_epsilon: 1.0e-4          # Hebbian ε of the conv-net code (plan D-C5)
+
+evaluation:
+  # Plan §1.2: monitoring every 25 epochs and at the end (also at epoch 0).
+  monitor_every_epochs: 25
+  batch_size: 256                   # eval.py batch; also the participation-ratio batch
+  # The invariance views of seed s are drawn with seed s + 2000.
+  invariance_seed_offset: 2000
+  probe:                            # pl_bolts LogisticRegression as eval.py trains it
+    epochs: 20
+    batch_size: 512
+    learning_rate: 1.0e-3
+
+# RLAB_SMOKE=1: one seed, two epochs of five steps each (both inside the warmup), probes of
+# two epochs, monitoring after every epoch. Exercises every code path; no result is read.
+smoke:
+  seeds: [0]
+  epochs: 2
+  max_steps_per_epoch: 5
+  monitor_every_epochs: 1
+  probe_epochs: 2
+
+# RLAB_TIMING=1 (card r0010): one seed, three whole epochs (inside the warmup; the learning
+# rate does not change the time of a step), the real 20-epoch probes once at the end. Epoch 1
+# includes the data-loader start-up, so epochs 2-3 give the steady time per epoch.
+timing:
+  seeds: [0]
+  epochs: 3
+  max_steps_per_epoch: null
+  monitor_every_epochs: 3
+  probe_epochs: 20

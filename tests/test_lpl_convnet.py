@@ -20,6 +20,7 @@ from neuroscience_project.lpl.convnet_train import (
     EpochMeans,
     Network,
     build_optimizer,
+    save_checkpoint,
     train_epoch,
 )
 from neuroscience_project.lpl.rule import Ablation, layer_local_forward
@@ -153,3 +154,28 @@ def test_train_epoch_stops_after_the_smoke_step_limit() -> None:
     epoch_means = train_epoch(network, optimizer, batches, config, torch.device("cpu"))
     assert epoch_means.steps == config.smoke.max_steps_per_epoch
     assert set(epoch_means.means()) >= {"train/pred_l1", "train/hebb_l8", "train/decorr_l8"}
+
+
+def test_bias_free_blocks_map_a_blank_canvas_to_exactly_zero() -> None:
+    torch.manual_seed(0)
+    blocks = vgg11_blocks(conv_bias=False)
+    blank_canvas = torch.zeros(1, 3, 13 * 32, 32)
+    activities = layer_local_forward(blocks, blank_canvas)
+    assert all(torch.count_nonzero(activity) == 0 for activity in activities)
+
+
+def test_checkpoint_keeps_adams_state_when_given_the_optimizer(tmp_path: Path) -> None:
+    torch.manual_seed(0)
+    network = Network(vgg11_blocks(conv_bias=False), heads=None)
+    training = load_convnet_config(CONFIG_PATH).training
+    optimizer = build_optimizer(network, training)
+    first, _ = _views(4, seed=0)
+    first_block_activity = layer_local_forward(network.blocks, first)[0]
+    first_block_activity.sum().backward()
+    optimizer.step()
+    path = tmp_path / "lpl-seed0.pt"
+    save_checkpoint(network, path, Condition.LPL, 0, optimizer)
+    state = torch.load(path, weights_only=True)
+    restored = build_optimizer(network, training)
+    restored.load_state_dict(state["optimizer"])
+    assert restored.state_dict()["state"].keys() == optimizer.state_dict()["state"].keys()

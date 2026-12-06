@@ -75,18 +75,23 @@ class Condition(StrEnum):
         return by_condition.get(self)
 
 
-def conv_block(in_channels: int, out_channels: int, pooling: bool) -> nn.Sequential:
-    """One VGG block: 3x3 conv (padding 1, bias), ReLU, then 2x2 max pooling or nothing."""
+def conv_block(in_channels: int, out_channels: int, pooling: bool, bias: bool) -> nn.Sequential:
+    """One VGG block: 3x3 conv (padding 1), ReLU, then 2x2 max pooling or nothing."""
     pool: nn.Module = nn.MaxPool2d(kernel_size=2, stride=2) if pooling else nn.Identity()
-    convolution = nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1)
+    convolution = nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1, bias=bias)
     return nn.Sequential(convolution, nn.ReLU(inplace=True), pool)
 
 
-def vgg11_blocks() -> nn.ModuleList:
-    """The eight VGG-11 conv blocks with PyTorch's default init (from the global seed)."""
+def vgg11_blocks(conv_bias: bool = True) -> nn.ModuleList:
+    """The eight VGG-11 conv blocks with PyTorch's default init (from the global seed).
+
+    The swap experiment (Fig. 4) removes the biases, so that the empty canvas around an image
+    gives exactly zero activity and no boundary effects.
+    """
     in_channels = (IMAGE_CHANNELS, *VGG11_CHANNELS[:-1])
     layout = zip(in_channels, VGG11_CHANNELS, VGG11_POOLING, strict=True)
-    return nn.ModuleList([conv_block(inputs, outputs, pool) for inputs, outputs, pool in layout])
+    blocks = [conv_block(inputs, outputs, pool, conv_bias) for inputs, outputs, pool in layout]
+    return nn.ModuleList(blocks)
 
 
 def classifier_heads() -> nn.ModuleList:

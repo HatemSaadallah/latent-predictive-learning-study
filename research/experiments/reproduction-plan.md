@@ -131,11 +131,53 @@ N§3.5). Chance = 0.10.
 
 ### 1.3 Panels not reproduced (talk background only)
 
-Fig. 1 (schematic), Fig. 3 and Table 1 STL-10 column (STL-10), Fig. 4 (IT swap; needs the
-STL-10 net), Figs 5–6 and ED Figs 6–7 (spiking network in Auryn), ED Figs 4–5 (3D Shapes),
+Fig. 1 (schematic), Fig. 3 and Table 1 STL-10 column (STL-10), Figs 5–6 and ED Figs 6–7 (spiking network in Auryn), ED Figs 4–5 (3D Shapes),
 ED Figs 1–3 and 10, end-to-end bars of ED Fig. 9a and the end-to-end column of Table 1, the
 negative-sample baseline, Table S2 variants, Supp. Notes S3 (naive variance / VICReg variants)
 and S4 (MNIST digits).
+
+### 1.4 IT swap experiment (Fig. 4b–c) — experiment `swap` (added 2026-12-06)
+
+Added on the researcher's request ("go ahead and do the swap experiment"). The paper releases no
+code for it, so the protocol below is the Methods ("Model of unsupervised learning in
+inferotemporal cortex") and Supp. Note S5, with every unstated detail fixed here before any run.
+
+**Stage 1, pretraining** (`swap/pretrain.yaml`, `run.sh pretrain`): the ED Fig. 9 LPL config
+with the conv biases removed (Methods: "to prevent boundary effects") and Adam's state saved;
+800 epochs, seeds 0–3, CIFAR-10 40k split. The paper pretrains on STL-10 (D-W1).
+
+**Stage 2, dense layer** (`swap/config.yaml`, `run.sh swap`): inputs are a 416 × 32 canvas, 13
+CIFAR images tall (paper: 13·96 × 96), so the frozen conv blocks give a 13 × 1 × 512 map
+(Supp. S5's 13 × 1 pooling is the identity here). A dense layer, 13·512 → 512, linear, no bias,
+is trained with the LPL loss (coefficients 1, 1, 10; ε 1e-4; symmetric) for 10 epochs over the
+40k split, conv blocks frozen. Each pair is one augmented image (the pretraining augmentations)
+at a peripheral position X1 or X2 (random), then the *same* image at the centre Xc ("true
+temporal transitions wherein the image was not altered … apart from changing position").
+Positions: X1 = slot 0 (top), Xc = slot 6, X2 = slot 12. The canvas is 0 in normalised units,
+i.e. the dataset-mean grey (the Methods say "black", the Results "gray"; a zero tensor is
+both, and with no biases it gives exactly zero activity). SGD, lr 0.02, batch 1 024 pairs.
+
+**Stage 3, swap exposures:** 16 swap pairs and 16 control pairs of images, drawn with the seed
+from the 10k validation split, the two images of a pair from different classes. X1 is the swap
+position for swap pairs 0–7, X2 for 8–15 (Methods: "X1 … for half the pairs … X2 for the other
+half"); control pairs get X1/X2 in the same way and are measured but never shown. One exposure
+= one step on all 64 transitions of the swap pairs: P at X_swap → N at Xc, N at X_swap → P at
+Xc, P at X_nonswap → P at Xc, N at X_nonswap → N at Xc (Fig. 4a). No augmentation. 400
+exposures (Fig. 4b axis). Conv blocks: layer-local LPL, Adam with its pretraining state
+restored, lr 1e-7 (Methods). Dense layer: LPL on its output, SGD lr 0.02 (Methods).
+
+**Measurement** (no gradient), at exposure 0 and every 10: the 512 dense outputs for every image
+of every pair at X1, Xc and X2. For neuron i and pair k, P and N are fixed at exposure 0 as the
+image with the larger response *at the measured position* (Methods: "N … at the same position
+on the canvas"), so initial selectivity is positive by definition. Selectivity
+S(x, t) = mean over i, k of [r_i(P_k at x, t) − r_i(N_k at x, t)], normalised by its own value
+at t = 0. Curves: swap pairs at the swap position, swap pairs at the non-swap position, control
+pairs at their assigned swap position; and Fig. 4c's mean P and N responses at the swap position.
+
+**Exploratory, not in the paper (E-W1):** the same stage 3 with the predictive coefficient set
+to 0 in both optimisers. Our reasoning (background notes §7), not a paper claim: without the
+temporal term nothing links P at the swap position to N at the centre, so no swap-specific
+drop is expected. Reported, not judged.
 
 ---
 
@@ -181,6 +223,19 @@ Rules for every criterion:
 | **C5b** (secondary) | ED 9a | Pred. off falls below pixel level at the last layer (paper 0.21 vs 0.359) | block-8 accuracy < pixel baseline, every seed | otherwise (reported, not a headline claim) |
 | **C6** | ED 9b | Temporal contiguity is needed: LPL shuffled is worse than LPL | shuffled block-8 accuracy ≤ LPL − 10 pp | margin fails |
 | **C7** (sanity) | Table S1 | Supervised layer-local is the ceiling | supervised block-8 accuracy > LPL's; compared to 81.7 ± 0.2 | supervised ≤ LPL (would point to a bug in the baseline) |
+
+### 2.3 IT swap (Fig. 4b–c; 4 seeds; exposure 400; S normalised to 1 at exposure 0)
+
+Proposed by the agent and frozen on 2026-12-06 before any swap code ran; the researcher asked for
+the experiment but has not reviewed these cutoffs.
+
+| ID | Panel | Hypothesis (paper's claim) | Supported if | Falsified if |
+|---|---|---|---|---|
+| **W1** | 4b left | Swap exposure erodes selectivity at the swap position | S(swap position) ≤ 0.8 in every seed (paper ≈ 0.3) | > 0.8 in any seed |
+| **W2** | 4b centre | Selectivity at the non-swap position is preserved | S(non-swap position) ≥ 0.9 in every seed (paper ≈ 1.03) | < 0.9 in any seed |
+| **W3** | 4b right | Control objects at the swap position are unaffected | S(control) ≥ 0.9 in every seed (paper ≈ 0.93) | < 0.9 in any seed |
+| **W4** | 4c | The drop comes from both a fall in P and a rise in N | at the swap position, mean P(400) < P(0) **and** mean N(400) > N(0), every seed | either moves the other way in any seed |
+| **W5** (descriptive) | Supp. Fig. 2 / bioRxiv ED Fig. 7 | After stage 2 the output is position-invariant | reported: mean cosine similarity of the 512-d outputs for one image at X1 or X2 vs Xc, and the ratio of their norms | not a pass/fail claim |
 
 PR for Hebb. off is undefined when all units are silent (0/0). It is reported as "undefined
 (silent)", not plotted as 0 as the notebook does.
@@ -235,7 +290,10 @@ the variance, log and covariance terms always run in fp32.
 | D-S3 | Baselines: negative-sample (contrastive), supervised (layer-local and end-to-end), pixels | supervised layer-local and pixels; negative-sample and end-to-end supervised dropped; **random-init frozen net added** | no contrastive comparison |
 | D-S4 | n = 4 seeds (conv) | **Resolved 2026-12-06: n = 4** (seed 3 added after the 3-seed results; all four reported) | none; the pre-registered criteria were judged on seeds 0-2 first, and are re-checked on all four |
 | D-S5 | Hardware: Quadro RTX 5000 / V100 / A100 | seeds 0-2: H200 (HF Jobs); seed 3: MIG `4g.40gb` slice of an A100 80GB (HPC) | none expected beyond nondeterminism |
-| D-S6 | IT swap, SNN, 3D Shapes, Supp. S3/S4 | not run | talk background only |
+| D-S6 | IT swap, SNN, 3D Shapes, Supp. S3/S4 | SNN, 3D Shapes, Supp. S3/S4 not run; **IT swap added 2026-12-06** (§1.4) | talk background only for those not run |
+| D-W1 | Swap network pretrained on STL-10 (96 px), canvas 13·96 × 96 | CIFAR-10 (32 px), canvas 13·32 × 32 | different features and image size; the 13 × 1 output map is the same |
+| D-W2 | Swap: number of pairs, exposure batch, dense-layer stage-2 optimiser, canvas value, slot positions, P/N per position, normalisation of S | not stated in the paper; fixed in §1.4 before running | unknown; the paper calls its own match qualitative |
+| D-W3 | Fine-tuning lr 1e-7 is "≈100×" the end of the cosine (4e-9) | lr 1e-7 as stated; our cosine ends at 1e-6 (D-C6), so 1e-7 is 10× *below* our final rate | conv layers barely move; the dense layer (SGD 0.02) carries the effect in both |
 
 ### 4.2 Training budget (fixed by r0010)
 

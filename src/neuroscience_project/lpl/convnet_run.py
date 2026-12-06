@@ -118,7 +118,7 @@ def train_seed(
     monitor: Monitor,
     writer: MetricsWriter,
     seed: int,
-) -> None:
+) -> torch.optim.Optimizer:
     """Train one seed for every epoch, logging each epoch and monitoring on schedule."""
     device = monitor.device
     training = config.training
@@ -146,6 +146,7 @@ def train_seed(
             row = final_row(row)
         writer.log(global_step, **row)
         log.info("seed %d epoch %d/%d: %.1f s", seed, finished, training.epochs, epoch_seconds)
+    return optimizer
 
 
 def run_seed(config: ConvNetConfig, monitor: Monitor, writer: MetricsWriter, run_dir: Path) -> None:
@@ -155,13 +156,15 @@ def run_seed(config: ConvNetConfig, monitor: Monitor, writer: MetricsWriter, run
     if not condition.uses_network:
         writer.log(0, seed=seed, epoch=0, **final_row(timed_metrics(monitor, None)))
         return
-    network = build_network(condition, monitor.device)
+    network = build_network(condition, monitor.device, config.network.conv_bias)
+    optimizer = None
     if condition.trains_network:
-        train_seed(config, network, monitor, writer, seed)
+        optimizer = train_seed(config, network, monitor, writer, seed)
     else:
         writer.log(0, seed=seed, epoch=0, **final_row(timed_metrics(monitor, network)))
+    saved_optimizer = optimizer if config.network.save_optimizer_state else None
     checkpoint = run_dir / CHECKPOINT_DIR_NAME / f"{condition}-seed{seed}.pt"
-    save_checkpoint(network, checkpoint, condition, seed)
+    save_checkpoint(network, checkpoint, condition, seed, saved_optimizer)
 
 
 def run_experiment(config: ConvNetConfig, run_dir: Path) -> None:

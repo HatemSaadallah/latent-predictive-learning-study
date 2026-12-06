@@ -44,9 +44,9 @@ class Network:
         return [self.blocks, self.heads]
 
 
-def build_network(condition: Condition, device: torch.device) -> Network:
+def build_network(condition: Condition, device: torch.device, conv_bias: bool = True) -> Network:
     """A freshly initialised network for a condition, from the current global seed."""
-    blocks = vgg11_blocks().to(device)
+    blocks = vgg11_blocks(conv_bias).to(device)
     heads = classifier_heads().to(device) if condition is Condition.SUPERVISED else None
     return Network(blocks, heads)
 
@@ -154,8 +154,14 @@ def train_epoch(
     return epoch_means
 
 
-def save_checkpoint(network: Network, path: Path, condition: Condition, seed: int) -> None:
-    """The final weights, for the one-time test evaluation (card r0016)."""
+def save_checkpoint(
+    network: Network,
+    path: Path,
+    condition: Condition,
+    seed: int,
+    optimizer: torch.optim.Optimizer | None = None,
+) -> None:
+    """The final weights (and optionally Adam's state), for the test evaluation and the swap."""
     path.parent.mkdir(parents=True, exist_ok=True)
     state = {
         "condition": str(condition),
@@ -164,4 +170,6 @@ def save_checkpoint(network: Network, path: Path, condition: Condition, seed: in
     }
     if network.heads is not None:
         state["heads"] = network.heads.state_dict()
+    if optimizer is not None:
+        state["optimizer"] = optimizer.state_dict()
     torch.save(state, path)

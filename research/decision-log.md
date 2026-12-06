@@ -188,3 +188,12 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
     pl_bolts' `random_split` with seed 42. Remaining differences that cannot be removed:
     hardware and library versions (D-E1, D-E5-E7), cv2 vs torchvision blur (D-E3), and the
     scope choices D-S1-S3, S6.
+- researcher: "go ahead and do the swap experiment" (after being told the STL-10 version needs
+  about five days of HPC time and the CIFAR version a few hours plus pretraining). The
+  researcher also asked for the student ID and the HPC's internal address to be replaced by
+  placeholders in the current files (not in git history); done in `28a7820` and in the HF
+  dataset's seed-3 logs.
+- agent: the swap experiment is run on CIFAR-10 (D-W1), with bias-free pretraining (4 seeds,
+  800 epochs, Adam state saved) on the Bocconi HPC. Protocol, cutoffs W1–W5 and deviations
+  D-W1–W3 written into the plan (§1.4, §2.3, §4.1) before any swap code ran. The cutoffs are the
+  agent's; the researcher has not reviewed them.

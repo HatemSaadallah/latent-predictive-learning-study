@@ -73,3 +73,12 @@ def test_config_rejects_a_run_shorter_than_its_warmup() -> None:
     training["epochs"] = 5
     with pytest.raises(ValidationError, match="warmup"):
         ConvNetConfig.model_validate(raw)
+
+
+def test_swap_pretraining_differs_from_ed_fig9_only_in_biases_seeds_and_saved_state() -> None:
+    ed_fig9 = load_convnet_config(CONFIG_PATH).model_dump()
+    swap = load_convnet_config(Path("research/experiments/swap/pretrain.yaml")).model_dump()
+    differing = {key for key in ed_fig9 if ed_fig9[key] != swap[key]}
+    assert differing == {"network", "seeds"}
+    assert swap["network"] == {"conv_bias": False, "save_optimizer_state": True}
+    assert swap["seeds"] == [0, 1, 2, 3]

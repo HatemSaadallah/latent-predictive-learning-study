@@ -1,6 +1,7 @@
 // Section C (my reproduction), section D (wrap-up), backup slides and references.
 // Numbers come from build_deck's N (the recorded aggregates CSV) or results.md.
 "use strict";
+const fs = require("fs");
 const path = require("path");
 const D = require("./build_deck");
 
@@ -13,7 +14,7 @@ function tableCell(text, extra = {}) {
 }
 
 function whatIReproduced() {
-  const s = content(D.SEC_C, "My reproduction", "Two experiments, trained from scratch, every condition on the same budget",
+  const s = content(D.SEC_C, "My reproduction", "Two experiments as planned, and the swap experiment added later; all trained from scratch",
     "[1:00] I reproduced two experiments with my own code, written in plain PyTorch against the " +
     "paper and its official repository. First, the single neuron: the paper's full sigma_y grid " +
     "and the crossover sweep, three rules, ten seeds each, three and a half thousand runs on a " +
@@ -23,7 +24,8 @@ function whatIReproduced() {
     "training runs, on H200 GPUs and the Bocconi HPC. The test set was used only at the end; " +
     "everything during training was monitored on a validation split. Hypotheses and cutoffs " +
     "were written down before any run. Where the paper's text and its code disagree, I " +
-    "followed the code, because the published numbers come from it.");
+    "followed the code, because the published numbers come from it. Later I added the swap " +
+    "experiment on a CIFAR-10 network, with its own criteria.");
   const rows = [
     [tableCell("Experiment", TABLE_HEAD), tableCell("Conditions", TABLE_HEAD),
       tableCell("Seeds", TABLE_HEAD), tableCell("Budget", TABLE_HEAD)],
@@ -33,14 +35,17 @@ function whatIReproduced() {
     [tableCell("CIFAR-10 VGG-11,\nlayer-local (ED 9a–d)"),
       tableCell("LPL, Pred. off, Hebb. off, Decorr. off, LPL shuffled; supervised, random init, pixels"),
       tableCell("4"), tableCell("800 epochs (as the paper), batch 1 024 pairs, 24 runs: H200 (HF Jobs) and A100 (Bocconi HPC)")],
+    [tableCell("Swap exposure (Fig. 4b–c),\nadded later"),
+      tableCell("LPL, and Pred. off (not in the paper), on a bias-free CIFAR-10 VGG-11 (the paper: STL-10)"),
+      tableCell("4"), tableCell("800-epoch pretraining, dense layer, 400 swap exposures; A100 (Bocconi HPC)")],
   ];
-  s.addTable(rows, { x: 0.6, y: 1.8, w: 12.1, colW: [2.6, 4.6, 1.0, 3.9], border: { type: "solid",
-    pt: 0.75, color: "D0D4D8" }, rowH: [0.5, 1.0, 1.0], valign: "middle" });
+  s.addTable(rows, { x: 0.6, y: 1.75, w: 12.1, colW: [2.6, 4.6, 1.0, 3.9], border: { type: "solid",
+    pt: 0.75, color: "D0D4D8" }, rowH: [0.45, 0.9, 0.9, 0.9], valign: "middle" });
   bullets(s, [
     "40k / 10k CIFAR-10 split; the test set is scored once, at the end",
     "Hypotheses and pass/fail cutoffs fixed before any run",
     "Same seeds (4) and error bars (s.e.m.) as the paper; activity and dimensionality on test images, as its code",
-  ], { x: 0.6, y: 4.65, w: 12.1, h: 1.8 }, 16);
+  ], { x: 0.6, y: 5.1, w: 12.1, h: 1.7 }, 15);
 }
 
 function mySingleNeuron() {
@@ -116,10 +121,9 @@ function collapse() {
 
 function testTable() {
   const s = content(D.SEC_C, "My reproduction · CIFAR-10", "Final test-set numbers next to the paper's",
-    "[0:45] The one-time test evaluation, last layer, next to the paper. Every condition " +
+    "[0:35] The one-time test evaluation, last layer, next to the paper. Every condition " +
     "lands within about one to two points of the paper's value, and the supervised and pixel " +
-    "references agree to a few tenths of a point. Errors are standard errors over four " +
-    "seeds; the paper reports the standard error over four, so I list both. Thirteen of my " +
+    "references agree to a few tenths of a point. Thirteen of my " +
     "fifteen pre-registered criteria held; the two failures are the collapse-size ones on the " +
     "previous slide.");
   const rows = [
@@ -145,15 +149,64 @@ function testTable() {
   caption(s, "Source: runs/test-eval (seeds 0–2) and runs/test-eval-s3 (seed 3), aggregated in convnet_aggregates.csv. Paper: Table 1 / Table S1 and ED Fig. 9.", 0.6, 6.15, 12.1);
 }
 
+// ---------- swap experiment: recorded aggregates ----------
+const SWAP = path.join(D.CONV, "..", "..", "swap", "figures");
+function loadSwap(dir) {
+  const [header, ...lines] = fs.readFileSync(path.join(dir, "swap_aggregates.csv"), "utf8")
+    .trim().split(/\r?\n/);
+  const keys = header.split(",");
+  const table = {};
+  for (const line of lines) {
+    const cells = line.split(",");
+    const row = Object.fromEntries(keys.map((k, i) => [k, cells[i]]));
+    table[`${row.rule}|${row.metric}`] = row;
+  }
+  return (rule, metric) => {
+    const row = table[`${rule}|${metric}`];
+    if (!row) throw new Error(`no swap aggregate ${rule} ${metric} in ${dir}`);
+    return { mean: +row.mean, sem: +row.sem, min: +row.min, max: +row.max };
+  };
+}
+const swapPlanned = loadSwap(SWAP);
+const swapDense100 = loadSwap(path.join(SWAP, "diagnose-dense100"));
+const f2 = (v) => v.toFixed(2);
+const sel = (get, rule, curve) => {
+  const a = get(rule, `selectivity_end/${curve}`);
+  return `${f2(a.mean)} ± ${f2(a.sem)}`;
+};
+
+function mySwap() {
+  const planned = swapPlanned("lpl", "selectivity_end/swap");
+  const later = swapDense100("lpl", "selectivity_end/swap");
+  const s = content(D.SEC_C, "My reproduction · swap experiment (Fig. 4)",
+    "Swap experiment: not reproduced as planned; a later diagnostic shows the pattern, much smaller",
+    "[0:40] My version of the swap experiment, on the CIFAR-10 network, four seeds, criteria " +
+    "fixed in advance. As pre-registered, with ten epochs for the added layer, it failed: " +
+    "selectivity rose at the swap position instead of falling. Looking for the cause afterwards, " +
+    "I found that layer was barely position-invariant. Trained ten times longer, shown here, the " +
+    "paper's pattern appears in all four seeds: selectivity falls at the swap position only, P " +
+    "falls and N rises, and nothing happens without the predictive term. But the drop is to " +
+    "0.9, where the paper shows about 0.3. So: a diagnosis, not a reproduction.");
+  addFitted(s, path.join(SWAP, "diagnose-dense100", "swap_selectivity.png"),
+    { x: 0.5, y: 1.6, w: 12.3, h: 3.6 }, "my swap figure, 100 dense epochs");
+  card(s, { x: 0.6, y: 5.25, w: 5.9, h: 1.4 }, "As pre-registered (10 dense epochs): fails",
+    `Swap position ${sel(swapPlanned, "lpl", "swap")}: it rose (cutoff ≤ 0.8; paper ≈ 0.3). ` +
+    `P rose and N fell in 3 of 4 seeds.`, D.HEBB, "swap planned card");
+  card(s, { x: 6.8, y: 5.25, w: 5.9, h: 1.4 }, "Post hoc (100 dense epochs, shown): pattern, smaller",
+    `Swap ${sel(swapDense100, "lpl", "swap")}, non-swap ${sel(swapDense100, "lpl", "nonswap")}; ` +
+    `Pred. off ${sel(swapDense100, "pred_off", "swap")}. No seed below 0.8 (min ${f2(later.min)}).`,
+    D.LPL, "swap diagnostic card");
+  caption(s, `Mean ± s.e.m., n = 4. Sources: swap/figures/swap_aggregates.csv (planned run, max ${f2(planned.max)}) and swap/figures/diagnose-dense100/. Verdicts stay on the planned run.`, 0.6, 6.7, 12.1);
+}
+
 function limitations() {
   const s = content(D.SEC_D, "Wrap-up", "Limitations of the paper and of my reproduction",
-    "[1:00] Limitations. Of the paper: augmentations stand in for time; a real video stream " +
-    "would be the stronger test. Layer-local LPL is about 11 points below end-to-end LPL, " +
-    "and well below contrastive and supervised learning. Decorrelation needs the covariance " +
-    "of a whole layer, so it is layer-local, not synapse-local. The deep-net code has no " +
-    "stop-gradient although the methods describe one, and its online probe is scored on the " +
-    "test set during training. Of mine: CIFAR-10 only, layer-local only, no swap " +
-    "or spiking experiments, and my dimensionality estimate disagrees with the paper's figure.");
+    "[0:45] Limitations. Of the paper: augmentations stand in for time; a real video stream " +
+    "would be the stronger test. Layer-local LPL is about 11 points below end-to-end LPL. " +
+    "Decorrelation needs the covariance of a whole layer, so it is not synapse-local. And " +
+    "the deep-net code differs from the methods in places. Of mine: CIFAR-10 and layer-local " +
+    "only, the swap effect far smaller than the paper's and only after a post-hoc change, no " +
+    "spiking results yet, and my dimensionality estimate disagrees with the paper's figure.");
   card(s, { x: 0.6, y: 1.8, w: 5.9, h: 4.8 }, "The paper",
     "• Augmented image pairs stand in for temporal sequences\n" +
     "• Layer-local LPL is ~11 pp below end-to-end on CIFAR-10, and below contrastive (67.4) and supervised (81.7)\n" +
@@ -162,7 +215,8 @@ function limitations() {
     D.PRED, "paper limitations");
   card(s, { x: 6.8, y: 1.8, w: 5.9, h: 4.8 }, "My reproduction",
     "• CIFAR-10 and layer-local only; different GPUs and library versions from the paper\n" +
-    "• Swap experiment and spiking networks not reproduced\n" +
+    "• Swap experiment (on CIFAR-10, not STL-10): fails as pre-registered; the pattern appears only post hoc and far smaller\n" +
+    "• Spiking network: in progress, no results yet\n" +
     `• My LPL dimensionality (${N.prLpl.mean.toFixed(0)}) disagrees with the paper's ≈ 14.5, also when measured exactly as its code\n` +
     "• Random-init floor is probe-limited in the deepest blocks (tiny activity, raw features)",
     D.HEBB, "my limitations");
@@ -177,13 +231,15 @@ function takeaways() {
     `they learn features a linear readout classifies at about 60 percent on CIFAR-10. My ` +
     `reproduction confirms the paper's readout numbers and ablations closely, ` +
     `${pct(N.lpl.mean)} against 59.4, and the single-neuron results fully. It does not confirm ` +
-    `the dimensionality ordering between LPL and Pred. off. Thank you, I'm happy to take questions.`);
+    `the dimensionality ordering between LPL and Pred. off, nor the size of the swap effect. ` +
+    `Thank you, I'm happy to take questions.`);
   addFitted(s, path.join(D.ASSETS, "schematics", "lpl_rule_takeaways.png"),
     { x: 0.4, y: 1.65, w: 7.6, h: 4.9 }, "takeaways schematic");
   card(s, { x: 8.3, y: 1.8, w: 4.4, h: 4.6 }, "My reproduction",
     `✓ Fig. 2 and ED Fig. 8: all single-neuron tests\n✓ ED Fig. 9a–b: LPL ${pct(N.lpl.mean)} % vs 59.4 %, ` +
     `ablations on the paper's curves\n✓ Decorr. off → 1 dimension; Hebb. off → chance\n` +
-    `✗ Dimensionality: LPL ${N.prLpl.mean.toFixed(0)} vs ≈ 14.5\n\nQuestions?`,
+    `✗ Dimensionality: LPL ${N.prLpl.mean.toFixed(0)} vs ≈ 14.5\n` +
+    `✗ Fig. 4 swap: not as pre-registered; post hoc ${f2(swapDense100("lpl", "selectivity_end/swap").mean)} vs ≈ 0.3\n\nQuestions?`,
     D.LPL, "reproduction summary");
 }
 
@@ -261,7 +317,7 @@ function references() {
 module.exports = {
   addResultSlides() {
     for (const make of [whatIReproduced, mySingleNeuron, mySingleNeuronCollapse, myReadout, collapse, testTable,
-      limitations, takeaways, backupCrossover, backupTraining, backupDifferences,
+      mySwap, limitations, takeaways, backupCrossover, backupTraining, backupDifferences,
       backupCompute, references]) {
       make();
     }

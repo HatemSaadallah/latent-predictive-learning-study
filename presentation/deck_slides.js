@@ -154,12 +154,12 @@ function paperDeepNets() {
 
 function paperSwap() {
   const s = content(D.SEC_B, "Paper result 3", "Exposed to the swap protocol, the model behaves like monkey IT",
-    "[1:00] Back to Li and DiCarlo. The authors take their STL-10-trained network, add a layer, " +
+    "[0:45] Back to Li and DiCarlo. The authors take their STL-10-trained network, add a layer, " +
     "and expose it to the same swap protocol, continuing to learn with LPL. Selectivity, P minus " +
     "N, drops at the swap position and not at the control position, as in the monkey data on " +
     "the right, and in both cases it comes from the preferred response falling and the " +
-    "non-preferred response rising. This is the paper's main link to biology. I did not " +
-    "reproduce it: it needs the STL-10-pretrained network, which was out of my scope.");
+    "non-preferred response rising. This is the paper's main link to biology. I come back " +
+    "to it with my own CIFAR-10 version.");
   const img = addFitted(s, A("paper", "paper_fig4_swap.png"), { x: 0.6, y: 1.75, w: 12.1, h: 4.75 },
     "paper Fig 4");
   caption(s, paperCredit("Fig. 4a–c"), img.x, img.y + img.h + 0.05, 8);
@@ -170,13 +170,15 @@ function paperSnn() {
     "[0:30] Briefly: the same rule implemented in a spiking network of excitatory and " +
     "inhibitory neurons, with inhibitory plasticity doing the decorrelation, also learns " +
     "predictive features, and as a spike-timing rule it produces an STDP window like this one. " +
-    "I did not reproduce the spiking part; it needs the authors' C++ simulator.");
+    "The authors released their simulator code; my reproduction of it is in progress and " +
+    "is not in this talk.");
   const img = addFitted(s, A("paper", "paper_fig6a_stdp.png"), { x: 0.6, y: 1.9, w: 6.0, h: 4.4 },
     "paper Fig 6a");
   caption(s, paperCredit("Fig. 6a"), img.x, img.y + img.h + 0.1, 6);
-  card(s, { x: 7.2, y: 2.3, w: 5.4, h: 2.6 }, "Not reproduced here",
-    "Spiking network (Figs 5–6) and the IT swap experiment (Fig. 4). Both need parts of the " +
-    "paper outside my scope: the authors' Auryn simulator and the STL-10-trained network.",
+  card(s, { x: 7.2, y: 2.3, w: 5.4, h: 2.6 }, "Not in this talk",
+    "Spiking network (Figs 5–6): a reproduction with the Auryn code the authors released " +
+    "is in progress. It was first left out for lack of time. The swap experiment (Fig. 4) " +
+    "I ran on my CIFAR-10 network: see my results.",
     D.MUTED, "not reproduced card");
 }
 

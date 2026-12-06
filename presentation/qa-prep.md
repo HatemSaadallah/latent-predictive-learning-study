@@ -45,7 +45,7 @@ accuracy or which ablation fails how.
     from the 1.0 of Decorr. off, while its augmentation invariance is near zero (0.02 vs
     LPL's 0.59). So Pred. off fails for lack of invariance, not collapse, as the paper says.
     What does not reproduce is the ordering between LPL and Pred. off, and I say so on
-    slides 18 and 21.
+    slides 18 and 22.
 
 **Q: Your LPL number is 59.7 and the paper's 59.4. Is that a difference?**
 No. Both are mean ± s.e.m. over 4 seeds: 59.7 ± 0.6 and 59.4 ± 0.4. A 0.3-point gap is inside
@@ -105,7 +105,7 @@ Only to the layer: it needs the covariance between neurons of the same layer.
 - The paper's spiking model implements it with inhibitory plasticity (lateral inhibition
   learning to decorrelate), which is local.
 - In the rate-based deep network it is a layer-wide loss.
-- I list this as a limitation of the paper (slide 20).
+- I list this as a limitation of the paper (slide 21).
 
 **Q: How does it relate to BCM?**
 Rewritten, LPL is a BCM-like rule. The plasticity threshold is the mean output, shifted by
@@ -146,15 +146,40 @@ A natural video stream would be the stronger test, and that is the main limitati
   Layer-locally, each block only sees its own objective.
 - I only ran layer-local, the biologically plausible setting.
 
-**Q: What does the swap experiment show, and why didn't you run it?**
-- It reproduces Li & DiCarlo 2008: after swap exposure, model IT units lose selectivity at the
-  swap position only, with the same pattern as the monkey data: P falls, N rises (slide 12).
-- It needs the STL-10-pretrained network, which was outside my scope.
+**Q: What does the swap experiment show, and did yours reproduce it?**
+- The paper reproduces Li & DiCarlo 2008: after swap exposure, model IT units lose selectivity
+  at the swap position only, with the same pattern as the monkey data: P falls, N rises
+  (slide 12). Selectivity ends near 0.3 of its starting value.
+- Mine (slide 20, `results.md` §3) runs on a CIFAR-10 network, not STL-10, with 4 seeds and
+  criteria fixed before the run. As pre-registered it is **not reproduced**:
+  - selectivity at the swap position rose to 1.10 ± 0.07 (cutoff ≤ 0.8), so W1 is falsified;
+  - P rose and N fell in 3 of 4 seeds, so W4 is falsified;
+  - it also rose at the non-swap position (1.27 ± 0.03) and for the control objects
+    (1.11 ± 0.04), so W2 and W3 pass only because everything rose.
+  Source: `swap/figures/swap_aggregates.csv` and `swap_verdicts.csv`.
+
+**Q: Why did it fail, and what is the "post-hoc diagnostic"?**
+- After the result I looked for the cause. The added dense layer, trained for 10 epochs, was
+  barely position-invariant: the cosine between its responses to one object at two positions
+  was 0.11 ± 0.03 and 0.30 ± 0.04, and its loss was still falling.
+- Positive control (seed 0 only, `swap/controls/positive-control-seed0/controls.json`): with a
+  dense layer made position-invariant by construction, the predictive term lowers selectivity
+  by 0.29 at the swap position against 0.07 and 0.08 elsewhere. So the code can find the
+  effect.
+- Diagnostic 1 (`swap/figures/diagnose-dense100/`): the dense layer trained for 100 epochs
+  instead of 10, 4 seeds. Cosine rises to 0.68 ± 0.03 and 0.72 ± 0.02. Selectivity at the swap
+  position falls to 0.90 ± 0.04 (0.83–0.98), stays at 1.10 ± 0.03 at the non-swap position,
+  P falls and N rises in 4 of 4 seeds, and with the predictive term off it rises (1.15 ± 0.02).
+- This is the paper's pattern, but far smaller (0.90 against about 0.3), and no seed is below
+  the 0.8 cutoff. It was chosen after seeing the failed run, so it is a diagnosis. The
+  pre-registered verdicts stay as they are.
+- A second diagnostic (400 dense epochs) is still running and is not in the talk.
 
 **Q: Does it work with spikes?**
 - The paper shows a spiking implementation that learns predictive features and gives an STDP
   window.
-- I did not reproduce it: it needs the authors' Auryn simulator.
+- It is not in this talk. The authors released their Auryn code, and a reproduction with it
+  is in progress. It was first left out for lack of time, not compute.
 
 ## 4. If something goes wrong on Zoom
 

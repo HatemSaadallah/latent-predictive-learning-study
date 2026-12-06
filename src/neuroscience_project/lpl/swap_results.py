@@ -5,10 +5,12 @@ Fig. 4c's responses are shown the same way, centred on the initial midpoint (P0 
 they start at +0.5 and −0.5 as in the paper.
 """
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy
+from pydantic import BaseModel
 
 from neuroscience_project.lpl.convnet_results import read_rows
 from neuroscience_project.lpl.swap_config import CurveName, Rule, Stage
@@ -135,3 +137,27 @@ def summary(values: numpy.ndarray) -> dict[str, float]:
         "max": float(spread.maximum[0]),
         "n": float(spread.count[0]),
     }
+
+
+class ControlVariantRecord(BaseModel):
+    """One variant of the positive control (`controls.json` of swap_control)."""
+
+    invariance: dict[str, float]
+    selectivity: dict[CurveName, list[float]]
+
+
+def load_control_records(path: Path) -> list[dict[str, str | float]]:
+    """Per control variant: position invariance and the normalised selectivity at the end."""
+    raw = json.loads(path.read_text())
+    records: list[dict[str, str | float]] = []
+    for name, value in raw.items():
+        if not isinstance(value, dict):
+            continue
+        variant = ControlVariantRecord.model_validate(value)
+        record: dict[str, str | float] = {"variant": name}
+        for metric, measured in variant.invariance.items():
+            record[metric] = measured
+        for curve in CurveName:
+            record[f"selectivity_end/{curve}"] = variant.selectivity[curve][-1]
+        records.append(record)
+    return records

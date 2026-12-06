@@ -6,7 +6,8 @@ researcher on 2026-11-28). Each number names its file. Conv-net numbers are **me
 over 4 seeds**, as the paper's Table 1, with s.d. and min–max where it matters. A difference is
 claimed only when it passes the plan's margin **and** every seed agrees.
 
-**Summary.** 13 of the 15 pre-registered criteria hold, at n = 3 and again at n = 4. The two
+**Summary (single neuron and conv net).** 13 of the 15 pre-registered criteria hold, at n = 3
+and again at n = 4. The two
 that fail are both in the conv net, and both are about the size of a collapse measure, not
 about readout:
 - **C3 (Hebb. off):** activity collapses in blocks 2–8 (0.01–0.4 % of LPL's), but block 1
@@ -19,6 +20,12 @@ Everything else reproduces. Layer-local LPL reaches **59.7 ± 0.6 %** CIFAR-10 t
 the last layer (paper 59.4 ± 0.4 %), supervised **82.0 ± 0.2 %** (paper 81.7 ± 0.2 %) and
 pixels **35.9 %** (paper 35.9 %). The per-layer curves of LPL, Pred. off and LPL shuffled lie
 on the paper's ED Fig. 9b values, and LPL's activity per layer matches ED Fig. 9d within 0.05.
+
+**Swap experiment (Fig. 4), added 2026-12-06 (§3).** The pre-registered run does **not**
+reproduce the paper: selectivity rose at the swap position (1.10 ± 0.07, cutoff ≤ 0.8), so W1
+and W4 are falsified. A post-hoc diagnostic that trains the dense layer 100 epochs instead of
+10 shows the paper's pattern in all four seeds (swap position 0.90 ± 0.04, P falls and N
+rises, no drop with the predictive term off), but far smaller than the paper's drop to ≈ 0.3.
 
 ---
 
@@ -163,7 +170,90 @@ The verdicts are the same at n = 3 (seeds 0–2, judged before seed 3 existed) a
 - **Training curves** (`convnet/figures/training_curves.png`, validation only): LPL's block-8
   readout is still rising slowly at epoch 800; supervised saturates by about epoch 300.
 
-## 3. Deviations from the plan and the paper
+## 3. Swap experiment (Fig. 4b–c), CIFAR-10 network
+
+Added 2026-12-06. Protocol and the cutoffs W1–W5 were written into `reproduction-plan.md`
+§1.4 and §2.3 before any swap code ran; the cutoffs are the agent's and the researcher has not
+reviewed them. Deviation D-W1: the network is pretrained on CIFAR-10 (32 px), not STL-10
+(96 px) as in the paper. Selectivity S is P − N at the last of 400 swap exposures divided by
+its value at exposure 0, so every curve starts at 1.
+
+### 3.1 Pre-registered run: the paper's effect does not appear
+
+Runs `swap/runs/swap-exposure-s02` and `swap-exposure-s13` (seeds 0–3, 10 dense epochs as the
+paper's Methods), on the bias-free networks of `swap-pretrain-s01` and `swap-pretrain-s23`.
+Aggregates: `swap/figures/swap_aggregates.csv`; verdicts: `swap/figures/swap_verdicts.csv`;
+figure: `swap/figures/swap_selectivity.png`. Mean ± s.e.m. over 4 seeds.
+
+| | Swap position | Non-swap position | Control objects |
+|---|---|---|---|
+| LPL | 1.10 ± 0.07 (0.91–1.23) | 1.27 ± 0.03 | 1.11 ± 0.04 |
+| Pred. off (E-W1, not in the paper) | 1.36 ± 0.07 | 1.46 ± 0.03 | 1.22 ± 0.04 |
+| paper (plan §2.3) | ≈ 0.3 | ≈ 1.03 | ≈ 0.93 |
+
+| # | Prediction and cutoff | Observed, per seed (`swap_verdicts.csv`) | Verdict |
+|---|---|---|---|
+| W1 | S(swap position) ≤ 0.8 in every seed | 1.231, 1.089, 1.178, 0.910 | **falsified** |
+| W2 | S(non-swap position) ≥ 0.9 in every seed | 1.319, 1.166, 1.287, 1.304 | **supported, trivially** |
+| W3 | S(control) ≥ 0.9 in every seed | 1.186, 1.040, 1.165, 1.051 | **supported, trivially** |
+| W4 | at the swap position P falls and N rises, every seed | P rose and N fell in seeds 0–2; the reverse only in seed 3 | **falsified** |
+| W5 | descriptive: cosine of the dense outputs at X1 / X2 against the centre | 0.11 ± 0.03 / 0.30 ± 0.04 | reported |
+
+W2 and W3 pass only because selectivity rose everywhere; they do not show that the swap
+position was treated differently. The dense outputs were barely position-invariant (W5), and
+the stage-2 loss was still falling at epoch 10 in every seed (the runs' `metrics.jsonl`).
+
+### 3.2 Positive control (post hoc, seed 0 only)
+
+`swap/controls/positive-control-seed0/controls.json` (`run.sh control`; conv blocks frozen, so
+it runs on a CPU). The dense layer is made position-invariant by construction (its 13 row
+blocks tied): cosine 0.93 / 0.97.
+
+| Dense layer | Rule | Swap | Non-swap | Control |
+|---|---|---|---|---|
+| tied (invariant) | LPL | 1.98 | 1.87 | 1.78 |
+| tied (invariant) | Pred. off | 2.27 | 1.94 | 1.86 |
+| trained, from the pre-registered run (cosine 0.16 / 0.40) | LPL | 1.18 | 1.26 | 1.15 |
+
+- The predictive term lowers selectivity most at the swap position (−0.29, against −0.07 and
+  −0.08 elsewhere), so the pipeline carries the mechanism.
+- No absolute drop appears even with an invariant dense layer: every response difference
+  grows.
+- The trained dense layer repeats the pre-registered run's seed 0 (1.18 / 1.26 / 1.15 here,
+  1.23 / 1.32 / 1.19 there with the conv blocks learning), so freezing the conv blocks is not
+  what decides the outcome. One seed; no spread to report.
+
+### 3.3 Diagnostic 1 (post hoc): 100 dense epochs instead of 10
+
+**Post hoc.** Written after seeing §3.1; identical to the pre-registered config except the
+dense stage trains 100 epochs (`swap/diagnose-dense100.yaml`). **W1–W4 stay judged on the
+pre-registered run**; the cutoffs are quoted here only for comparison. Runs
+`swap/runs/swap-dense100-s01` and `swap-dense100-s23`, seeds 0–3. Aggregates and figure:
+`swap/figures/diagnose-dense100/`. Mean ± s.e.m. over 4 seeds.
+
+| | Swap position | Non-swap position | Control objects |
+|---|---|---|---|
+| LPL | 0.90 ± 0.04 (0.83–0.98) | 1.10 ± 0.03 | 1.03 ± 0.02 |
+| Pred. off | 1.15 ± 0.02 | 1.20 ± 0.03 | 1.11 ± 0.02 |
+
+- Position invariance (W5): cosine 0.68 ± 0.03 / 0.72 ± 0.02, against 0.11 / 0.30 after 10
+  epochs.
+- At the swap position P fell and N rose in all four seeds
+  (`diagnose-dense100/swap_verdicts.csv`: dP −0.007, −0.054, −0.001, −0.052; dN +0.013,
+  +0.047, +0.009, +0.049), the direction of Fig. 4c.
+- With LPL the swap curve ends below the non-swap curve in every seed (0.964 / 1.120,
+  0.829 / 1.009, 0.981 / 1.139, 0.831 / 1.127). With the predictive term off the two are close
+  (1.15 against 1.20).
+- The drop is much smaller than the paper's: no seed reaches the 0.8 cutoff of W1 (per seed
+  0.964, 0.829, 0.981, 0.831), and the paper shows ≈ 0.3.
+
+Reading: the dense layer was undertrained after 10 epochs on our 32-px network, and with it
+trained longer the qualitative pattern of Fig. 4 appears, at a fraction of the paper's size.
+This is a diagnosis made after the fact, not a reproduction of Fig. 4.
+
+Diagnostic 2: pending (`swap/diagnose-dense400.yaml`, 400 dense epochs, running on 2026-12-06).
+
+## 4. Deviations from the plan and the paper
 
 All deviations are in `reproduction-plan.md` §4 and the decision log.
 - **Resolved:** 800 epochs (D-C2); **4 seeds** (D-S4, seed 3 added 2026-12-06 after the 3-seed
@@ -179,5 +269,8 @@ All deviations are in `reproduction-plan.md` §4 and the decision log.
 - **Cannot be removed:** hardware (seeds 0–2 on H200 with TF32 convolutions, seed 3 on an A100
   MIG slice; the paper used Quadro RTX 5000 / V100 / A100), PyTorch 2.14 instead of 1.11,
   torchvision blur instead of cv2 (D-E1, D-E3, D-E5 to D-E7); test evaluation on a laptop CPU.
-- **Scope:** CIFAR-10 layer-local only; no STL-10, end-to-end, contrastive, swap or spiking
-  experiments (D-S1 to D-S3, D-S6). Random-init baseline added (not in the paper).
+- **Scope:** CIFAR-10 layer-local only; no STL-10, end-to-end or contrastive experiments
+  (D-S1 to D-S3). Random-init baseline added (not in the paper). The swap experiment was added
+  on 2026-12-06 on the CIFAR-10 network (§3; D-S6 updated, D-W1 to D-W3). The spiking network
+  (Figs 5–6) is in progress, using the Auryn code the authors released; it was first left out
+  for lack of time, and nothing from it is reported here yet.

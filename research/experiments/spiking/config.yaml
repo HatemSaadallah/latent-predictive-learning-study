@@ -1,0 +1,55 @@
+# Spiking network (Fig. 5c-h), plan §1.5. The authors' simulator is run unchanged; every value
+# below is copied from their run scripts (run_snn.sh, run_snn_feedforward.sh,
+# run_snn_fixed_inh.sh at the commit named here) or from their notebook "5 - LPL spiking".
+# Frozen before any run. Schema: src/neuroscience_project/lpl/spiking_config.py.
+
+# 123 is the paper's only seed; 124-126 are added (D-K2).
+seeds: [123, 124, 125, 126]
+simulated_seconds: 100000
+
+sources:
+  official_repository: https://github.com/fmi-basel/latent-predictive-learning
+  official_commit: 0210f55d72f1
+  auryn_repository: https://github.com/fzenke/auryn
+  auryn_commit: 36b3c197
+
+network:
+  excitatory: 100
+  inhibitory: 25
+  sparseness: 0.1
+  population_size: 100      # --psize: neurons per input population
+  signal_populations: 4     # --plen: P1, P1ctl, P2, P2ctl (P0 is added by the simulator)
+  w_ext: 0.15
+  w_ee: 0.0
+  w_ei: 0.5
+  w_ie: 0.5
+  w_ii: 0.4
+
+plasticity:
+  eta: 1.0e-2               # LPL learning rate
+  zeta: 1.0e-3              # inhibitory plasticity learning rate
+  kappa: 10                 # inhibitory plasticity target rate (Hz)
+  tau_mean: 600             # s
+  tau_sigma2: 30            # s
+  tau_weight_decay: 1.0e+9  # s: essentially no decay
+  ampa: 1
+
+# lambda scales the Hebbian term, phi the predictive term.
+conditions:
+  lpl:         {hebbian: 1, predictive: 1, inhibition: plastic}
+  pred_off:    {hebbian: 1, predictive: 0, inhibition: plastic}
+  hebb_off:    {hebbian: 0, predictive: 1, inhibition: plastic}
+  inhib_off:   {hebbian: 1, predictive: 1, inhibition: none}
+  inhib_fixed: {hebbian: 1, predictive: 1, inhibition: fixed}
+
+analysis:
+  window_seconds: 100       # the last 100 s
+  bin_seconds: 0.025
+  lasso_alpha: 0.1
+  test_fraction: 0.05
+  selective_threshold: 0.5  # K7: |relative selectivity| above this counts as selective
+
+# RLAB_SMOKE=1: 30 simulated seconds, analysed on their last 10.
+smoke:
+  simulated_seconds: 30
+  window_seconds: 10

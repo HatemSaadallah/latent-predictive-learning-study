@@ -412,6 +412,13 @@ before the affected run starts.
   one MPI rank per run.
 - **D-K4:** figures are redrawn from the same quantities with this project's plotting code, not
   with the authors' notebook; Fig. 6 and ED Fig. 7 (STDP protocols) are not reproduced.
+- **D-K5** (added before any simulation, when the build showed it): the authors' script for
+  the excitatory → inhibitory connectivity (`mk_local_inh_connectivity.py`) draws it without a
+  seed, so the matrix behind the paper's figure cannot be regenerated. It is drawn once here
+  with NumPy seed 0 and shared by all 20 runs, as are the input rate signals (`mk_rates.py`,
+  the authors' seed 42). The seeds 123–126 therefore vary the simulator's randomness (initial
+  weights, sparse connectivity, Poisson spikes), not the input signals or this matrix. The
+  files' hashes are in each run's `simulator.sha256.json`.
 
 ## 5. Order of work and freeze points
 

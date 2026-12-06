@@ -6,7 +6,7 @@ Nour Jennane. It covers:
   M. S. Halvagal & F. Zenke, *The combination of Hebbian and predictive plasticity learns
   invariant object representations in deep sensory networks*, Nature Neuroscience 26,
   1906–1915 (2023);
-- a from-scratch reproduction of two of its experiments, with my own PyTorch code.
+- a from-scratch reproduction of three of its experiments, with my own PyTorch code.
 
 ## Results at a glance
 
@@ -21,11 +21,19 @@ Nour Jennane. It covers:
 | ED Fig. 9a–b: ablation readouts by layer | Pred. off ≈ 21, Decorr. off ≈ 21, Hebb. off 10, shuffled ≈ 36 | 20.8, 19.8, 10.0, 35.4 % | reproduced |
 | ED Fig. 9c: Decorr. off is one-dimensional | PR ≈ 1 | PR 1.01 | reproduced |
 | ED Fig. 9c: Pred. off has a higher PR than LPL | ≈ 27 vs ≈ 14.5 | **23 vs 34**, also measured exactly as the paper's code | **not reproduced** |
+| Fig. 4b: swap exposure lowers selectivity at the swap position (CIFAR-10 network, 4 seeds) | ≈ 0.3 of its start | **1.10 ± 0.07** as pre-registered (it rose) | **not reproduced** |
+| Same, post-hoc diagnostic: dense layer trained 100 epochs instead of 10 | ≈ 0.3 | 0.90 ± 0.04; P falls and N rises in 4 of 4 seeds; no drop with the predictive term off | pattern appears, far smaller |
 
 Pre-registered tests: 13 of 15 criteria hold. The two that fail are
 1. Hebb. off keeps 6 % of LPL's activity in block 1. It is collapsed everywhere else, and
    its readout is at chance.
-2. The PR ordering in the last row above.
+2. The PR ordering (ED Fig. 9c row above).
+
+The swap experiment (Fig. 4) was added later with its own pre-registered criteria: W1 and W4
+are falsified, and W2 and W3 pass only because selectivity rose everywhere. The diagnostic row
+was run after seeing that result, so it is a diagnosis and not a reproduction
+(`results.md` §3). The spiking network (Figs 5–6) is in progress, using the Auryn code the
+authors released.
 
 Full write-up, with every number traced to its file: [`research/experiments/results.md`](research/experiments/results.md).
 
@@ -35,7 +43,7 @@ Full write-up, with every number traced to its file: [`research/experiments/resu
 
 | File | What |
 |---|---|
-| [`presentation/lpl_talk.pptx`](presentation/lpl_talk.pptx) | 21 main slides and 5 backup slides, with timed speaker notes (≈ 19 min) |
+| [`presentation/lpl_talk.pptx`](presentation/lpl_talk.pptx) | 22 main slides and 5 backup slides, with timed speaker notes (20 min) |
 | [`presentation/lpl_talk.pdf`](presentation/lpl_talk.pdf) | PDF backup for screen-share |
 | [`presentation/qa-prep.md`](presentation/qa-prep.md) | Prepared answers for the 10-minute Q&A |
 | [`presentation/outline.md`](presentation/outline.md) | Slide-by-slide plan and time budget |
@@ -49,14 +57,30 @@ The deck is generated from source, so every number on it comes from the recorded
 
 | Path | Contents |
 |---|---|
-| `src/neuroscience_project/lpl/` | The LPL rule (`rule.py`), the single-neuron experiment (`toy*.py`), the layer-local VGG-11 (`convnet*.py`), the linear probe (`probe.py`), the data split (`data.py`), and the figure and results code |
+| `src/neuroscience_project/lpl/` | The LPL rule (`rule.py`), the single-neuron experiment (`toy*.py`), the layer-local VGG-11 (`convnet*.py`), the swap experiment (`swap_*.py`), the linear probe (`probe.py`), the data split (`data.py`), and the figure and results code |
 | `tests/` | pytest suite |
 | `research/papers/` | Reading notes on the paper and its code, and background notes |
 | `research/experiments/reproduction-plan.md` | Pre-registered hypotheses, cutoffs and every deviation from the paper |
-| `research/experiments/toy/`, `convnet/` | Frozen `config.yaml`, `run.sh`, and the figures |
-| `research/experiments/convnet/runs/` | Every conv-net run folder: config, metrics, environment, log. Checkpoints are kept in the private HF dataset |
+| `research/experiments/toy/`, `convnet/`, `swap/` | Frozen `config.yaml`, `run.sh`, and the figures (`swap/` also has `pretrain.yaml` and the post-hoc `diagnose-*.yaml`) |
+| `research/experiments/convnet/runs/` | Every conv-net run folder: config, metrics, environment, log. Checkpoints are in the public Hugging Face model repo (see Licence and credits) |
 | `research/experiments/r00xx-*/` | Earlier cards: the toy runs, smoke tests and timing |
 | `research/decision-log.md` | Dated record of every decision and incident |
+| `notebooks/` | Executed Jupyter notebooks, one per finished experiment (see Notebooks) |
+
+## Notebooks
+
+[`notebooks/`](notebooks/) presents the three finished experiments as executed notebooks:
+- [`1_single_neuron.ipynb`](notebooks/1_single_neuron.ipynb): the toy neuron (Fig. 2, ED Fig. 8),
+  criteria T1–T5 on the recorded 10-seed run, plus a small live simulation labelled as a demo;
+- [`2_conv_net.ipynb`](notebooks/2_conv_net.ipynb): the CIFAR-10 layer-local network
+  (Fig. 3 / ED Fig. 9), criteria C1–C7 with the two that fail (C3, C5);
+- [`3_swap_experiment.ipynb`](notebooks/3_swap_experiment.ipynb): the swap experiment (Fig. 4),
+  W1 and W4 falsified, then the positive control and the diagnostic, both labelled post hoc.
+
+Each one states the question, the rule and the pre-registered criteria, then calls the package
+to load the recorded metrics, show the figures and recompute the verdicts and seed aggregates.
+They train no network. Open them with `uv run jupyter lab notebooks/` or in VS Code. Runs
+themselves are still started by each experiment's `run.sh` from its frozen config.
 
 ## Reproducing
 
@@ -77,7 +101,7 @@ seed on an H200):
                                                             # lpl_shuffled, supervised, random_init, pixels
 
 Seeds 0–2 ran on Hugging Face Jobs:
-- `push_code_hf.sh` uploads a code snapshot to a private dataset;
+- `push_code_hf.sh` uploads a code snapshot to a Hugging Face dataset;
 - `launch_hf.sh <run name> h200 <condition> <seeds>` starts a job;
 - the job sends its run folder back to the dataset.
 
@@ -105,6 +129,20 @@ readout of seeds 0–2 and of seed 3 went into separate records, because seed 3 
 `convnet_test` refuses to run if its metrics file already exists, so the test set cannot be
 scored twice by accident.
 
+**Swap experiment (Fig. 4)**: pretraining, the swap stages and a positive control, each from `research/experiments/swap/run.sh`:
+
+    bash research/experiments/swap/run.sh pretrain 0 1 2 3   # bias-free LPL network, 800 epochs (pretrain.yaml)
+    bash research/experiments/swap/run.sh swap 0 1 2 3       # dense layer, then 400 swap exposures (config.yaml)
+    bash research/experiments/swap/run.sh swap diagnose-dense100.yaml 0 1 2 3   # post-hoc diagnostic
+    bash research/experiments/swap/run.sh control 0 <dense-seed0.pt>            # positive control, CPU
+    uv run python -m neuroscience_project.lpl.swap_figures \
+        --metrics research/experiments/swap/runs/swap-exposure-s02/metrics.jsonl \
+                  research/experiments/swap/runs/swap-exposure-s13/metrics.jsonl \
+        --out research/experiments/swap/figures
+
+`swap_figures` writes the figure, the aggregates and the W1–W4 verdicts. On the HPC the stages
+ran as `LPL_EXPERIMENT=swap sbatch ... slurm_job.sh <run name> <stage> <seeds>`.
+
 **Checks:**
 
     uv run ruff format --check . && uv run ruff check . && uv run pyright && uv run pytest
@@ -120,7 +158,8 @@ from it (e.g. a symmetric predictive loss with no stop-gradient). What still dif
   epoch; this does not touch the final numbers);
 - GPUs and libraries: seeds 0–2 on H200 (TF32 convolutions), seed 3 on an A100 MIG slice,
   PyTorch 2.14 instead of 1.11, torchvision blur instead of cv2;
-- scope: CIFAR-10 layer-local only, plus a random-init baseline the paper does not have.
+- scope: CIFAR-10 layer-local only, plus a random-init baseline the paper does not have;
+- the swap experiment pretrains on CIFAR-10 (32 px), not STL-10 (96 px) as the paper.
 
 ## Licence and credits
 

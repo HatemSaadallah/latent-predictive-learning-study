@@ -33,11 +33,14 @@ if [[ ! -f boost/lib/libboost_mpi.so ]]; then
                 "https://archives.boost.io/release/$boost_version/source/$boost_name.tar.gz"
         fi
         echo "$boost_sha256  $boost_name.tar.gz" | sha256sum --check --quiet -
-        tar -xzf "$boost_name.tar.gz"
+        if [[ ! -d "$boost_name" ]]; then
+            tar -xzf "$boost_name.tar.gz"
+        fi
         cd "$boost_name"
         ./bootstrap.sh --prefix="$target/boost" \
             --with-libraries=program_options,serialization,mpi,system,filesystem
-        echo "using mpi ;" >>project-config.jam
+        # Boost only recognises a wrapper called mpic++ by itself; Intel MPI has mpicxx.
+        echo "using mpi : $(command -v mpicxx) ;" >>project-config.jam
         ./b2 -j"$jobs" -d0 install
     )
 fi

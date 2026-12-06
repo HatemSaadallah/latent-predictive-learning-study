@@ -16,7 +16,8 @@
 set -uo pipefail
 
 spiking_home="${SPIKING_HOME:-$HOME/spiking}"
-module load mpi/openmpi/5.0.9-rh9
+# The cluster's OpenMPI 5 module lacks libraries at run time (libhcoll); Intel MPI runs.
+module load "${SPIKING_MPI_MODULE:-mpi/intelmpi/mpi}"
 export LD_LIBRARY_PATH="$spiking_home/boost/lib:${LD_LIBRARY_PATH:-}"
 export SPIKING_SIMULATOR_DIR="$spiking_home/lpl/spiking_simulations"
 # As in the authors' run scripts: keeps hwloc from probing for a display.

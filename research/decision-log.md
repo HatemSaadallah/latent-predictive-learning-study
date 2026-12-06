@@ -304,3 +304,16 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   stricter than the figure. C5: their notebook's saved CIFAR-10 output shows LPL ≈ 34 and
   Pred. off ≈ 23 (by eye), our values and ordering; the published ED 9c shows the reverse.
   Both verdicts stay failed as pre-registered; results §2.5 records the comparison.
+- 2026-12-06 21:22 · researcher: "run STL-10", after being told CIFAR-10 already meets W1–W4
+  under the notebook protocol and that the agent recommended skipping. Launched plan §4.6 run 2:
+  `swap-stl10-pretrain-s0` and `-s1` on the first HPC account (24-h jobs, chained, resuming from
+  checkpoints), seed 2 on the co-author's account after the dataset upload; seed 3 follows when
+  a slot is free. The accounts allow 4 submitted and 2 running jobs each, so later links of each
+  chain are submitted as earlier ones end.
+- 2026-12-06 21:45 · agent: spiking simulator rebuilt against the cluster's Intel MPI module
+  (2021.8) in a second folder; it starts and runs on the login node. Changes: Boost is told
+  the wrapper's path (`using mpi : <mpicxx> ;`), `slurm_job.sh` loads Intel MPI by default.
+  The build script's own link step left no binary on that attempt; the same link command run
+  by hand produced it. The script has therefore not been shown to finish unattended with
+  Intel MPI. STL-10 pretraining measured at 68 s per epoch (about 15 h for 800), not the 56 h
+  estimated; all four seeds were started (two per account), one 24-h job each.

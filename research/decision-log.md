@@ -317,3 +317,10 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   by hand produced it. The script has therefore not been shown to finish unattended with
   Intel MPI. STL-10 pretraining measured at 68 s per epoch (about 15 h for 800), not the 56 h
   estimated; all four seeds were started (two per account), one 24-h job each.
+- 2026-12-06 21:50 · agent: spiking smoke run passed end to end on the first account's login
+  node (lpl, seed 123, 30 simulated seconds after the simulator's own 1 800 s of priming;
+  about 9 CPU-minutes), so a full run of 100 000 s is estimated at 8–9 h. The priming phase is
+  the authors' (`primetime = 3 * tau_mean`) and was not in the plan's description. All 20 runs
+  queued as four CPU jobs (lpl, pred_off, hebb_off on the first account; inhib_off, inhib_fixed
+  on the co-author's, with a copy of the built simulator); they start when the STL-10 jobs
+  free the two running-job slots per account.

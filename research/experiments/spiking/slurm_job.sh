@@ -22,6 +22,12 @@ export LD_LIBRARY_PATH="$spiking_home/boost/lib:${LD_LIBRARY_PATH:-}"
 export SPIKING_SIMULATOR_DIR="$spiking_home/lpl/spiking_simulations"
 # As in the authors' run scripts: keeps hwloc from probing for a display.
 export HWLOC_COMPONENTS=-gl
+# One process per run needs no network. Left to choose, Intel MPI tries InfiniBand on the
+# compute nodes, cannot lock memory there and prints errors without end.
+export I_MPI_FABRICS="${I_MPI_FABRICS:-shm}"
+# A run's log is a few kilobytes. The cap ends a run that floods it before it fills the
+# disk quota, which once took a training job on the same account down with it.
+log_limit_bytes=20000000
 export PATH="$HOME/.local/bin:$PATH"
 
 echo "slurm job $SLURM_JOB_ID on $(hostname), code $(cat GIT_REVISION), runs: $*"
@@ -34,8 +40,9 @@ for run in "$@"; do
     (
         export RLAB_RUN_DIR="$run_dir"
         export RLAB_METRICS="$run_dir/metrics.jsonl"
-        status=0
-        bash research/experiments/spiking/run.sh "$condition" "$seed" >"$run_dir/log.txt" 2>&1 || status=$?
+        bash research/experiments/spiking/run.sh "$condition" "$seed" 2>&1 |
+            head -c "$log_limit_bytes" >"$run_dir/log.txt"
+        status="${PIPESTATUS[0]}"
         echo "$status" >"$run_dir/exit_code"
     ) &
 done

@@ -324,3 +324,12 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   queued as four CPU jobs (lpl, pred_off, hebb_off on the first account; inhib_off, inhib_fixed
   on the co-author's, with a copy of the built simulator); they start when the STL-10 jobs
   free the two running-job slots per account.
+- 2026-12-07 14:05 · agent: incident. STL-10 seeds 1 and 3 finished (about 16 h each). When
+  the first spiking job then started on a compute node, Intel MPI chose the InfiniBand
+  transport, could not lock memory and printed UCX errors without end: about 2 GB of log per
+  run in 25 minutes. The first account reached its disk quota and STL-10 seed 0 failed at epoch
+  749 of 800. The simulator had only been smoke-tested on the login node. Actions: both spiking
+  jobs cancelled and their folders deleted on both accounts; seed 0 resubmitted and resumed
+  from its checkpoint at epoch 749 (same seed and state, so the run is one continuous training);
+  `slurm_job.sh` now sets `I_MPI_FABRICS=shm` and caps each run's log at 20 MB; a two-run smoke
+  job is on a compute node before any full run is queued again.

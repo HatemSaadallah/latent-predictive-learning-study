@@ -1,6 +1,7 @@
 # Results: reproduction of Halvagal & Zenke (2023), LPL
 
-Card r0017, updated 2026-12-06 for **n = 4 seeds**, as the paper. Every hypothesis below was
+Card r0017, updated 2026-12-06 for **n = 4 seeds**, as the paper, and 2026-12-07 for the
+STL-10 swap run (§3.6). Every hypothesis below was
 fixed before any run, with its cutoffs, in `reproduction-plan.md` §2 (approved by the
 researcher on 2026-11-28). Each number names its file. Conv-net numbers are **mean ± s.e.m.
 over 4 seeds**, as the paper's Table 1, with s.d. and min–max where it matters. A difference is
@@ -35,8 +36,14 @@ on the paper's ED Fig. 9b values, and LPL's activity per layer matches ED Fig. 9
   drop with the predictive term off (0.96 ± 0.01). Following plan §4.6, written before this
   run, the earlier miss is attributed to this project's reading of the Methods, not to the
   paper or the dataset. The drop is still smaller than the paper's ≈ 0.3.
-- This second result was obtained after seeing the first and is labelled post hoc throughout.
-  STL-10, the paper's dataset, has not been run.
+- **Post hoc, the same protocol on STL-10, the paper's dataset (added 2026-12-07):** four
+  networks pretrained for 800 epochs at 96 px. W1–W4 are again met in every seed: swap position
+  0.55 ± 0.02 (per seed 0.50–0.61, s.d. 0.05), non-swap 1.02 ± 0.03, control 1.04 ± 0.005,
+  P falls and N rises in 4 of 4 seeds, Pred. off 0.93 ± 0.02. The drop is larger than on
+  CIFAR-10 (every STL-10 seed is below every CIFAR-10 seed) and still smaller than the
+  paper's ≈ 0.3.
+- Both notebook-protocol results were obtained after seeing the pre-registered failure and
+  are labelled post hoc throughout. They do not change the pre-registered verdicts.
 
 ---
 
@@ -202,18 +209,18 @@ changed by what follows.
 - **Training curves** (`convnet/figures/training_curves.png`, validation only): LPL's block-8
   readout is still rising slowly at epoch 800; supervised saturates by about epoch 300.
 
-## 3. Swap experiment (Fig. 4b–c), CIFAR-10 network
+## 3. Swap experiment (Fig. 4b–c), CIFAR-10 network, then STL-10
 
 Added 2026-12-06. Protocol and the cutoffs W1–W5 were written into `reproduction-plan.md`
 §1.4 and §2.3 before any swap code ran; the cutoffs are the agent's and the researcher has not
 reviewed them. Deviation D-W1: the network is pretrained on CIFAR-10 (32 px), not STL-10
-(96 px) as in the paper. Selectivity S is P − N at the last of 400 swap exposures divided by
+(96 px) as in the paper (§3.1 to §3.5; §3.6 uses STL-10). Selectivity S is P − N at the last of 400 swap exposures divided by
 its value at exposure 0, so every curve starts at 1.
 
-Only §3.1 is pre-registered. §3.2 to §3.5 were all done after seeing §3.1 and are post hoc;
+Only §3.1 is pre-registered. §3.2 to §3.6 were all done after seeing §3.1 and are post hoc;
 they do not change the verdicts of §3.1. Two protocols for stages 2–3 appear below:
 `methods` (ours, written from the paper's Methods text; §3.1 to §3.4) and `notebook` (ported
-from the authors' own Fig. 4 notebook; §3.5).
+from the authors' own Fig. 4 notebook; §3.5 on CIFAR-10, §3.6 on STL-10).
 
 ### 3.1 Pre-registered run: the paper's effect does not appear
 
@@ -383,7 +390,8 @@ four stage-1 networks as §3.1 (`swap-pretrain-s01`, `-s23`). Aggregates, verdic
   under 0.8 in every seed, with P falling and N rising in every seed. These four values were
   computed from the metrics file for this document and are not in a figures CSV.
 - **Size.** 0.67 is still a smaller drop than the paper's ≈ 0.3. The paper's network is
-  trained on STL-10 at 96 px; whether that accounts for the rest is not known.
+  trained on STL-10 at 96 px; §3.6 runs that setup, where the drop is larger (0.55) and still
+  short of the paper's.
 
 ![Notebook protocol](swap/figures/notebook-protocol/swap_selectivity.png)
 
@@ -404,7 +412,126 @@ four stage-1 networks as §3.1 (`swap-pretrain-s01`, `-s23`). Aggregates, verdic
 8. The positive control (§3.2) exists for the `methods` protocol only.
 9. Stage 1 as in §2 and §4: torchvision blur instead of cv2.
 
-### 3.6 What the swap results say
+### 3.6 The authors' notebook protocol on STL-10 (post hoc; plan §4.6, run 2)
+
+**Post hoc.** The paper's own setup for Fig. 4: networks pretrained on STL-10 at 96 px with
+the authors' command line (`lpl_main.py --dataset stl10 --no_biases`), then the notebook
+protocol of §3.5, unchanged. Plan §4.6 listed this run, with the same criteria and cutoffs,
+before any run of the notebook protocol. It was launched on 2026-12-06 after the CIFAR-10
+result of §3.5 was known (decision log, 21:22), so it is not a pre-registered confirmation,
+and the attribution made in §3.5 does not rest on it.
+
+**Runs** (all exit 0, all on the HPC's A100 MIG 4g.40gb slice, each run's `env.json`):
+- Stage 1: `swap/runs/swap-stl10-pretrain-s0` to `-s3` (`pretrain-stl10.yaml`), one network
+  per seed, 800 epochs of 93 steps at 1 024 pairs on the 95 000 unlabelled pretraining images.
+  It took 16.1, 17.1 and 16.3 h for seeds 1, 2 and 3 (the `done in` line of each `log.txt`);
+  GPU peak 17.8 GiB (`gpu_peak_mib`).
+- **Seed 0 ran in two jobs.** The first stopped after epoch 749 when the HPC account reached
+  its disk quota (decision log, 2026-12-07 14:05). The second resumed from the training state
+  saved after epoch 749 (row `resumed_from_epoch: 749` in its `metrics.jsonl`, which holds
+  800 epoch rows, none twice). Its `log.txt` is the second job's only (1.0 h for epochs
+  750–800); its recorded `epoch_seconds` add up to 16.9 h.
+- Stages 2–3: `swap-stl10-exposure-s01` (seeds 0, 1) and `swap-stl10-exposure-s23` (seeds 2,
+  3), `config-stl10.yaml`. Stage 2 took 7 430 Adam steps (10 epochs of 743 steps at 128
+  images; the last dense row of each run's `metrics.jsonl`); a job of two seeds took about
+  70 minutes (first and last time stamps of its `log.txt`).
+- Aggregates, verdicts and figure: `swap/figures/stl10-notebook-protocol/`.
+
+S at exposure 400, relative to exposure 0.
+
+| Seed | LPL, swap position | LPL, non-swap | LPL, control | dP / dN at the swap position | Pred. off, swap position |
+|---|---|---|---|---|---|
+| 0 | 0.606 | 1.091 | 1.026 | −0.194 / +0.142 | 0.966 |
+| 1 | 0.525 | 0.982 | 1.033 | −0.237 / +0.216 | 0.912 |
+| 2 | 0.498 | 0.973 | 1.045 | −0.214 / +0.270 | 0.876 |
+| 3 | 0.569 | 1.039 | 1.046 | −0.160 / +0.198 | 0.955 |
+| **mean** | **0.550** | **1.021** | **1.038** | | **0.928** |
+| s.d. | 0.048 | 0.055 | 0.009 | | 0.041 |
+| s.e.m. | 0.024 | 0.027 | 0.005 | | 0.021 |
+| paper (plan §2.3) | ≈ 0.3 | ≈ 1.03 | ≈ 0.93 | P falls, N rises | not in the paper |
+
+| # | Cutoff (plan §2.3, unchanged) | Observed (`stl10-notebook-protocol/swap_verdicts.csv`) | Outcome (post hoc) |
+|---|---|---|---|
+| W1 | S(swap position) ≤ 0.8 in every seed | max 0.606 | **met** |
+| W2 | S(non-swap position) ≥ 0.9 in every seed | min 0.973 | **met** |
+| W3 | S(control) ≥ 0.9 in every seed | min 1.026 | **met** |
+| W4 | P falls and N rises at the swap position, every seed | 4 of 4 seeds | **met** |
+| W5 | descriptive: cosine at X1 / X2 against the centre | 0.903 ± 0.003 / 0.903 ± 0.002 | reported |
+
+- **Pred. off** (E-W1, not in the paper or the notebook): with the predictive term off the
+  swap position ends at 0.93 ± 0.02 and the non-swap position at 0.92 ± 0.02 (s.e.m.; controls
+  1.06 ± 0.004). Selectivity falls a little at both positions, by the same amount, so the swap
+  position is not treated differently. The LPL curve ends 0.36–0.39 below Pred. off at the
+  swap position in every seed. The position-specific drop needs the predictive term.
+- **Seed spread.** The four seeds lie within 0.50–0.61 at the swap position (s.d. 0.048); the
+  highest seed is 0.19 under the 0.8 cutoff.
+- **Other P/N convention.** Read with the `methods` convention (P fixed at the measured
+  position; keys `measured/swap/p|n`, exposure 400 over exposure 0) the swap position gives
+  0.621, 0.570, 0.537, 0.601 (mean 0.582), under 0.8 in every seed, with P falling and N
+  rising in every seed. These four values were computed from the metrics files for this
+  document and are not in a figures CSV.
+- **Against CIFAR-10 under the same protocol (§3.5).** The drop is larger on STL-10: 0.550
+  (s.d. 0.048) against 0.672 (s.d. 0.024), and every STL-10 seed (highest 0.606) ends below
+  every CIFAR-10 seed (lowest 0.647). The dense layer is also more position-invariant (cosine
+  0.90 against 0.80). The two runs differ in dataset, image size, the pretrained networks and
+  the number of dense steps (7 430 against 3 130) at once, so which of these makes the
+  difference is not known.
+- **Size.** 0.55 is still a smaller drop than the paper's ≈ 0.3 (read by eye from Fig. 4b);
+  the lowest seed ends at 0.498. The paper's effect size is not reproduced.
+
+![STL-10, notebook protocol](swap/figures/stl10-notebook-protocol/swap_selectivity.png)
+
+**Stage-1 readout: a monitoring value, not Table 1's measurement.** Each pretraining run ends
+with a linear probe per block (`final/probe_acc_l1` to `l8` in its `metrics.jsonl`), fitted on
+the 4 500 labelled training images that pl_bolts keeps and scored on the **500 validation
+images** it sets aside.
+
+| Block | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| mean over 4 seeds | 0.270 | 0.479 | 0.545 | 0.544 | 0.561 | 0.579 | 0.588 | 0.576 |
+| min–max | 0.266–0.272 | 0.464–0.492 | 0.542–0.550 | 0.528–0.568 | 0.554–0.574 | 0.566–0.600 | 0.564–0.604 | 0.560–0.590 |
+
+Block 8 per seed: 0.586, 0.590, 0.560, 0.566 (mean 57.6 %, s.d. 1.5 points). The paper's
+Table 1 gives 63.2 ± 0.3 % for layer-local LPL on STL-10 (s.e.m., n = 4). **The two are not
+the same measurement**: ours is scored on 500 validation images (one image is 0.2 points) of
+the bias-free networks trained for the swap experiment, the paper's on the test split with its
+own evaluation protocol. That protocol was not run here and the STL-10 test split was never
+loaded, so neither agreement nor a difference with Table 1 is claimed.
+
+**Deviations that apply to this run** (`swap/stl10-setup.md`, decision log):
+1. Four networks, seeds 0–3; the authors' command trains one, with seed 1.
+2. torchvision's Gaussian blur instead of cv2's (same kernel and sigma law; D-E3).
+3. Resumable training: the loader's generator is reseeded every epoch from (seed, epoch).
+   Same distribution, a different random stream from the authors'.
+4. Seed 0 was trained in two jobs (above). The resumed job restores the weights, Adam's
+   state, the counters and the generator states; on a GPU a resumed run still differs from an
+   uninterrupted one by cuDNN's run-to-run nondeterminism (bit-identical on a CPU,
+   `tests/test_lpl_resume.py`).
+5. The cosine schedule ends at 1e-6, the default of the authors' command; the Methods' "4e-9
+   after 800 epochs" would be a cosine to 0. Supplementary Table 3 was not available.
+6. Monitoring only: the probe is scored on pl_bolts' 500 held-out labelled images, never on
+   the test split; the authors' validation loss is not logged.
+7. Images of the exposures: positions 192–239 of our validation split, where the notebook
+   takes those positions of its test loader. The same 48 images for every seed.
+8. Stage-2 positions are drawn per batch from a generator seeded with the run seed; the
+   notebook draws per image from the global stream after `seed_everything(1)`.
+9. One forward pass of the 96 swap canvases instead of twelve of 8 (the same numbers up to
+   rounding); one extra row at exposure 400, which the verdicts read.
+10. Stage 3 is repeated with the predictive term off, which the notebook does not have;
+    W1–W4 use selectivity relative to exposure 0, where the notebook plots the raw value.
+11. No positive control and no `methods`-protocol run exist on STL-10
+    (`config-stl10-methods.yaml` was not run).
+
+### 3.7 What the swap results say
+
+Mean ± s.e.m. over 4 seeds at exposure 400; the cosine is W5 (X1 / X2 against the centre).
+
+| Run | Status | LPL, swap position | Non-swap | Control | Pred. off, swap position | Cosine | W1–W4 |
+|---|---|---|---|---|---|---|---|
+| CIFAR-10, `methods` protocol (§3.1) | **pre-registered** | 1.10 ± 0.07 | 1.27 ± 0.03 | 1.11 ± 0.04 | 1.36 ± 0.07 | 0.11 / 0.30 | **W1, W4 falsified**; W2, W3 trivially |
+| CIFAR-10, `notebook` protocol (§3.5) | post hoc | 0.67 ± 0.01 | 1.04 ± 0.02 | 1.04 ± 0.01 | 0.96 ± 0.01 | 0.80 / 0.81 | all met, 4 of 4 seeds |
+| STL-10, `notebook` protocol (§3.6) | post hoc | 0.55 ± 0.02 | 1.02 ± 0.03 | 1.04 ± 0.005 | 0.93 ± 0.02 | 0.90 / 0.90 | all met, 4 of 4 seeds |
+| paper (Fig. 4b, read by eye; plan §2.3) | | ≈ 0.3 | ≈ 1.03 | ≈ 0.93 | not in the paper | not given | |
 
 - **Pre-registered (`methods` protocol, §3.1): W1 and W4 falsified.** This is the only
   pre-registered swap result and it stays as recorded.
@@ -413,10 +540,13 @@ four stage-1 networks as §3.1 (`swap-pretrain-s01`, `-s23`). Aggregates, verdic
   data, same cutoffs, only the protocol changed, 4 of 4 seeds) and the trend in §3.4. The
   attribution rule was written before the notebook run (plan §4.6), but the run itself, the
   port and the choice to look for the notebook all came after seeing §3.1.
-- **Not shown:** the paper's effect size (≈ 0.3 against our 0.67), and anything on STL-10.
-  The STL-10 runs of plan §4.6 (run 2) have not been run; only a 2-epoch smoke cut exists
-  (`swap/runs/swap-stl10-smoke`), from which no result is taken.
-- Which of the protocol differences in the table above carries the effect was not isolated;
+- **Post hoc, STL-10 (§3.6):** on the paper's own dataset the notebook protocol also meets
+  W1–W4 in 4 of 4 seeds, with a larger drop than on CIFAR-10 (every STL-10 seed below every
+  CIFAR-10 seed).
+- **Not shown:** the paper's effect size (≈ 0.3 against our 0.55 on STL-10 and 0.67 on
+  CIFAR-10). The `methods` protocol was not run on STL-10, so the pre-registered protocol's
+  outcome on the paper's dataset is not known.
+- Which of the protocol differences in the table of §3.5 carries the effect was not isolated;
   they were changed together.
 
 ## 4. Deviations from the plan and the paper
@@ -435,9 +565,10 @@ All deviations are in `reproduction-plan.md` §4 and the decision log.
 - **Cannot be removed:** hardware (seeds 0–2 on H200 with TF32 convolutions, seed 3 on an A100
   MIG slice; the paper used Quadro RTX 5000 / V100 / A100), PyTorch 2.14 instead of 1.11,
   torchvision blur instead of cv2 (D-E1, D-E3, D-E5 to D-E7); test evaluation on a laptop CPU.
-- **Scope:** CIFAR-10 layer-local only; no STL-10, end-to-end or contrastive experiments
-  (D-S1 to D-S3). Random-init baseline added (not in the paper). The swap experiment was added
+- **Scope:** CIFAR-10 layer-local only for the readout experiments; no STL-10 test readout
+  (Table 1's STL-10 column), end-to-end or contrastive experiments (D-S1 to D-S3). Random-init baseline added (not in the paper). The swap experiment was added
   on 2026-12-06 on the CIFAR-10 network (§3; D-S6 updated, D-W1 to D-W3), with a second,
-  post-hoc protocol ported from the authors' notebook (plan §4.6; §3.5). The spiking network
+  post-hoc protocol ported from the authors' notebook (plan §4.6; §3.5), run on 2026-12-07
+  also on four STL-10 networks (§3.6, with its own list of deviations). The spiking network
   (Figs 5–6) is in progress, using the Auryn code the authors released; it was first left out
   for lack of time, and nothing from it is reported here yet.

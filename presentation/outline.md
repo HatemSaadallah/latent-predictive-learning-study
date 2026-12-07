@@ -15,7 +15,7 @@ Sources for every slide's content:
 - scope of my reproduction: the researcher's answers to r0004, recorded in
   `research/decision-log.md` on 2026-11-28 (single-neuron toy + CIFAR-10 layer-local, full VGG-11
   conv stack, 3 seeds, 40k/10k split, run on the HPC); a fourth seed and the swap experiment
-  were added later (decision log, 2026-12-06);
+  were added later (decision log, 2026-12-06), and the swap run on STL-10 on 2026-12-07;
 - citations: several background references (e.g. Rust & DiCarlo 2010, Hung et al. 2005,
   Yamins et al. 2014, Földiák 1991) are marked unverified in bg's reference list and must be
   checked before they go on a slide (r0019);
@@ -29,7 +29,13 @@ own slides and one slide added for my swap experiment (2026-12-06), so the numbe
 Later on 2026-12-06 the swap slide (20) was rewritten for the authors' notebook protocol,
 with the same 0:40 and no change to the slide count: its title and left card state the
 pre-registered miss, its figure and right card show the post-hoc notebook-protocol run
-(`results.md` §3.5). Slides 21, 22 and backup B3 (deck 25) were updated to match. Mapping from this outline to the deck:
+(`results.md` §3.5). Slides 21, 22 and backup B3 (deck 25) were updated to match.
+On 2026-12-07 slide 20 was rebuilt for the STL-10 run (`results.md` §3.6), again with the same
+0:40 and slide count: it shows the STL-10 figure and, under it, a table of the three runs
+(CIFAR-10 pre-registered, CIFAR-10 notebook protocol, STL-10 notebook protocol) next to the
+paper, read from the recorded CSVs. Slides 12, 13, 14, 21, 22 and backup B4 (deck 26) were
+updated to match; slide 21 also says that my dimensionality matches the output saved in the
+authors' notebook (`results.md` §2.5). Mapping from this outline to the deck:
 
 | Outline | Deck | | Outline | Deck |
 |---|---|---|---|---|
@@ -187,8 +193,9 @@ slide (chosen and drawn in r0019). "My figure" visuals are produced by r0015 / r
   the swap position, controls unchanged, from both N rising and P falling. First out of scope
   (r0004); I later ran it on a CIFAR-10 network (deck slide 20, `results.md` §3): not
   reproduced as pre-registered (my reading of the Methods; W1 and W4 falsified, which
-  stands); post hoc, with the authors' notebook protocol on the same networks, W1–W4 are met
-  in every seed, with a smaller drop than the paper's. Source: notes §4, bg §7.
+  stands); post hoc, with the authors' notebook protocol, W1–W4 are met in every seed on the
+  same CIFAR-10 networks and on four STL-10 networks, with a smaller drop than the paper's
+  in both. Source: notes §4, bg §7.
 - Visual: paper Fig. 4 (model vs monkey panels, cited).
 
 **Slide 11. Paper result 4, in brief: spiking networks (0:30)**
@@ -211,9 +218,10 @@ slide (chosen and drawn in r0019). "My figure" visuals are produced by r0015 / r
     test set touched once; conditions LPL, Pred. off, Hebb. off, Decorr. off, shuffled pairs,
     plus random-init and supervised baselines; 4 seeds each (3 planned, the fourth added to
     match the paper);
-  - the swap experiment, added later, on a bias-free CIFAR-10 network, 4 seeds;
-  - the main deviations (the stop-gradient choice, CIFAR-10 instead of STL-10 for the swap
-    experiment), with the final list in `results.md` §4.
+  - the swap experiment, added later, on a bias-free CIFAR-10 network, 4 seeds, and post hoc
+    on bias-free STL-10 networks, 4 seeds;
+  - the main deviations (the stop-gradient choice, CIFAR-10 instead of STL-10 for the
+    pre-registered swap experiment), with the final list in `results.md` §4.
 - Visual: a compact table of conditions × seeds × budget.
 
 **Slide 13. My single-neuron results (1:30)**
@@ -258,9 +266,11 @@ slide (chosen and drawn in r0019). "My figure" visuals are produced by r0015 / r
     decorrelation is layer-local, not synapse-local; the deep-net code has no stop-gradient
     while the Methods have one; the official online probe scores the test set during training
     (notes, discrepancies 2 and 7);
-  - mine: CIFAR-10 only; the swap experiment fails as pre-registered and meets its criteria
-    only post hoc, with the authors' notebook protocol, with a smaller drop than the paper's;
-    STL-10 not run; no spiking results yet; every other deviation in `results.md` §4.
+  - mine: readout on CIFAR-10 only; the swap experiment fails as pre-registered and meets its
+    criteria only post hoc, with the authors' notebook protocol, on CIFAR-10 and on STL-10,
+    with a smaller drop than the paper's in both; no spiking results yet; my LPL
+    dimensionality disagrees with the published figure but matches the output saved in the
+    authors' notebook; every other deviation in `results.md` §4.
 - Visual: none (two short columns: "paper" and "my reproduction").
 
 **Slide 18. Takeaways, then questions (1:00)**

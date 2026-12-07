@@ -36,7 +36,7 @@ function whatIReproduced() {
       tableCell("LPL, Pred. off, Hebb. off, Decorr. off, LPL shuffled; supervised, random init, pixels"),
       tableCell("4"), tableCell("800 epochs (as the paper), batch 1 024 pairs, 24 runs: H200 (HF Jobs) and A100 (Bocconi HPC)")],
     [tableCell("Swap exposure (Fig. 4b–c),\nadded later"),
-      tableCell("LPL, and Pred. off (not in the paper), on a bias-free CIFAR-10 VGG-11 (the paper: STL-10)"),
+      tableCell("LPL, and Pred. off (not in the paper), on a bias-free VGG-11: CIFAR-10 as planned, STL-10 (the paper's data) post hoc"),
       tableCell("4"), tableCell("800-epoch pretraining, dense layer, 400 swap exposures; A100 (Bocconi HPC)")],
   ];
   s.addTable(rows, { x: 0.6, y: 1.75, w: 12.1, colW: [2.6, 4.6, 1.0, 3.9], border: { type: "solid",
@@ -172,13 +172,17 @@ const swapDense100 = loadSwap(path.join(SWAP, "diagnose-dense100"));
 const swapDense400 = loadSwap(path.join(SWAP, "diagnose-dense400"));
 const NOTEBOOK_DIR = path.join(SWAP, "notebook-protocol");
 const swapNotebook = loadSwap(NOTEBOOK_DIR);
+const STL10_DIR = path.join(SWAP, "stl10-notebook-protocol");
+const swapStl10 = loadSwap(STL10_DIR);
 const f2 = (v) => v.toFixed(2);
 const sel = (get, rule, curve) => {
   const a = get(rule, `selectivity_end/${curve}`);
-  return `${f2(a.mean)} ± ${f2(a.sem)}`;
+  // A third decimal where two would print the s.e.m. as 0.00.
+  const sem = a.sem < 0.005 ? a.sem.toFixed(3) : f2(a.sem);
+  return `${f2(a.mean)} ± ${sem}`;
 };
 
-// The slide says W1–W4 are met by the notebook-protocol run; refuse to build if the recorded
+// The slide says W1–W4 are met by both notebook-protocol runs; refuse to build if the recorded
 // verdicts say otherwise.
 function requireAllMet(dir) {
   const lines = fs.readFileSync(path.join(dir, "swap_verdicts.csv"), "utf8").trim().split(/\r?\n/);
@@ -188,34 +192,51 @@ function requireAllMet(dir) {
   }
 }
 requireAllMet(NOTEBOOK_DIR);
+requireAllMet(STL10_DIR);
+
+// One row of the paper-vs-mine swap table, read from a run's recorded aggregates.
+function swapRow(label, status, get, verdict, extra = {}) {
+  const cell = (text) => tableCell(text, { fontSize: 12, ...extra });
+  return [cell(label), cell(status), cell(sel(get, "lpl", "swap")), cell(sel(get, "lpl", "nonswap")),
+    cell(sel(get, "lpl", "control")), cell(sel(get, "pred_off", "swap")), cell(verdict)];
+}
 
 function mySwap() {
   const planned = swapPlanned("lpl", "selectivity_end/swap");
   const d100 = swapDense100("lpl", "selectivity_end/swap");
   const d400 = swapDense400("lpl", "selectivity_end/swap");
   const ported = swapNotebook("lpl", "selectivity_end/swap");
+  const stl10 = swapStl10("lpl", "selectivity_end/swap");
   const s = content(D.SEC_C, "My reproduction · swap experiment (Fig. 4)",
-    "Swap experiment: my pre-registered run failed; the authors' notebook protocol, run post hoc, meets every criterion",
-    "[0:40] My swap experiment, on the CIFAR-10 network, four seeds, criteria fixed in advance. " +
-    "As pre-registered, with the added layer trained as I read the Methods, it failed: " +
-    "selectivity rose at the swap position. That verdict stands. Afterwards I found the " +
-    "authors' own notebook for this figure, which trains that layer differently. Ported and " +
-    "run on the same four networks, shown here, selectivity at the swap position falls to " +
-    `${f2(ported.mean)} in every seed, the other two panels stay near one, P falls and N ` +
-    "rises, and without the predictive term nothing happens. So the miss was my reading of " +
-    "the Methods. This is post hoc, and still a smaller drop than the paper's 0.3.");
-  addFitted(s, path.join(NOTEBOOK_DIR, "swap_selectivity.png"),
-    { x: 0.5, y: 1.6, w: 12.3, h: 3.6 }, "my swap figure, authors' notebook protocol");
-  card(s, { x: 0.6, y: 5.25, w: 5.9, h: 1.4 }, "Pre-registered (my reading of the Methods): fails",
-    `Swap position ${sel(swapPlanned, "lpl", "swap")}: it rose (cutoff ≤ 0.8). W1, W4 falsified; ` +
-    `that stands. Post hoc, 100 / 400 dense epochs: ${f2(d100.mean)} / ${f2(d400.mean)}, ` +
-    `seeds up to ${f2(d400.max)}.`, D.HEBB, "swap planned card");
-  card(s, { x: 6.8, y: 5.25, w: 5.9, h: 1.4 }, "Post hoc, authors' notebook protocol (shown): W1–W4 met",
-    `Swap ${sel(swapNotebook, "lpl", "swap")} (all 4 seeds ≤ ${f2(ported.max)}), non-swap ` +
-    `${sel(swapNotebook, "lpl", "nonswap")}, control ${sel(swapNotebook, "lpl", "control")}; ` +
-    `Pred. off ${sel(swapNotebook, "pred_off", "swap")}. Paper ≈ 0.3.`,
-    D.LPL, "swap notebook card");
-  caption(s, `Mean ± s.e.m., n = 4, CIFAR-10 (paper: STL-10, not run here). Sources: swap/figures/ (planned run, max ${f2(planned.max)}), diagnose-dense100/, diagnose-dense400/, notebook-protocol/ (8 control pairs, not 16).`, 0.6, 6.7, 12.1);
+    "Swap experiment: my pre-registered run failed; post hoc, the authors' notebook protocol meets every criterion, on CIFAR-10 and on STL-10",
+    "[0:40] My swap experiment: four seeds, criteria fixed in advance. As pre-registered, on " +
+    "CIFAR-10 with the added layer trained as I read the Methods, it failed: selectivity rose " +
+    "at the swap position. That verdict stands. Afterwards I found the authors' own notebook " +
+    "for this figure, which trains that layer differently. Ported, it meets every criterion " +
+    `in every seed: on the same CIFAR-10 networks, ${f2(ported.mean)}, and on four networks ` +
+    `trained on STL-10, the paper's dataset, shown here, ${f2(stl10.mean)}. The other panels ` +
+    "stay near one, P falls and N rises, and the predictive term is needed. So the miss was " +
+    "my reading of the Methods. Both runs are post hoc, and the drop is still smaller than " +
+    "the paper's 0.3.");
+  addFitted(s, path.join(STL10_DIR, "swap_selectivity.png"),
+    { x: 0.5, y: 1.6, w: 12.3, h: 3.2 }, "my swap figure, STL-10, authors' notebook protocol");
+  const head = (text) => tableCell(text, { ...TABLE_HEAD, fontSize: 12 });
+  const paper = (text) => tableCell(text, { fontSize: 12, color: D.MUTED });
+  const rows = [
+    [head("Run (mean ± s.e.m., n = 4)"), head("Status"), head("Swap position (≤ 0.8)"),
+      head("Non-swap (≥ 0.9)"), head("Control (≥ 0.9)"), head("Pred. off, swap"), head("W1–W4")],
+    swapRow("CIFAR-10, my reading of the Methods", "pre-registered", swapPlanned,
+      "W1, W4 falsified", { color: D.HEBB }),
+    swapRow("CIFAR-10, authors' notebook protocol", "post hoc", swapNotebook, "all met, 4 of 4 seeds"),
+    swapRow("STL-10, authors' notebook protocol (shown)", "post hoc", swapStl10,
+      "all met, 4 of 4 seeds", { bold: true, color: D.LPL }),
+    [paper("Paper, STL-10 (Fig. 4b, read by eye)"), paper(""), paper("≈ 0.3"), paper("≈ 1.03"),
+      paper("≈ 0.93"), paper("not in the paper"), paper("")],
+  ];
+  s.addTable(rows, { x: 0.6, y: 4.9, w: 12.1, colW: [3.5, 1.2, 1.75, 1.45, 1.35, 1.3, 1.55],
+    border: { type: "solid", pt: 0.75, color: "D0D4D8" }, rowH: 0.3, valign: "middle",
+    margin: [0.02, 0.06, 0.02, 0.06] });
+  caption(s, `The pre-registered verdict stands. Highest seed at the swap position: ${f2(planned.max)} (pre-registered), ${f2(ported.max)} (CIFAR-10, notebook), ${f2(stl10.max)} (STL-10). Post hoc, Methods protocol with 100 / 400 dense epochs: ${f2(d100.mean)} / ${f2(d400.mean)}. Cutoffs in the header. Source: swap/figures/.`, 0.6, 6.48, 12.1);
 }
 
 function limitations() {
@@ -223,10 +244,11 @@ function limitations() {
     "[0:45] Limitations. Of the paper: augmentations stand in for time; a real video stream " +
     "would be the stronger test. Layer-local LPL is about 11 points below end-to-end LPL. " +
     "Decorrelation needs the covariance of a whole layer, so it is not synapse-local. And " +
-    "the deep-net code differs from the methods in places. Of mine: CIFAR-10 and layer-local " +
-    "only; the swap experiment meets its criteria only post hoc, with the authors' protocol, " +
-    "and with a smaller drop than the paper's; no STL-10 and no spiking results yet; and my " +
-    "dimensionality estimate disagrees with the paper's figure.");
+    "the deep-net code differs from the methods in places. Of mine: readout on CIFAR-10 and " +
+    "layer-local only; the swap experiment meets its criteria only post hoc, with the " +
+    "authors' protocol, on CIFAR-10 and on STL-10, with a smaller drop than the paper's; no " +
+    "spiking results yet; and my dimensionality disagrees with the paper's figure, though it " +
+    "matches the output saved in the authors' own notebook.");
   card(s, { x: 0.6, y: 1.8, w: 5.9, h: 4.8 }, "The paper",
     "• Augmented image pairs stand in for temporal sequences\n" +
     "• Layer-local LPL is ~11 pp below end-to-end on CIFAR-10, and below contrastive (67.4) and supervised (81.7)\n" +
@@ -234,11 +256,13 @@ function limitations() {
     "• Code vs methods: no stop-gradient in the deep-net loss; online probe scored on the test set",
     D.PRED, "paper limitations");
   card(s, { x: 6.8, y: 1.8, w: 5.9, h: 4.8 }, "My reproduction",
-    "• CIFAR-10 and layer-local only; different GPUs and library versions from the paper\n" +
-    "• Swap experiment (CIFAR-10): fails as pre-registered; it meets the criteria only post hoc, with the authors' notebook protocol, " +
-    `and the drop (to ${f2(swapNotebook("lpl", "selectivity_end/swap").mean)}) is smaller than the paper's ≈ 0.3\n` +
-    "• STL-10 (the paper's swap dataset) not run; spiking network in progress, no results yet\n" +
-    `• My LPL dimensionality (${N.prLpl.mean.toFixed(0)}) disagrees with the paper's ≈ 14.5, also when measured exactly as its code\n` +
+    "• Readout: CIFAR-10 and layer-local only; different GPUs and library versions from the paper\n" +
+    "• Swap experiment: fails as pre-registered (CIFAR-10, my reading of the Methods). It meets the criteria only post hoc, " +
+    `with the authors' notebook protocol: ${f2(swapNotebook("lpl", "selectivity_end/swap").mean)} on CIFAR-10, ` +
+    `${f2(swapStl10("lpl", "selectivity_end/swap").mean)} on STL-10, a smaller drop than the paper's ≈ 0.3\n` +
+    "• Spiking network in progress, no results yet\n" +
+    `• My LPL dimensionality (${N.prLpl.mean.toFixed(0)}) disagrees with the published ≈ 14.5, also when measured as the paper's code; ` +
+    `the output saved in the authors' notebook shows ≈ 34 (read by eye)\n` +
     "• Random-init floor is probe-limited in the deepest blocks (tiny activity, raw features)",
     D.HEBB, "my limitations");
 }
@@ -253,7 +277,8 @@ function takeaways() {
     `reproduction confirms the paper's readout numbers and ablations closely, ` +
     `${pct(N.lpl.mean)} against 59.4, and the single-neuron results fully. It does not confirm ` +
     `the dimensionality ordering between LPL and Pred. off. The swap experiment failed as I ` +
-    `pre-registered it and meets its criteria post hoc with the authors' own protocol. ` +
+    `pre-registered it and meets its criteria post hoc with the authors' own protocol, on ` +
+    `CIFAR-10 and on STL-10. ` +
     `Thank you, I'm happy to take questions.`);
   addFitted(s, path.join(D.ASSETS, "schematics", "lpl_rule_takeaways.png"),
     { x: 0.4, y: 1.65, w: 7.6, h: 4.9 }, "takeaways schematic");
@@ -262,7 +287,8 @@ function takeaways() {
     `ablations on the paper's curves\n✓ Decorr. off → 1 dimension; Hebb. off → chance\n` +
     `✗ Dimensionality: LPL ${N.prLpl.mean.toFixed(0)} vs ≈ 14.5\n` +
     `✗ Fig. 4 swap as pre-registered: ${f2(swapPlanned("lpl", "selectivity_end/swap").mean)} (it rose)\n` +
-    `(✓) post hoc, authors' protocol: ${f2(swapNotebook("lpl", "selectivity_end/swap").mean)} vs ≈ 0.3\n\nQuestions?`,
+    `(✓) post hoc, authors' protocol: ${f2(swapNotebook("lpl", "selectivity_end/swap").mean)} (CIFAR-10), ` +
+    `${f2(swapStl10("lpl", "selectivity_end/swap").mean)} (STL-10) vs ≈ 0.3\n\nQuestions?`,
     D.LPL, "reproduction summary");
 }
 
@@ -315,7 +341,7 @@ function backupCompute() {
     "Adam (0.9, 0.999), lr 1e-3, 10-epoch warmup, cosine to 1e-6; weight decay 1.5e-6 on weights; batch 1 024 pairs; 800 epochs",
     "λ_Hebb = 1, λ_decorr = 10, ε = 1e-4; SimCLR-style augmentations (crop, flip, jitter, grayscale, blur)",
     "Probe: logistic regression, Adam 1e-3, 20 epochs, batch 512, raw features; fitted on 10k validation, scored once on 10k test",
-    "Compute: seeds 0–2 on NVIDIA H200 (Hugging Face Jobs, 3 s/epoch); seed 3 on an A100 MIG slice (Bocconi HPC, 12 s/epoch); toy: 3 530 runs on a laptop CPU",
+    "Compute: seeds 0–2 on NVIDIA H200 (Hugging Face Jobs, 3 s/epoch); seed 3 on an A100 MIG slice (Bocconi HPC, 12 s/epoch); toy: 3 530 runs on a laptop CPU; STL-10 swap networks: about 16 h per seed on the A100 slice",
     "Seeds 0–3 for every conv condition (Python, NumPy, torch, loader workers); toy seeds 0–9",
   ], { x: 0.6, y: 1.8, w: 12.1, h: 4.9 }, 16);
 }

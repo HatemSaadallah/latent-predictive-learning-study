@@ -24,6 +24,7 @@ Nour Jennane. It covers:
 | Fig. 4b: swap exposure lowers selectivity at the swap position (CIFAR-10 network, 4 seeds), pre-registered run, my reading of the Methods | ≈ 0.3 of its start | **1.10 ± 0.07** (it rose) | **not reproduced** (W1, W4 falsified; stands) |
 | Same, post-hoc diagnostics: dense layer trained 100 / 400 epochs instead of 10 | ≈ 0.3 | 0.90 ± 0.04 / 0.83 ± 0.05; P falls and N rises in 4 of 4 seeds | pattern appears, cutoff not met |
 | Same, **post hoc**: the authors' Fig. 4 notebook protocol, same four networks | ≈ 0.3 | **0.67 ± 0.01** (per seed 0.65–0.70); non-swap 1.04 ± 0.02, control 1.04 ± 0.01; Pred. off 0.96 ± 0.01 | W1–W4 met in every seed, post hoc; smaller drop than the paper's |
+| Same, **post hoc**: that protocol on STL-10 at 96 px, the paper's dataset (four new networks, 800 epochs) | ≈ 0.3 | **0.55 ± 0.02** (per seed 0.50–0.61); non-swap 1.02 ± 0.03, control 1.04 ± 0.005; Pred. off 0.93 ± 0.02 | W1–W4 met in every seed, post hoc; larger drop than on CIFAR-10, still smaller than the paper's |
 
 Pre-registered tests: 13 of 15 criteria hold. The two that fail are
 1. Hebb. off keeps 6 % of LPL's activity in block 1. It is collapsed everywhere else, and
@@ -40,8 +41,25 @@ s.e.m. over 4 seeds):
   differently; ported and run on the same four CIFAR-10 networks it meets W1–W4 in every
   seed. So the earlier miss is attributed to my reading of the Methods, not to the paper or
   the dataset.
-- The drop (to 0.67) is still smaller than the paper's (≈ 0.3), and STL-10, the paper's
-  dataset, has not been run.
+- Also post hoc: the same protocol on STL-10 at 96 px, the paper's dataset, with four networks
+  pretrained for 800 epochs. W1–W4 are met in every seed again: the swap position ends at
+  0.55 ± 0.02 (per seed 0.50–0.61), the non-swap position at 1.02 ± 0.03, the controls at
+  1.04 ± 0.005, P falls and N rises in 4 of 4 seeds, and with the predictive term off the swap
+  position ends at 0.93 ± 0.02.
+- The drop is larger on STL-10 than on CIFAR-10 (0.55 against 0.67; every STL-10 seed is below
+  every CIFAR-10 seed) and still smaller than the paper's (≈ 0.3, read by eye).
+
+| Swap run (mean ± s.e.m., 4 seeds) | Status | Swap position | Non-swap | Control | W1–W4 |
+|---|---|---|---|---|---|
+| CIFAR-10, my reading of the Methods | pre-registered | 1.10 ± 0.07 | 1.27 ± 0.03 | 1.11 ± 0.04 | W1, W4 falsified |
+| CIFAR-10, authors' notebook protocol | post hoc | 0.67 ± 0.01 | 1.04 ± 0.02 | 1.04 ± 0.01 | all met |
+| STL-10, authors' notebook protocol | post hoc | 0.55 ± 0.02 | 1.02 ± 0.03 | 1.04 ± 0.005 | all met |
+| Paper (Fig. 4b, read by eye) | | ≈ 0.3 | ≈ 1.03 | ≈ 0.93 | |
+
+The STL-10 pretraining also logs a linear probe on 500 validation images: 57.6 % at the last
+block (4 seeds, s.d. 1.5 points). The paper's Table 1 has 63.2 ± 0.3 % for STL-10, measured on
+the test split with its own protocol; the two are not the same measurement and I do not
+compare them.
 
 Details: `results.md` §3. The spiking network (Figs 5–6) is in progress, using the Auryn code
 the authors released.
@@ -72,7 +90,7 @@ The deck is generated from source, so every number on it comes from the recorded
 | `tests/` | pytest suite |
 | `research/papers/` | Reading notes on the paper and its code, and background notes |
 | `research/experiments/reproduction-plan.md` | Pre-registered hypotheses, cutoffs and every deviation from the paper |
-| `research/experiments/toy/`, `convnet/`, `swap/` | Frozen `config.yaml`, `run.sh`, and the figures (`swap/` also has `pretrain.yaml` and the post-hoc `diagnose-*.yaml` and `config-notebook.yaml`) |
+| `research/experiments/toy/`, `convnet/`, `swap/` | Frozen `config.yaml`, `run.sh`, and the figures (`swap/` also has `pretrain.yaml` and the post-hoc `diagnose-*.yaml`, `config-notebook.yaml`, `pretrain-stl10.yaml` and `config-stl10.yaml`, with `stl10-setup.md`) |
 | `research/experiments/convnet/runs/` | Every conv-net run folder: config, metrics, environment, log. Checkpoints are in the public Hugging Face model repo (see Licence and credits) |
 | `research/experiments/r00xx-*/` | Earlier cards: the toy runs, smoke tests and timing |
 | `research/decision-log.md` | Dated record of every decision and incident |
@@ -87,7 +105,8 @@ The deck is generated from source, so every number on it comes from the recorded
   (Fig. 3 / ED Fig. 9), criteria C1–C7 with the two that fail (C3, C5);
 - [`3_swap_experiment.ipynb`](notebooks/3_swap_experiment.ipynb): the swap experiment (Fig. 4),
   W1 and W4 falsified as pre-registered, then the positive control, the two diagnostics and
-  the authors' notebook protocol (W1–W4 met), all labelled post hoc.
+  the authors' notebook protocol on CIFAR-10 and on STL-10 (W1–W4 met in both), all labelled
+  post hoc.
 
 Each one states the question, the rule and the pre-registered criteria, then calls the package
 to load the recorded metrics, show the figures and recompute the verdicts and seed aggregates.
@@ -160,6 +179,23 @@ The authors' notebook protocol (post hoc), on the same pretrained networks:
         --metrics research/experiments/swap/runs/swap-notebook-s0123/metrics.jsonl \
         --out research/experiments/swap/figures/notebook-protocol
 
+The same protocol on STL-10 (post hoc). Stage 1 is one network per seed and took about 16 h
+per seed on the HPC's A100 slice (40 GB; 16.1, 17.1 and 16.3 h for seeds 1–3, peak 17.8 GiB);
+it saves its state after every epoch, and the same command started again continues the run.
+Stages 2–3 took about 35 minutes per seed:
+
+    uv run python -m neuroscience_project.lpl.stl10 --data-root data/stl10     # 2.6 GB, once
+    bash research/experiments/swap/run.sh pretrain pretrain-stl10.yaml 0       # then 1, 2 and 3
+    bash research/experiments/swap/run.sh swap config-stl10.yaml 0 1 2 3
+    uv run python -m neuroscience_project.lpl.swap_figures \
+        --metrics research/experiments/swap/runs/swap-stl10-exposure-s01/metrics.jsonl \
+                  research/experiments/swap/runs/swap-stl10-exposure-s23/metrics.jsonl \
+        --out research/experiments/swap/figures/stl10-notebook-protocol --network STL-10
+
+`config-stl10.yaml` expects the four checkpoints under
+`research/experiments/swap/runs/swap-stl10-pretrain-s<seed>/checkpoints`; the Slurm commands
+are in `research/experiments/swap/stl10-setup.md`.
+
 `swap_figures` writes the figure, the aggregates and the W1–W4 verdicts; the diagnostics'
 are in `figures/diagnose-dense100/` and `figures/diagnose-dense400/`. On the HPC the stages
 ran as `LPL_EXPERIMENT=swap sbatch ... slurm_job.sh <run name> <stage> [config] <seeds>`.
@@ -180,9 +216,13 @@ from it (e.g. a symmetric predictive loss with no stop-gradient). What still dif
 - GPUs and libraries: seeds 0–2 on H200 (TF32 convolutions), seed 3 on an A100 MIG slice,
   PyTorch 2.14 instead of 1.11, torchvision blur instead of cv2;
 - scope: CIFAR-10 layer-local only, plus a random-init baseline the paper does not have;
-- the swap experiment pretrains on CIFAR-10 (32 px), not STL-10 (96 px) as the paper; its
-  pre-registered stages 2–3 follow the Methods text, which differs from the authors' notebook
-  (run post hoc as a second protocol).
+- the pre-registered swap experiment pretrains on CIFAR-10 (32 px), not STL-10 (96 px) as the
+  paper, and its stages 2–3 follow the Methods text, which differs from the authors' notebook
+  (run post hoc as a second protocol, on CIFAR-10 and then on STL-10);
+- the STL-10 swap run uses four seeds where the authors' command trains one network, takes its
+  48 exposure images from my validation split instead of the test loader, and one of its four
+  networks (seed 0) was trained in two jobs, resumed from its checkpoint at epoch 749
+  (`results.md` §3.6).
 
 ## Licence and credits
 

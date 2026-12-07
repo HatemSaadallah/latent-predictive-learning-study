@@ -1,8 +1,12 @@
 # Swap experiment: STL-10 at 96 x 96 and the authors' notebook protocol
 
 Post-hoc swap runs (decision log 2026-12-06); the pre-registered CIFAR-10 run (`config.yaml`)
-stays as recorded. Nothing here has been run on a GPU or on the real STL-10 files yet; numbers
-are estimates unless marked measured.
+stays as recorded. This file was written before the STL-10 runs, and its time and memory
+figures are the estimates made then unless marked measured. The runs of 2026-12-07 are
+reported in `results.md` §3.6. Measured there: stage 1 took 16-17 h per seed (not the 56 h
+estimated below), GPU peak 17.8 GiB, stages 2-3 about 35 minutes per seed; the exposure jobs
+were named `swap-stl10-exposure-s01` and `-s23` (seeds 0 1 and 2 3), not `-s02` and `-s13`
+as in the launch section.
 
 | Config | Data | Stages 2-3 protocol |
 |---|---|---|
@@ -116,7 +120,7 @@ STL-10 smoke (a run folder of its own):
     LPL_EXPERIMENT=swap RLAB_SMOKE=1 sbatch --time=01:00:00 --job-name=swap-stl10-smoke \
         research/experiments/convnet/slurm_job.sh swap-stl10-smoke pretrain pretrain-stl10.yaml
 
-STL-10 stage 1, per seed S in 0 1 2 3 (about 56 GPU-hours: submit three times, each job
+STL-10 stage 1, per seed S in 0 1 2 3 (measured: 16-17 h, one job; the estimate was 56 h, so three were planned, each
 continuing the run folder of the one before; `--dependency=afterany:<job id>` chains them):
 
     LPL_EXPERIMENT=swap sbatch --time=24:00:00 --job-name=swap-stl10-pretrain-sS \
@@ -128,10 +132,10 @@ A job that finds the seed finished exits after loading the validation images. `l
 
 STL-10 stages 2 and 3, once `checkpoints/lpl-seed<S>.pt` exists in all four run folders:
 
-    LPL_EXPERIMENT=swap sbatch --time=24:00:00 --job-name=swap-stl10-exposure-s02 \
-        research/experiments/convnet/slurm_job.sh swap-stl10-exposure-s02 swap config-stl10.yaml 0 2
-    LPL_EXPERIMENT=swap sbatch --time=24:00:00 --job-name=swap-stl10-exposure-s13 \
-        research/experiments/convnet/slurm_job.sh swap-stl10-exposure-s13 swap config-stl10.yaml 1 3
+    LPL_EXPERIMENT=swap sbatch --time=24:00:00 --job-name=swap-stl10-exposure-s01 \
+        research/experiments/convnet/slurm_job.sh swap-stl10-exposure-s01 swap config-stl10.yaml 0 1
+    LPL_EXPERIMENT=swap sbatch --time=24:00:00 --job-name=swap-stl10-exposure-s23 \
+        research/experiments/convnet/slurm_job.sh swap-stl10-exposure-s23 swap config-stl10.yaml 2 3
 
 ## Resuming stage 1
 

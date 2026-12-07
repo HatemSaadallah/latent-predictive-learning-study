@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from neuroscience_project.lpl.swap_config import CurveName, Rule
-from neuroscience_project.lpl.swap_figures import draw_figure
+from neuroscience_project.lpl.swap_figures import draw_figure, figure_title
 from neuroscience_project.lpl.swap_results import load_swap_results, per_seed_rows, verdicts
 
 
@@ -43,6 +43,10 @@ def test_figure_is_written_as_svg_and_png(tmp_path: Path) -> None:
     metrics = _write_rows(tmp_path / "metrics.jsonl", {0: 0.3, 1: 0.4})
     written = draw_figure(load_swap_results([metrics]), tmp_path / "figures")
     assert sorted(path.suffix for path in written) == [".png", ".svg"]
+
+
+def test_figure_title_names_the_pretraining_data() -> None:
+    assert "STL-10 network" in figure_title("STL-10")
 
 
 def test_per_seed_rows_give_each_seed_its_own_final_selectivity(tmp_path: Path) -> None:

@@ -47,6 +47,21 @@ accuracy or which ablation fails how.
     What does not reproduce is the ordering between LPL and Pred. off, and I say so on
     slides 18 and 22.
 
+**Q: Did you compare the two failures with the authors' own code?**
+Yes, afterwards (post hoc, nothing was run; `results.md` §2.5). Both of my values match what
+the authors' released code and the saved output of their notebook `3 - Deep nets.ipynb` show.
+Neither verdict changes.
+- Their `eval.py` measures activity and dimensionality as mine does, and their ablations
+  only set one coefficient to zero, as mine do.
+- C3: in the published ED Fig. 9d and in their notebook's saved output, Hebb. off at block 1
+  is visibly above zero, about 0.05 against LPL's 0.65 (read by eye). Mine is 0.042 against
+  0.672. So my block-1 value matches the paper's figure; my "< 1 % at every block" cutoff
+  asked for more than the figure shows. It stays failed as written.
+- C5: their notebook's saved CIFAR-10 output shows LPL at about 34 and Pred. off at about 23
+  (read by eye, one run), my values and my ordering (34.2 and 23.4). The published ED Fig. 9c
+  shows the reverse (about 14.5 and 27). I reproduce what the released code produces; I
+  cannot tell how the published panel was made. It stays failed as pre-registered.
+
 **Q: Your LPL number is 59.7 and the paper's 59.4. Is that a difference?**
 No. Both are mean ± s.e.m. over 4 seeds: 59.7 ± 0.6 and 59.4 ± 0.4. A 0.3-point gap is inside
 the seed noise of either study. I claim agreement, nothing more.
@@ -89,6 +104,9 @@ same with all four.
   epoch, about 45 min a run, about $100 including timing runs and one failed launch); seed 3
   on A100 slices of the Bocconi HPC (12 s per epoch, about 2.7 h a run).
 - Single neuron: 3 530 runs on a laptop CPU.
+- STL-10 swap networks: four runs of 800 epochs on the HPC's A100 slice, 16 to 17 h each
+  (16.1, 17.1 and 16.3 h for seeds 1–3; seed 0 ran in two jobs, its epochs add up to 16.9 h),
+  then about 35 minutes per seed for the dense layer and the exposures.
 
 ## 2. The rule
 
@@ -150,11 +168,13 @@ A natural video stream would be the stronger test, and that is the main limitati
 - The paper reproduces Li & DiCarlo 2008: after swap exposure, model IT units lose selectivity
   at the swap position only, with the same pattern as the monkey data: P falls, N rises
   (slide 12). Selectivity ends near 0.3 of its starting value.
-- Mine (slide 20, `results.md` §3) runs on a CIFAR-10 network, not STL-10, with 4 seeds and
-  criteria fixed before the run. The short answer has two parts, and both are said:
+- Mine (slide 20, `results.md` §3) was pre-registered on a CIFAR-10 network, not STL-10,
+  with 4 seeds and criteria fixed before the run. The short answer has two parts, and both
+  are said:
   1. As pre-registered it is **not reproduced**, and that verdict stands.
-  2. Post hoc, with the authors' own notebook protocol on the same networks, every criterion
-     is met in every seed, with a smaller drop than the paper's.
+  2. Post hoc, with the authors' own notebook protocol, every criterion is met in every
+     seed, on the same CIFAR-10 networks and on four STL-10 networks, with a smaller drop
+     than the paper's in both.
 - The pre-registered run (`swap/figures/swap_aggregates.csv`, `swap_verdicts.csv`):
   - selectivity at the swap position rose to 1.10 ± 0.07 (cutoff ≤ 0.8), so W1 is falsified;
   - P rose and N fell in 3 of 4 seeds, so W4 is falsified;
@@ -190,14 +210,42 @@ A natural video stream would be the stronger test, and that is the main limitati
   run meets W1–W4, the earlier miss is attributed to my reading of the Methods, not to the
   dataset. That is what happened.
 
+**Q: And on STL-10, the paper's dataset?** (post hoc; `swap/figures/stl10-notebook-protocol/`,
+`results.md` §3.6)
+- Four networks pretrained on STL-10 at 96 px for 800 epochs with the authors' command line
+  (runs `swap-stl10-pretrain-s0` to `-s3`), then the notebook protocol unchanged
+  (`swap-stl10-exposure-s01`, `-s23`). Same cutoffs. Mean ± s.e.m., n = 4: swap position
+  0.55 ± 0.02 (per seed 0.606, 0.525, 0.498, 0.569; s.d. 0.048), non-swap 1.02 ± 0.03, control
+  1.04 ± 0.005; P falls and N rises in 4 of 4 seeds. W1–W4 all met.
+- With the predictive term off: 0.93 ± 0.02 at the swap position and 0.92 ± 0.02 at the
+  non-swap position. A small drop at both, the same at both, so not position-specific.
+- The dense layer is more position-invariant than on CIFAR-10: cosine 0.90 against 0.80.
+- The drop is larger than on CIFAR-10 under the same protocol (0.55 against 0.67; every STL-10
+  seed is below every CIFAR-10 seed) and still smaller than the paper's 0.3. Dataset, image
+  size, networks and the number of dense steps all differ between the two runs, so I cannot
+  say which of them makes the difference.
+- One of the four networks (seed 0) was trained in two jobs: the first stopped at epoch 749
+  when the disk quota was reached, the second resumed from the saved state. It is reported
+  with the others; its swap result (0.606) is the highest of the four and well under 0.8.
+- This run was listed in the plan before the notebook protocol was first run, but it was
+  started after I knew the CIFAR-10 result, so it is post hoc too.
+
+**Q: What accuracy do your STL-10 networks reach? The paper has 63.2 %.**
+I do not have the paper's measurement. Pretraining logs a linear probe scored on 500
+validation images: 57.6 % at the last block (4 seeds: 58.6, 59.0, 56.0, 56.6; s.d. 1.5
+points), for the bias-free networks of the swap experiment. Table 1's 63.2 ± 0.3 % is on the
+test split with the paper's protocol, which I did not run; I never loaded the STL-10 test
+split. The two numbers are not the same measurement, so I claim neither agreement nor a gap.
+
 **Q: So is Fig. 4 reproduced or not?**
 - Pre-registered: no. Post hoc: the direction, the position specificity, the P/N pattern and
-  the dependence on the predictive term, yes, in every seed. I do not call the post-hoc run a
-  pre-registered confirmation: I ran it after seeing a failure, and I ported the notebook
-  myself.
-- The size is not reproduced: 0.67 against about 0.3.
-- The paper's network is trained on STL-10 at 96 px; mine on CIFAR-10 at 32 px. STL-10 has
-  not been run, so I cannot say whether it accounts for the rest.
+  the dependence on the predictive term, yes, in every seed, on CIFAR-10 and on STL-10. I do
+  not call the post-hoc runs a pre-registered confirmation: I ran them after seeing a
+  failure, and I ported the notebook myself.
+- The size is not reproduced: 0.55 on STL-10 and 0.67 on CIFAR-10, against about 0.3.
+- The paper's network is trained on STL-10 at 96 px. Running that setup brought the drop
+  closer to the paper's but not to it. I did not run my Methods-text protocol on STL-10, so I
+  cannot say what the pre-registered protocol gives there.
 - I did not isolate which of the protocol differences matters; they were changed together.
 - Remaining differences from the notebook (`swap/stl10-setup.md`): the 48 images come from my
   validation split, not the test loader; four networks instead of one; different random

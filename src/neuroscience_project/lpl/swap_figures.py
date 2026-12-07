@@ -3,6 +3,8 @@
     uv run python -m neuroscience_project.lpl.swap_figures \\
         --metrics research/experiments/swap/runs/swap-exposure/metrics.jsonl \\
         --out research/experiments/swap/figures
+
+`--network STL-10` names the pretraining data in the figure title (default CIFAR-10).
 """
 
 import argparse
@@ -43,6 +45,12 @@ PANEL_TITLES = {
     CurveName.NONSWAP: "Swap objects, non-swap position",
     CurveName.CONTROL: "Control objects, swap position",
 }
+DEFAULT_NETWORK = "CIFAR-10"
+
+
+def figure_title(network: str) -> str:
+    """The figure's title, naming the data the stage-1 network was pretrained on."""
+    return f"Swap exposure (Fig. 4b–c), {network} network"
 
 
 def draw_band(
@@ -88,7 +96,7 @@ def draw_responses(ax: Axes, seed_curves: list[SeedCurve]) -> None:
     style_axes(ax, "swap exposures", "response (rel. to initial P − N)")
 
 
-def draw_figure(results: SwapResults, out_dir: Path) -> list[Path]:
+def draw_figure(results: SwapResults, out_dir: Path, network: str = DEFAULT_NETWORK) -> list[Path]:
     apply_style()
     fig, axes = plt.subplots(1, 4, figsize=(17, 5))
     for ax, curve in zip(axes[:3], CurveName, strict=True):
@@ -102,7 +110,7 @@ def draw_figure(results: SwapResults, out_dir: Path) -> list[Path]:
     seeds = len(results.seeds())
     title_block(
         fig,
-        "Swap exposure (Fig. 4b–c), CIFAR-10 network",
+        figure_title(network),
         f"dense outputs (512 units); mean ± s.e.m. over {seeds} seeds",
     )
     fig.subplots_adjust(top=0.78, bottom=0.13, left=0.05, right=0.99, wspace=0.3)
@@ -132,10 +140,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Swap-experiment figure, aggregates, verdicts.")
     parser.add_argument("--metrics", type=Path, nargs="+", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--network", default=DEFAULT_NETWORK, help="pretraining data, for the title"
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     results = load_swap_results(args.metrics)
-    for path in draw_figure(results, args.out):
+    for path in draw_figure(results, args.out, args.network):
         log.info("wrote %s", path)
     write_csv(args.out / "swap_aggregates.csv", aggregate_rows(results))
     judged = verdicts(results)

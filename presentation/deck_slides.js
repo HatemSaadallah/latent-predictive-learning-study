@@ -159,7 +159,7 @@ function paperSwap() {
     "N, drops at the swap position and not at the control position, as in the monkey data on " +
     "the right, and in both cases it comes from the preferred response falling and the " +
     "non-preferred response rising. This is the paper's main link to biology. I come back " +
-    "to it with my own CIFAR-10 version.");
+    "to it with my own version.");
   const img = addFitted(s, A("paper", "paper_fig4_swap.png"), { x: 0.6, y: 1.75, w: 12.1, h: 4.75 },
     "paper Fig 4");
   caption(s, paperCredit("Fig. 4a–c"), img.x, img.y + img.h + 0.05, 8);
@@ -178,7 +178,7 @@ function paperSnn() {
   card(s, { x: 7.2, y: 2.3, w: 5.4, h: 2.6 }, "Not in this talk",
     "Spiking network (Figs 5–6): a reproduction with the Auryn code the authors released " +
     "is in progress. It was first left out for lack of time. The swap experiment (Fig. 4) " +
-    "I ran on my CIFAR-10 network: see my results.",
+    "I ran on CIFAR-10 networks and, post hoc, on STL-10 networks: see my results.",
     D.MUTED, "not reproduced card");
 }
 

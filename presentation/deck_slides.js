@@ -23,7 +23,7 @@ function titleSlide() {
     { text: "Hatem Saadallah & Nour Jennane · Computational Neuroscience (20882) · final project" },
   ], { x: 0.8, y: 4.6, w: 11.5, h: 1.0, fontFace: D.BODY, fontSize: 18, color: "D5DCE1",
     margin: 0, paraSpaceAfter: 6, isTextBox: true });
-  s.addNotes(
+  D.addNotes(s, D.SEC_A,
     "[0:20] Today's paper asks a simple question: can a local, unsupervised plasticity rule " +
     "learn the kind of invariant object representations we see in the ventral stream? " +
     "I'll give the background, the rule and the paper's main results, and then my own " +
@@ -176,7 +176,7 @@ function paperSnn() {
     "paper Fig 6a");
   caption(s, paperCredit("Fig. 6a"), img.x, img.y + img.h + 0.1, 6);
   card(s, { x: 7.2, y: 2.3, w: 5.4, h: 2.6 }, "Not in this talk",
-    "Spiking network (Figs 5–6): a reproduction with the Auryn code the authors released " +
+    "Spiking network (Fig. 5c–h): a reproduction with the Auryn code the authors released " +
     "is in progress. It was first left out for lack of time. The swap experiment (Fig. 4) " +
     "I ran on CIFAR-10 networks and, post hoc, on STL-10 networks: see my results.",
     D.MUTED, "not reproduced card");

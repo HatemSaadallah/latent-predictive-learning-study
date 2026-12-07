@@ -1,4 +1,4 @@
-slurm job 811022 on gnode04, code 6461f8ada9cecba484ba8cbc82d33d4dd987a44c + UNCOMMITTED.patch + research/experiments/swap/diagnose-dense100.yaml (diagnostic 1)
+slurm job 811022 on <node>, code 6461f8ada9cecba484ba8cbc82d33d4dd987a44c + UNCOMMITTED.patch + research/experiments/swap/diagnose-dense100.yaml (diagnostic 1)
 Sun Dec  6 17:39:17 2026       
 +-----------------------------------------------------------------------------------------+
 | NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |

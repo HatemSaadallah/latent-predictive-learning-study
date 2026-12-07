@@ -17,9 +17,20 @@ from neuroscience_project.lpl.swap_results import Verdict
 SELECTIVITY_P1 = "selectivity/p1_median"
 SELECTIVITY_P2 = "selectivity/p2_median"
 RATE = "rate/exc_mean"
+INHIBITORY_RATE = "rate/inh"
 PARTICIPATION_RATIO = "participation_ratio"
 SELECTIVE_FRACTION = "selective_fraction"
 READOUTS = {"r2/p1": "r2/p1_control", "r2/p2": "r2/p2_control"}
+PER_SEED_METRICS = (
+    SELECTIVITY_P1,
+    SELECTIVITY_P2,
+    RATE,
+    INHIBITORY_RATE,
+    PARTICIPATION_RATIO,
+    *READOUTS,
+    *READOUTS.values(),
+    SELECTIVE_FRACTION,
+)
 
 # The cutoffs of plan §2.4.
 SELECTIVITY_FLOOR = 0.2
@@ -54,7 +65,12 @@ class SpikingResults:
 
     def values(self, condition: SpikingCondition, metric: str) -> numpy.ndarray:
         """The metric in every seed, in seed order; NaN where a run did not define it."""
-        per_seed = [self.runs[condition, seed].get(metric, numpy.nan) for seed in self.seeds()]
+        per_seed: list[float] = []
+        for seed in self.seeds():
+            metrics = self.runs.get((condition, seed))
+            if metrics is None:
+                raise ValueError(f"missing spiking run for condition {condition}, seed {seed}")
+            per_seed.append(metrics.get(metric, numpy.nan))
         return numpy.array(per_seed, dtype=float)
 
     def metric_names(self) -> list[str]:
@@ -69,6 +85,17 @@ def load_spiking_results(metrics_files: list[Path]) -> SpikingResults:
             ignored = ("condition", "seed", "step", "time")
             runs[key] = {name: float(value) for name, value in row.items() if name not in ignored}
     return SpikingResults(runs)
+
+
+def per_seed_rows(results: SpikingResults) -> list[dict[str, object]]:
+    """One row per run, with NaN for any undefined metric."""
+    rows: list[dict[str, object]] = []
+    for (condition, seed), metrics in sorted(results.runs.items()):
+        row: dict[str, object] = {"condition": condition.value, "seed": seed}
+        for metric in PER_SEED_METRICS:
+            row[metric] = metrics.get(metric, numpy.nan)
+        rows.append(row)
+    return rows
 
 
 def rounded(values: numpy.ndarray) -> str:
@@ -140,6 +167,8 @@ def selective_fraction_verdict(results: SpikingResults) -> Verdict:
 
 def verdicts(results: SpikingResults) -> list[Verdict]:
     """K1–K7 of plan §2.4, each judged in every seed."""
+    if not results.seeds():
+        raise ValueError("no spiking runs loaded")
     return [
         *selectivity_verdicts(results),
         *rate_verdicts(results),

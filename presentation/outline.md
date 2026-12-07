@@ -6,7 +6,8 @@ in deep sensory networks", *Nature Neuroscience* 26, 1906–1915.
 **Format (course brief):** 20-minute presentation over Zoom (background, main results of the
 paper, my own simulation results), then 10 minutes of questions.
 **Presenters:** Hatem Saadallah and Nour Jennane.
-**Plan:** 18 main slides in 20:00, plus 3 backup slides kept for the Q&A (not timed).
+**Plan:** 22 main slides in 20:00 (as built; the original plan below had 18), plus 5 backup
+slides kept for the Q&A (B1–B4 and references, not timed).
 
 Sources for every slide's content:
 - paper facts and target numbers: `research/papers/halvagal-zenke-2023-notes.md` (r0002 notes, cited
@@ -47,7 +48,22 @@ authors' notebook (`results.md` §2.5). Mapping from this outline to the deck:
 | 6 LPL rule | 7 | | (not in outline) my swap experiment | 20 |
 | 7 mapping + layer-local | 8 + 9 | | 17 limitations | 21 |
 | 8–11 paper results | 10–13 | | 18 takeaways | 22 |
-| | | | B1–B3 + compute, refs | 23–27 |
+| | | | B1–B4, refs | 23–27 |
+
+**Checkpoints in the built deck** (from the speaker-note time tags; `build_deck.js` refuses to
+build unless the main-slide tags add up to exactly 20:00). These replace the outline-numbered
+checkpoints of §1 when giving the talk:
+
+| Section | Deck slides | Ends at |
+|---|---|---|
+| A. Motivation and background | 1–6 | **5:00** after slide 6 |
+| B. The LPL rule and the paper's results | 7–13 | **11:45** after slide 13 |
+| C. My reproduction | 14–20 | **18:15** after slide 20 |
+| D. Limitations and takeaways | 21–22 | **20:00** after slide 22 |
+
+Backups in the deck: B1 crossover (ED Fig. 8, deck 23), B2 training curves (deck 24), B3
+paper-vs-code differences (deck 25), B4 compute and hyperparameters (deck 26), references
+(deck 27).
 
 Q&A preparation: `presentation/qa-prep.md`.
 
@@ -62,7 +78,7 @@ Q&A preparation: `presentation/qa-prep.md`.
 | C. My simulations | 12–16 | 6:00 | about 6 min |
 | D. Limitations and takeaways | 17–18 | 2:00 | about 2 min |
 | **Total** | **18** | **20:00** | 20 min |
-| Backup (Q&A only) | B1–B3 | – | – |
+| Backup (Q&A only) | B1–B4 | – | – |
 
 ### Per-slide budget and checkpoints
 
@@ -285,11 +301,13 @@ slide (chosen and drawn in r0019). "My figure" visuals are produced by r0015 / r
 
 - **B1.** Effect of crossover probability P on the single neuron (ED Fig. 8): LPL stays
   selective until P ≈ 0.5 (notes §2.4).
-- **B2.** Paper vs code differences that matter: stop-gradient, constant factors, ε, LR
+- **B2.** Conv-net training curves (block-8 readout on the validation split, every
+  condition): LPL still rising slowly at epoch 800 (`results.md` §2.6).
+- **B3.** Paper vs code differences that matter: stop-gradient, constant factors, ε, LR
   schedule, test-set access during training, pixel line in the plotting notebook (notes,
   discrepancies 1–14); and the swap experiment's dense stage, where the Methods text and the
   authors' Fig. 4 notebook differ (`research/experiments/swap/stl10-setup.md`).
-- **B3.** Compute and hyperparameters of my runs: epochs, batch size, GPU hours, seeds
+- **B4.** Compute and hyperparameters of my runs: epochs, batch size, GPU hours, seeds
   (from r0010 / r0017).
 
 r0021 prepares the Q&A answers; these backups give it something to point at.
@@ -302,7 +320,7 @@ r0021 prepares the Q&A answers; these backups give it something to point at.
 |---|---|---|
 | 2–7, 18 | schematics (ventral stream, swap protocol, BCM curve, collapse modes, LPL rule, layer-local) | r0019 |
 | 8–11 | cropped paper panels with citations | r0019 |
-| 12, B3 | final conditions, seeds, epochs, compute | r0010, r0011–r0014 |
+| 12, B4 | final conditions, seeds, epochs, compute | r0010, r0011–r0014 |
 | 13 | toy figures | r0015 |
 | 14–16 | conv-net figures and the one-time test table | r0016 |
 | 12, 16–18 | claims, which hypotheses held, deviations | r0017 |

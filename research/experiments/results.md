@@ -7,8 +7,8 @@ researcher on 2026-11-28). Each number names its file. Conv-net numbers are **me
 over 4 seeds**, as the paper's Table 1, with s.d. and min–max where it matters. A difference is
 claimed only when it passes the plan's margin **and** every seed agrees.
 
-**Summary (single neuron and conv net).** 13 of the 15 pre-registered criteria hold, at n = 3
-and again at n = 4. The two
+**Summary (single neuron and conv net).** 12 of the 14 pre-registered pass/fail criteria are
+met, at n = 3 and again at n = 4, and the one descriptive comparison (T4b) agrees. The two
 that fail are both in the conv net, and both are about the size of a collapse measure, not
 about readout:
 - **C3 (Hebb. off):** activity collapses in blocks 2–8 (0.01–0.4 % of LPL's), but block 1
@@ -75,7 +75,10 @@ H200 GPUs; seed 3 on the Bocconi HPC (MIG 4g.40gb slice of an A100 80GB, `slurm_
 Baselines without training: `baseline-random_init/`, `baseline-pixels/` (seeds 0–2) and
 `baseline-*-s3/`.
 
-**Test-set records**, each written once:
+**Test-set records.** Every published readout comes from the single completed evaluation
+below. An earlier CPU evaluation was aborted after scoring 6 checkpoints; its partial record is
+kept in `runs/test-eval-aborted/` (decision log) and none of its values is used. The test
+script refuses to overwrite an existing output path, so no record was rewritten:
 - `runs/test-eval/` — readout of seeds 0–2 (probe fitted on the 10 000 validation images,
   scored on the 10 000 test images, as the paper's `eval.py`);
 - `runs/test-eval-s3/` — the same for seed 3;
@@ -115,8 +118,10 @@ Chance 0.100. Paper values: notes §3.5 ([dig] digitized, [vis] read by eye, ±0
 | Decorr. off | 19.8 ± 0.4 | 0.9 | 18.6–20.6 | ≈ 21 [vis] |
 | Hebb. off | 10.0 ± 0.0 | 0.0 | 10.0 | ≈ 10 [vis] |
 
-LPL and supervised are within 0.3 points of the paper, inside one s.e.m. of either study; no
-difference is claimed. Per seed, LPL scores 60.7, 59.9, 59.9 and 58.1 (seed 3). Seed 3 is
+LPL is 0.3 points above the paper (59.7 vs 59.4), inside one s.e.m. of either study (0.6 and
+0.4). Supervised is 0.31 points above it (82.01 vs 81.7), against s.e.m.s of 0.24 (ours) and
+0.2 (paper), so the gap is slightly more than one s.e.m. of either study; with n = 4 per study
+this is not a claimed difference. Per seed, LPL scores 60.7, 59.9, 59.9 and 58.1 (seed 3). Seed 3 is
 also the lowest seed for LPL shuffled but the highest for supervised and Decorr. off, so with
 one seed on the A100 we do not attribute anything to the hardware.
 
@@ -136,9 +141,11 @@ LPL's mean activity by block (0.672, 1.520, 1.095, 0.809, 1.029, 1.276, 2.251, 2
 paper's digitized ED 9d values (0.652, 1.524, 1.103, 0.828, 1.043, 1.279, 2.236, 2.943) within
 0.05 at every block.
 
-The validation-split values (`final/…`) agree with the test-set ones to within 0.3 for every
-participation ratio (e.g. LPL 34.2, Pred. off 23.7), so the split was not the cause of the C5
-mismatch (§2.5).
+At block 8 the validation-split participation ratios (`final/dim_pr`) are close to the test-set
+ones: LPL 34.21 vs 34.16, Pred. off 23.67 vs 23.36 (a difference of 0.31). At other blocks the
+two splits differ by more than 0.3 for 11 condition/block means, the largest being Pred. off
+block 5 (30.78 test vs 33.06 validation). Both splits give the same LPL > Pred. off ordering
+at block 8, so the split was not the cause of the C5 mismatch (§2.5).
 
 ### 2.4 Hypotheses (plan §2.2), n = 4
 
@@ -155,6 +162,8 @@ mismatch (§2.5).
 | C7 | supervised block 8 > LPL; compare to 81.7 ± 0.2 | 82.0 | **supported** |
 
 The verdicts are the same at n = 3 (seeds 0–2, judged before seed 3 existed) and at n = 4.
+With the single neuron (§1), 12 of the 14 pass/fail criteria are met (T1–T5, C1, C1q, C2,
+C4, C5b, C6, C7; C3 and C5 fail), and the descriptive T4b agrees.
 
 ### 2.5 The two failures
 
@@ -207,7 +216,9 @@ changed by what follows.
 - **LPL shuffled** has the highest dimensionality (116) and ends at pixel level: without true
   positive pairs the predictive term pulls together responses to unrelated images.
 - **Training curves** (`convnet/figures/training_curves.png`, validation only): LPL's block-8
-  readout is still rising slowly at epoch 800; supervised saturates by about epoch 300.
+  readout is still rising slowly at epoch 800. Supervised rises fastest but does not stop at
+  epoch 300: its monitoring readout goes from 80.16 % at epoch 300 to 82.51 % at epoch 800.
+  Pred. off reaches 32.43 % at epoch 25 and then falls.
 
 ## 3. Swap experiment (Fig. 4b–c), CIFAR-10 network, then STL-10
 
@@ -425,7 +436,7 @@ and the attribution made in §3.5 does not rest on it.
 - Stage 1: `swap/runs/swap-stl10-pretrain-s0` to `-s3` (`pretrain-stl10.yaml`), one network
   per seed, 800 epochs of 93 steps at 1 024 pairs on the 95 000 unlabelled pretraining images.
   It took 16.1, 17.1 and 16.3 h for seeds 1, 2 and 3 (the `done in` line of each `log.txt`);
-  GPU peak 17.8 GiB (`gpu_peak_mib`).
+  GPU peak 17.38 GiB (`gpu_peak_mib` 17 794.76 MiB / 1 024).
 - **Seed 0 ran in two jobs.** The first stopped after epoch 749 when the HPC account reached
   its disk quota (decision log, 2026-12-07 14:05). The second resumed from the training state
   saved after epoch 749 (row `resumed_from_epoch: 749` in its `metrics.jsonl`, which holds
@@ -570,5 +581,5 @@ All deviations are in `reproduction-plan.md` §4 and the decision log.
   on 2026-12-06 on the CIFAR-10 network (§3; D-S6 updated, D-W1 to D-W3), with a second,
   post-hoc protocol ported from the authors' notebook (plan §4.6; §3.5), run on 2026-12-07
   also on four STL-10 networks (§3.6, with its own list of deviations). The spiking network
-  (Figs 5–6) is in progress, using the Auryn code the authors released; it was first left out
+  (Fig. 5c–h; Fig. 6 is out of scope, D-K4) is in progress, using the Auryn code the authors released; it was first left out
   for lack of time, and nothing from it is reported here yet.

@@ -15,17 +15,15 @@ function tableCell(text, extra = {}) {
 
 function whatIReproduced() {
   const s = content(D.SEC_C, "My reproduction", "Two experiments as planned, and the swap experiment added later; all trained from scratch",
-    "[1:00] I reproduced two experiments with my own code, written in plain PyTorch against the " +
-    "paper and its official repository. First, the single neuron: the paper's full sigma_y grid " +
-    "and the crossover sweep, three rules, ten seeds each, three and a half thousand runs on a " +
-    "laptop CPU. Second, CIFAR-10 with the full VGG-11 conv stack, layer-local, for the paper's " +
-    "800 epochs: full LPL, the three ablations and the shuffled control, plus a supervised " +
-    "ceiling, a random-init floor and pixels, four seeds each, as the paper. That is twenty-four " +
-    "training runs, on H200 GPUs and the Bocconi HPC. The test set was used only at the end; " +
-    "everything during training was monitored on a validation split. Hypotheses and cutoffs " +
-    "were written down before any run. Where the paper's text and its code disagree, I " +
-    "followed the code, because the published numbers come from it. Later I added the swap " +
-    "experiment on a CIFAR-10 network, with its own criteria.");
+    "[1:00] I reproduced two experiments with my own PyTorch code, written against the paper " +
+    "and its official repository. First, the single neuron: the full sigma_y grid and the " +
+    "crossover sweep, three rules, ten seeds, three and a half thousand runs on a laptop. " +
+    "Second, CIFAR-10 with the VGG-11 conv stack, layer-local, for the paper's 800 epochs: LPL, " +
+    "three ablations, the shuffled control, a supervised ceiling, a random-init floor and " +
+    "pixels, four seeds each. Training was monitored on a validation split; the published test " +
+    "numbers come from one evaluation at the end. Hypotheses and cutoffs were written before " +
+    "any run, and where text and code disagree I followed the code. Later I added the swap " +
+    "experiment, on CIFAR-10 and STL-10, with its own criteria.");
   const rows = [
     [tableCell("Experiment", TABLE_HEAD), tableCell("Conditions", TABLE_HEAD),
       tableCell("Seeds", TABLE_HEAD), tableCell("Budget", TABLE_HEAD)],
@@ -42,7 +40,7 @@ function whatIReproduced() {
   s.addTable(rows, { x: 0.6, y: 1.75, w: 12.1, colW: [2.6, 4.6, 1.0, 3.9], border: { type: "solid",
     pt: 0.75, color: "D0D4D8" }, rowH: [0.45, 0.9, 0.9, 0.9], valign: "middle" });
   bullets(s, [
-    "40k / 10k CIFAR-10 split; the test set is scored once, at the end",
+    "40k / 10k CIFAR-10 split; published test numbers come from one completed evaluation at the end, and the script refuses to overwrite a record",
     "Hypotheses and pass/fail cutoffs fixed before any run",
     "Same seeds (4) and error bars (s.e.m.) as the paper; activity and dimensionality on test images, as its code",
   ], { x: 0.6, y: 5.1, w: 12.1, h: 1.7 }, 15);
@@ -58,7 +56,7 @@ function mySingleNeuron() {
   addFitted(s, path.join(D.TOY, "fig2b_selectivity_vs_noise.png"), { x: 0.4, y: 1.6, w: 9.0, h: 5.3 },
     "my Fig 2b");
   card(s, { x: 9.6, y: 2.0, w: 3.2, h: 3.6 }, "As in the paper",
-    "LPL χ ≥ 0.70 at every σ_y (paper ≈ 0.73)\n\nPred. off and Oja ≥ 0.72 below σ_y ≈ 0.75, ≤ 0.003 above 1.3",
+    "LPL χ ≥ 0.70 at every σ_y (paper ≈ 0.73)\n\nPred. off and Oja ≥ 0.72 below σ_y ≈ 0.75, ≈ 0.003 or lower above 1.3",
     D.LPL, "toy 2b card");
 }
 
@@ -76,17 +74,25 @@ function mySingleNeuronCollapse() {
     D.LPL, "toy verdict card");
 }
 
+const BLOCKS = [1, 2, 3, 4, 5, 6, 7, 8];
+const blockMeans = (condition) => BLOCKS.map((b) => agg("test/probe_acc", condition, b).mean);
+
 function myReadout() {
+  const predMeans = blockMeans("pred_off");
+  const predPeak = Math.max(...predMeans);
+  const predPeakBlock = predMeans.indexOf(predPeak) + 1;
+  const decMeans = blockMeans("decorr_off");
+  const decRange = `${pct(Math.min(...decMeans))} to ${pct(Math.max(...decMeans))}`;
   const s = content(D.SEC_C, "My reproduction · CIFAR-10", `Layer-local LPL reaches ${pct(N.lpl.mean)} % on CIFAR-10, on top of the paper's curve`,
     `[1:30] This is the main result of my reproduction: test-set linear readout at every layer, ` +
     `four seeds per condition, dots are seeds. Pink is LPL, and the hollow circles are the ` +
     `paper's digitized values: they lie on my curve. At the last layer LPL reaches ` +
     `${pct(N.lpl.mean)} percent, against the paper's 59.4; the difference is inside the seed ` +
     `noise. It rises from 30 percent at block 1 to a plateau from block 4. The ablations ` +
-    `separate cleanly. Without the predictive term, orange, readout peaks at block 2 and then ` +
-    `falls to ${pct(N.pred.mean)} percent, below pixels, exactly the paper's shape. Shuffled ` +
-    `pairs, dashed purple, end at pixel level. Without decorrelation, green, about 20 percent ` +
-    `everywhere. Without the Hebbian term, chance at every layer. Supervised layer-local ` +
+    `separate cleanly. Without the predictive term, orange, readout peaks at block ` +
+    `${predPeakBlock}, ${pct(predPeak)} percent, and then falls to ${pct(N.pred.mean)} percent, ` +
+    `below pixels, the paper's shape. Shuffled pairs, dashed purple, end at pixel level. ` +
+    `Without decorrelation, green, ${decRange} percent across blocks. Without the Hebbian term, chance at every layer. Supervised layer-local ` +
     `training is the ceiling at ${pct(N.sup.mean)}, the paper's 81.7. Pixels give ` +
     `${pct(N.pix.mean)}, the paper's 35.9.`);
   addFitted(s, path.join(D.CONV, "readout_by_layer.png"), { x: 0.4, y: 1.65, w: 8.9, h: 5.2 },
@@ -121,11 +127,11 @@ function collapse() {
 
 function testTable() {
   const s = content(D.SEC_C, "My reproduction · CIFAR-10", "Final test-set numbers next to the paper's",
-    "[0:35] The one-time test evaluation, last layer, next to the paper. Every condition " +
+    "[0:35] The final test evaluation, last layer, next to the paper. Every condition " +
     "lands within about one to two points of the paper's value, and the supervised and pixel " +
-    "references agree to a few tenths of a point. Thirteen of my " +
-    "fifteen pre-registered criteria held; the two failures are the collapse-size ones on the " +
-    "previous slide.");
+    "references agree to a few tenths of a point. Twelve of my fourteen pre-registered " +
+    "pass/fail criteria held, and the descriptive comparison agrees; the two failures are the " +
+    "collapse-size ones on the previous slide.");
   const rows = [
     [tableCell("Condition (last layer)", TABLE_HEAD), tableCell("Mine, % (mean ± s.e.m., n = 4)", TABLE_HEAD),
       tableCell("Mine, s.d.", TABLE_HEAD), tableCell("Paper, % (± s.e.m., n = 4)", TABLE_HEAD)],
@@ -210,14 +216,11 @@ function mySwap() {
   const s = content(D.SEC_C, "My reproduction · swap experiment (Fig. 4)",
     "Swap experiment: my pre-registered run failed; post hoc, the authors' notebook protocol meets every criterion, on CIFAR-10 and on STL-10",
     "[0:40] My swap experiment: four seeds, criteria fixed in advance. As pre-registered, on " +
-    "CIFAR-10 with the added layer trained as I read the Methods, it failed: selectivity rose " +
-    "at the swap position. That verdict stands. Afterwards I found the authors' own notebook " +
-    "for this figure, which trains that layer differently. Ported, it meets every criterion " +
-    `in every seed: on the same CIFAR-10 networks, ${f2(ported.mean)}, and on four networks ` +
-    `trained on STL-10, the paper's dataset, shown here, ${f2(stl10.mean)}. The other panels ` +
-    "stay near one, P falls and N rises, and the predictive term is needed. So the miss was " +
-    "my reading of the Methods. Both runs are post hoc, and the drop is still smaller than " +
-    "the paper's 0.3.");
+    "CIFAR-10 with the added layer trained as I read the Methods, selectivity rose at the swap " +
+    "position: a failure, and it stands. The authors' own notebook trains that layer " +
+    `differently. Ported, it meets every criterion in every seed: ${f2(ported.mean)} on the ` +
+    `same CIFAR-10 networks, ${f2(stl10.mean)} on STL-10, shown here. The predictive term is ` +
+    "needed. Both runs are post hoc, and the drop is smaller than the paper's 0.3.");
   addFitted(s, path.join(STL10_DIR, "swap_selectivity.png"),
     { x: 0.5, y: 1.6, w: 12.3, h: 3.2 }, "my swap figure, STL-10, authors' notebook protocol");
   const head = (text) => tableCell(text, { ...TABLE_HEAD, fontSize: 12 });
@@ -241,14 +244,13 @@ function mySwap() {
 
 function limitations() {
   const s = content(D.SEC_D, "Wrap-up", "Limitations of the paper and of my reproduction",
-    "[0:45] Limitations. Of the paper: augmentations stand in for time; a real video stream " +
-    "would be the stronger test. Layer-local LPL is about 11 points below end-to-end LPL. " +
-    "Decorrelation needs the covariance of a whole layer, so it is not synapse-local. And " +
-    "the deep-net code differs from the methods in places. Of mine: readout on CIFAR-10 and " +
-    "layer-local only; the swap experiment meets its criteria only post hoc, with the " +
-    "authors' protocol, on CIFAR-10 and on STL-10, with a smaller drop than the paper's; no " +
-    "spiking results yet; and my dimensionality disagrees with the paper's figure, though it " +
-    "matches the output saved in the authors' own notebook.");
+    "[0:45] Limitations. Of the paper: augmentations stand in for time; a video stream would " +
+    "be the stronger test. Layer-local LPL is about 11 points below end-to-end. Decorrelation " +
+    "needs a whole layer's covariance, so it is not synapse-local. And the deep-net code " +
+    "differs from the methods in places. Of mine: readout on CIFAR-10, layer-local only; the " +
+    "swap experiment meets its criteria only post hoc, with a smaller drop than the paper's; " +
+    "no spiking results yet; and my dimensionality disagrees with the paper's figure, though " +
+    "it matches the authors' saved notebook output.");
   card(s, { x: 0.6, y: 1.8, w: 5.9, h: 4.8 }, "The paper",
     "• Augmented image pairs stand in for temporal sequences\n" +
     "• Layer-local LPL is ~11 pp below end-to-end on CIFAR-10, and below contrastive (67.4) and supervised (81.7)\n" +
@@ -304,10 +306,12 @@ function backupCrossover() {
 
 function backupTraining() {
   const s = content(D.SEC_X, "Backup B2", "Training curves: LPL is still rising slowly at epoch 800",
-    "Backup. Block-8 readout during training, on the validation split only. Supervised " +
-    "saturates by about epoch 300. LPL climbs through the whole run and is still rising slowly " +
-    "at 800 epochs, so a longer run might add a little. Pred. off and Decorr. off sit near 20 " +
-    "percent throughout; Hebb. off collapses immediately.");
+    // Epoch values from the supervised and Pred. off runs' validation monitoring (results.md §2.6).
+    "Backup. Block-8 readout during training, on the validation split only. Supervised rises " +
+    "fastest and keeps improving slowly: 80.16 percent at epoch 300, 82.51 at epoch 800. LPL " +
+    "climbs through the whole run and is still rising slowly at 800 epochs, so a longer run " +
+    "might add a little. Pred. off reaches 32.43 percent at epoch 25 and then falls; Hebb. off " +
+    "collapses immediately.");
   addFitted(s, path.join(D.CONV, "training_curves.png"), D.CONTENT_BOX, "training curves");
 }
 
@@ -340,7 +344,7 @@ function backupCompute() {
     "VGG-11 conv stack (8 blocks, no BN, ~9.2 M parameters); loss on each block's global-average-pooled output, detached between blocks",
     "Adam (0.9, 0.999), lr 1e-3, 10-epoch warmup, cosine to 1e-6; weight decay 1.5e-6 on weights; batch 1 024 pairs; 800 epochs",
     "λ_Hebb = 1, λ_decorr = 10, ε = 1e-4; SimCLR-style augmentations (crop, flip, jitter, grayscale, blur)",
-    "Probe: logistic regression, Adam 1e-3, 20 epochs, batch 512, raw features; fitted on 10k validation, scored once on 10k test",
+    "Probe: logistic regression, Adam 1e-3, 20 epochs, batch 512, raw features; fitted on 10k validation, scored on 10k test in one completed evaluation at the end",
     "Compute: seeds 0–2 on NVIDIA H200 (Hugging Face Jobs, 3 s/epoch); seed 3 on an A100 MIG slice (Bocconi HPC, 12 s/epoch); toy: 3 530 runs on a laptop CPU; STL-10 swap networks: about 16 h per seed on the A100 slice",
     "Seeds 0–3 for every conv condition (Python, NumPy, torch, loader workers); toy seeds 0–9",
   ], { x: 0.6, y: 1.8, w: 12.1, h: 4.9 }, 16);

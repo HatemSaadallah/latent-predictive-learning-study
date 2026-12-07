@@ -1,4 +1,4 @@
-slurm job 810349 on gnode01, code fcaafb5
+slurm job 810349 on <node>, code fcaafb5
 Sat Dec  5 21:06:47 2026       
 +-----------------------------------------------------------------------------------------+
 | NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |

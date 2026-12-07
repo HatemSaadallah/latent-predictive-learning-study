@@ -126,12 +126,40 @@ function inSection(section) {
   return section;
 }
 
+// Every slide's notes, in deck order, so the build can check the talk's timing.
+const recordedNotes = [];
+function addNotes(slide, section, notes) {
+  slide.addNotes(notes);
+  recordedNotes.push({ section, notes });
+}
+
 function content(section, kicker, title, notes) {
   const slide = pres.addSlide({ masterName: "CONTENT", sectionTitle: inSection(section) });
   slide.addText(kicker, { placeholder: "kicker" });
   slide.addText(title, { placeholder: "title" });
-  slide.addNotes(notes);
+  addNotes(slide, section, notes);
   return slide;
+}
+
+// The talk has a fixed 20-minute slot: every main slide's notes must open with an [m:ss] tag,
+// and the tags must add up to exactly 20:00. Backup slides are not timed.
+const TALK_SECONDS = 20 * 60;
+function checkTiming() {
+  let total = 0;
+  recordedNotes.forEach(({ section, notes }, i) => {
+    if (section === SEC_X) {
+      return;
+    }
+    const tag = /^\[(\d+):([0-5]\d)\]/.exec(notes);
+    if (!tag) {
+      throw new Error(`slide ${i + 1}: speaker notes do not start with an [m:ss] time tag`);
+    }
+    total += 60 * Number(tag[1]) + Number(tag[2]);
+  });
+  if (total !== TALK_SECONDS) {
+    const clock = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+    throw new Error(`main-slide time tags add up to ${clock} (${total} s), not 20:00 (${TALK_SECONDS} s)`);
+  }
 }
 
 function bullets(slide, items, box, size = 16) {
@@ -172,7 +200,7 @@ const SEC_D = "Wrap-up";
 const SEC_X = "Backup";
 
 module.exports = {
-  pres, content, inSection, bullets, card, stat, caption, addFitted, pngSize,
+  pres, content, addNotes, checkTiming, recordedNotes, inSection, bullets, card, stat, caption, addFitted, pngSize,
   N, agg, pct, ASSETS, TOY, CONV, OUT, W, H, CONTENT_BOX, PAPER_CREDIT,
   INK, MUTED, DARK, CARD, LPL, PRED, HEBB, DECORR, HEAD, BODY,
   SEC_A, SEC_B, SEC_C, SEC_D, SEC_X,
@@ -180,6 +208,7 @@ module.exports = {
 
 if (require.main === module) {
   require("./deck_slides").addAllSlides();
+  checkTiming();
   pres.writeFile({ fileName: OUT }).then((file) => {
     // Folder entries in the zip break some cloud viewers; PowerPoint does not need them.
     require("child_process").execFileSync("python", ["strip_zip_dirs.py", file], { cwd: __dirname });

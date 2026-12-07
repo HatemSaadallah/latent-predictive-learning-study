@@ -1,4 +1,4 @@
-slurm job 810646 on gnode04, code 22e9e0e2fe5dffa6877ca823f7154891bd490933
+slurm job 810646 on <node>, code 22e9e0e2fe5dffa6877ca823f7154891bd490933
 Sun Dec  6 09:35:04 2026       
 +-----------------------------------------------------------------------------------------+
 | NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |

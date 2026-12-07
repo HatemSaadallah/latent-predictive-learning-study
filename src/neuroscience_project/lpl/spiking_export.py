@@ -9,6 +9,7 @@ rates (`*.prate`) are text, one "time rate" line per sample.
 
 import bisect
 import math
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -81,17 +82,23 @@ def final_inhibitory_rate(simulation_dir: Path) -> float:
     path = simulation_dir / INHIBITORY_RATE
     if not path.exists():
         return float("nan")
-    samples = numpy.loadtxt(path, ndmin=2)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="loadtxt: input contained no data")
+        samples = numpy.loadtxt(path, ndmin=2)
+    if samples.size == 0:
+        return float("nan")
     return float(samples[-1, 1])
 
 
-def load_recording(simulation_dir: Path, config: SpikingConfig) -> SpikingRecording:
-    """The last `window_seconds` of a finished simulation, binned, and its final weights."""
+def load_recording(
+    simulation_dir: Path, config: SpikingConfig, end_seconds: float | None = None
+) -> SpikingRecording:
+    """Bin the window ending at `end_seconds` (or the configured end) and load final weights."""
     network = config.network
     analysis = config.analysis
-    stop = config.simulated_seconds
+    stop = config.simulated_seconds if end_seconds is None else end_seconds
     start = stop - analysis.window_seconds
-    bin_count = int(analysis.window_seconds / analysis.bin_seconds)
+    bin_count = round(analysis.window_seconds / analysis.bin_seconds)
     excitatory = read_spikes(simulation_dir / EXCITATORY_SPIKES, start, stop)
     inputs = read_spikes(simulation_dir / INPUT_SPIKES, start, stop)
     input_groups = inputs.units // network.population_size

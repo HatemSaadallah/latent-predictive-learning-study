@@ -13,7 +13,7 @@ Nour Jennane. It covers:
 | Experiment | Paper | Mine | Verdict |
 |---|---|---|---|
 | Single neuron, Fig. 2b: LPL selectivity χ across σ_y = 0.01–100 | ≈ 0.73 everywhere | ≥ 0.70 everywhere (10 seeds) | reproduced |
-| Fig. 2b: Hebbian-only and Oja switch to the fast feature | above σ_y ≈ 1 | χ ≤ 0.003 above σ_y = 1.33 | reproduced |
+| Fig. 2b: Hebbian-only and Oja switch to the fast feature | above σ_y ≈ 1 | χ ≈ 0.003 or lower above σ_y = 1.33 | reproduced |
 | Fig. 2c: predictive-only neuron collapses | activity → 0 | 4 · 10⁻⁸ | reproduced |
 | ED Fig. 8a–b: crossovers | LPL tracks the predictable feature | yes, switch at P = 0.5 | reproduced |
 | CIFAR-10 layer-local VGG-11, last-layer readout, LPL | 59.4 ± 0.4 % | **59.7 ± 0.6 %** (4 seeds, test set, ± s.e.m.) | reproduced |
@@ -26,7 +26,8 @@ Nour Jennane. It covers:
 | Same, **post hoc**: the authors' Fig. 4 notebook protocol, same four networks | ≈ 0.3 | **0.67 ± 0.01** (per seed 0.65–0.70); non-swap 1.04 ± 0.02, control 1.04 ± 0.01; Pred. off 0.96 ± 0.01 | W1–W4 met in every seed, post hoc; smaller drop than the paper's |
 | Same, **post hoc**: that protocol on STL-10 at 96 px, the paper's dataset (four new networks, 800 epochs) | ≈ 0.3 | **0.55 ± 0.02** (per seed 0.50–0.61); non-swap 1.02 ± 0.03, control 1.04 ± 0.005; Pred. off 0.93 ± 0.02 | W1–W4 met in every seed, post hoc; larger drop than on CIFAR-10, still smaller than the paper's |
 
-Pre-registered tests: 13 of 15 criteria hold. The two that fail are
+Pre-registered tests: 12 of 14 pass/fail criteria are met, and the one descriptive
+comparison (T4b) agrees. The two that fail are
 1. Hebb. off keeps 6 % of LPL's activity in block 1. It is collapsed everywhere else, and
    its readout is at chance.
 2. The PR ordering (ED Fig. 9c row above).
@@ -61,7 +62,7 @@ block (4 seeds, s.d. 1.5 points). The paper's Table 1 has 63.2 ± 0.3 % for STL-
 the test split with its own protocol; the two are not the same measurement and I do not
 compare them.
 
-Details: `results.md` §3. The spiking network (Figs 5–6) is in progress, using the Auryn code
+Details: `results.md` §3. The spiking network (Fig. 5c–h) is in progress, using the Auryn code
 the authors released.
 
 Full write-up, with every number traced to its file: [`research/experiments/results.md`](research/experiments/results.md).
@@ -157,8 +158,11 @@ readout of seeds 0–2 and of seed 3 went into separate records, because seed 3 
             $R/test-representation/metrics.jsonl \
         --out research/experiments/convnet/figures
 
-`convnet_test` refuses to run if its metrics file already exists, so the test set cannot be
-scored twice by accident.
+Every published readout comes from the single completed evaluation (`test-eval/` and
+`test-eval-s3/`). An earlier CPU evaluation was aborted after scoring 6 checkpoints; its
+partial record is kept in `test-eval-aborted/` (see the decision log) and none of its values
+is used. `convnet_test` refuses to run if its metrics file already exists, so an existing
+record cannot be overwritten.
 
 **Swap experiment (Fig. 4)**: pretraining, the swap stages and a positive control, each from `research/experiments/swap/run.sh`:
 
@@ -180,7 +184,7 @@ The authors' notebook protocol (post hoc), on the same pretrained networks:
         --out research/experiments/swap/figures/notebook-protocol
 
 The same protocol on STL-10 (post hoc). Stage 1 is one network per seed and took about 16 h
-per seed on the HPC's A100 slice (40 GB; 16.1, 17.1 and 16.3 h for seeds 1–3, peak 17.8 GiB);
+per seed on the HPC's A100 slice (40 GB; 16.1, 17.1 and 16.3 h for seeds 1–3, peak 17.38 GiB);
 it saves its state after every epoch, and the same command started again continues the run.
 Stages 2–3 took about 35 minutes per seed:
 

@@ -341,3 +341,8 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   1.038 ± 0.009; P fell and N rose in 4 of 4 seeds. Pred. off: swap 0.928 ± 0.041. Invariance
   cosine 0.903 at both positions. The drop is larger than on CIFAR-10 under the same protocol
   (0.672 ± 0.024) and still smaller than the paper's figure (about 0.3, read by eye).
+- 2026-12-07 16:40 · agent: my ID scrub of the pulled STL-10 records replaced seven digits
+  inside one loss value of `swap-stl10-pretrain-s1/metrics.jsonl` (a coincidental match in a
+  float), which broke that line. The file was restored from the HPC copy, which contains no
+  path, host or ID; the digit sequence in that one number is a coincidence, not an ID. Scrubs
+  now apply to log and text files only, never to metrics.

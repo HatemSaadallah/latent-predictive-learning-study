@@ -1,12 +1,27 @@
 # Hebbian + predictive plasticity: a reproduction of Halvagal & Zenke (2023)
 
-Final project for Computational Neuroscience (Bocconi, course 20882), by Hatem Saadallah and
-Nour Jennane. It covers:
-- a 20-minute talk on
-  M. S. Halvagal & F. Zenke, *The combination of Hebbian and predictive plasticity learns
-  invariant object representations in deep sensory networks*, Nature Neuroscience 26,
-  1906–1915 (2023);
-- a from-scratch reproduction of three of its experiments, with my own PyTorch code.
+Can a deep convolutional network learn useful image representations **without labels and without
+end-to-end backpropagation**? This repository reproduces **Latent Predictive Learning (LPL)** from
+Halvagal & Zenke (*Nature Neuroscience*, 2023): a self-supervised learning rule applied
+**independently at every layer** (with `.detach()` between blocks, so no gradients flow backward
+through the network).
+
+In ML terms, LPL works like a layer-local, non-contrastive SSL objective (close in spirit to
+VICReg) trained on pairs of augmented views of the same image:
+- **Predictive term:** pulls the two views' representations together to learn invariance.
+- **Hebbian (variance) term:** maximizes per-unit variance so outputs do not collapse to zero.
+- **Decorrelation term:** pushes off-diagonal feature covariances toward zero so units do not
+  collapse onto a single redundant direction.
+
+This repo contains a from-scratch PyTorch reproduction of the paper's experiments — a 2-D
+single-neuron benchmark, a layer-local VGG-11 on CIFAR-10 with full ablations, a feature-rewiring
+("swap") experiment on CIFAR-10 and STL-10, and a spiking network simulation (in progress) —
+evaluated against pre-registered pass/fail criteria, alongside a 20-minute talk deck.
+
+*Final project for Computational Neuroscience (Bocconi, course 20882), by Hatem Saadallah and
+Nour Jennane, based on M. S. Halvagal & F. Zenke, "The combination of Hebbian and predictive
+plasticity learns invariant object representations in deep sensory networks", Nature Neuroscience
+26, 1906–1915 (2023).*
 
 ## Results at a glance
 

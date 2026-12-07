@@ -7,11 +7,19 @@ Halvagal & Zenke (*Nature Neuroscience*, 2023): a self-supervised learning rule 
 through the network).
 
 In ML terms, LPL works like a layer-local, non-contrastive SSL objective (close in spirit to
-VICReg) trained on pairs of augmented views of the same image:
-- **Predictive term:** pulls the two views' representations together to learn invariance.
-- **Hebbian (variance) term:** maximizes per-unit variance so outputs do not collapse to zero.
-- **Decorrelation term:** pushes off-diagonal feature covariances toward zero so units do not
-  collapse onto a single redundant direction.
+VICReg) trained on pairs of augmented views of the same image. For a layer's pooled activations
+$z^{(1)}, z^{(2)} \in \mathbb{R}^{B \times M}$ over a batch of $B$ images and $M$ channels
+($\lambda_1 = 1,\ \lambda_2 = 10$):
+
+$$\mathcal{L}_{\text{LPL}} = \underbrace{\frac{1}{BM}\left\|z^{(1)} - z^{(2)}\right\|_F^2}_{\mathcal{L}_{\text{pred}}\ \text{(invariance)}} + \lambda_1 \underbrace{\left(-\frac{1}{M}\sum_{i=1}^{M}\log(\sigma_i^2 + \varepsilon)\right)}_{\mathcal{L}_{\text{Hebb}}\ \text{(prevent collapse)}} + \lambda_2 \underbrace{\frac{1}{M(M-1)}\sum_{i \neq j} C_{ij}^2}_{\mathcal{L}_{\text{decorr}}\ \text{(prevent redundancy)}}$$
+
+- **Predictive term** ($\mathcal{L}_{\text{pred}}$): pulls the two views' representations together
+  to learn invariance.
+- **Hebbian (variance) term** ($\mathcal{L}_{\text{Hebb}}$): pushes each unit's within-batch
+  variance $\sigma_i^2$ up so outputs do not collapse to zero.
+- **Decorrelation term** ($\mathcal{L}_{\text{decorr}}$): pushes off-diagonal feature covariances
+  $C_{ij}$ toward zero so units do not collapse onto a single redundant direction (averaged over
+  both views in the conv net, with $\varepsilon = 10^{-4}$).
 
 This repo contains a from-scratch PyTorch reproduction of the paper's experiments — a 2-D
 single-neuron benchmark, a layer-local VGG-11 on CIFAR-10 with full ablations, a feature-rewiring

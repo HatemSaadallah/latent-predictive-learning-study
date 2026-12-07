@@ -333,3 +333,11 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   from its checkpoint at epoch 749 (same seed and state, so the run is one continuous training);
   `slurm_job.sh` now sets `I_MPI_FABRICS=shm` and caps each run's log at 20 MB; a two-run smoke
   job is on a compute node before any full run is queued again.
+- 2026-12-07 16:30 · agent: STL-10 run (plan §4.6 run 2, post hoc) complete: four networks
+  pretrained for 800 epochs (`swap-stl10-pretrain-s0..s3`; seed 0 in two jobs, resumed at
+  epoch 749), swap stages in `swap-stl10-exposure-s01` and `-s23`, figures and CSVs in
+  `swap/figures/stl10-notebook-protocol/`. W1–W4 all supported. LPL swap selectivity per seed
+  0.606, 0.525, 0.498, 0.569 (mean 0.550, s.d. 0.048); non-swap 1.021 ± 0.055; control
+  1.038 ± 0.009; P fell and N rose in 4 of 4 seeds. Pred. off: swap 0.928 ± 0.041. Invariance
+  cosine 0.903 at both positions. The drop is larger than on CIFAR-10 under the same protocol
+  (0.672 ± 0.024) and still smaller than the paper's figure (about 0.3, read by eye).

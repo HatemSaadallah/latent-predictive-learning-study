@@ -1,0 +1,57 @@
+slurm job 811965 on <node>, code aa0e637
+Mon Dec  7 14:56:23 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100 80GB PCIe          On  |   00000000:CA:00.0 Off |                   On |
+| N/A   40C    P0             43W /  300W |     237MiB /  81920MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| MIG devices:                                                                            |
++------------------+----------------------------------+-----------+-----------------------+
+| GPU  GI  CI  MIG |              Shared Memory-Usage |        Vol|        Shared         |
+|      ID  ID  Dev |                Shared BAR1-Usage | SM     Unc| CE ENC  DEC  OFA  JPG |
+|                  |                                  |        ECC|                       |
+|==================+==================================+===========+=======================|
+|  0    1   0   0  |             135MiB / 40192MiB    | 56      0 |  4   0    2    0    0 |
+|                  |               0MiB / 24531MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+2026-12-07 14:57:23,681 neuroscience_project.envinfo: recorded environment in /home/<student-id>/lpl-repro/code-aa0e637/research/experiments/swap/runs/swap-stl10-exposure-s23/env.json (torch 2.14.1+cu126)
+2026-12-07 15:00:47,143 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 1/10
+2026-12-07 15:03:47,198 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 2/10
+2026-12-07 15:06:47,260 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 3/10
+2026-12-07 15:09:47,290 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 4/10
+2026-12-07 15:12:47,302 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 5/10
+2026-12-07 15:15:47,296 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 6/10
+2026-12-07 15:18:47,313 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 7/10
+2026-12-07 15:21:47,309 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 8/10
+2026-12-07 15:24:47,277 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 9/10
+2026-12-07 15:27:47,283 neuroscience_project.lpl.swap_notebook_stages: seed 2 dense epoch 10/10
+2026-12-07 15:29:59,460 __main__: seed 2 rule lpl done
+2026-12-07 15:32:08,556 __main__: seed 2 rule pred_off done
+2026-12-07 15:35:45,576 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 1/10
+2026-12-07 15:38:45,812 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 2/10
+2026-12-07 15:41:45,824 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 3/10
+2026-12-07 15:44:45,786 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 4/10
+2026-12-07 15:47:45,757 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 5/10
+2026-12-07 15:50:45,715 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 6/10
+2026-12-07 15:53:45,703 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 7/10
+2026-12-07 15:56:45,645 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 8/10
+2026-12-07 15:59:45,644 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 9/10
+2026-12-07 16:02:45,631 neuroscience_project.lpl.swap_notebook_stages: seed 3 dense epoch 10/10
+2026-12-07 16:04:52,520 __main__: seed 3 rule lpl done
+2026-12-07 16:07:01,634 __main__: seed 3 rule pred_off done

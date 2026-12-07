@@ -1,0 +1,59 @@
+{
+  "seeds": [
+    2,
+    3
+  ],
+  "device": "cuda",
+  "protocol": "notebook",
+  "notebook": {
+    "weight_decay": 1.5e-06,
+    "first_image": 192
+  },
+  "data": {
+    "dataset": "stl10",
+    "root": "data/stl10",
+    "num_workers": 6
+  },
+  "pretrain_config": "research/experiments/swap/pretrain-stl10.yaml",
+  "checkpoint_dirs": [
+    "research/experiments/swap/runs/swap-stl10-pretrain-s0/checkpoints",
+    "research/experiments/swap/runs/swap-stl10-pretrain-s1/checkpoints",
+    "research/experiments/swap/runs/swap-stl10-pretrain-s2/checkpoints",
+    "research/experiments/swap/runs/swap-stl10-pretrain-s3/checkpoints"
+  ],
+  "variance_epsilon": 0.0001,
+  "canvas": {
+    "slots": 13,
+    "x1_slot": 0,
+    "centre_slot": 6,
+    "x2_slot": 12
+  },
+  "dense": {
+    "epochs": 10,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "output_units": 512,
+    "max_steps_per_epoch": null,
+    "invariance_images": 1000,
+    "invariance_every_epochs": null,
+    "conv_batch_size": null
+  },
+  "swap": {
+    "swap_pairs": 16,
+    "control_pairs": 8,
+    "exposures": 400,
+    "measure_every": 1,
+    "conv_learning_rate": 1e-07,
+    "dense_learning_rate": 0.02,
+    "pair_seed_offset": 3000
+  },
+  "smoke": {
+    "seeds": [
+      0
+    ],
+    "dense_epochs": 1,
+    "dense_max_steps_per_epoch": 3,
+    "exposures": 5,
+    "measure_every": 2
+  }
+}

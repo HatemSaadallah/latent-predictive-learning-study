@@ -1,0 +1,70 @@
+slurm job 811968 on <node>, code aa0e637
+Mon Dec  7 15:04:52 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100 80GB PCIe          On  |   00000000:17:00.0 Off |                   On |
+| N/A   64C    P0            187W /  300W |   34782MiB /  81920MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA A100 80GB PCIe          On  |   00000000:65:00.0 Off |                   On |
+| N/A   62C    P0            211W /  300W |   16636MiB /  81920MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+|   2  NVIDIA A100 80GB PCIe          On  |   00000000:CA:00.0 Off |                   On |
+| N/A   34C    P0             44W /  300W |     237MiB /  81920MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+|   3  NVIDIA A100 80GB PCIe          On  |   00000000:E3:00.0 Off |                   On |
+| N/A   34C    P0             43W /  300W |     237MiB /  81920MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| MIG devices:                                                                            |
++------------------+----------------------------------+-----------+-----------------------+
+| GPU  GI  CI  MIG |              Shared Memory-Usage |        Vol|        Shared         |
+|      ID  ID  Dev |                Shared BAR1-Usage | SM     Unc| CE ENC  DEC  OFA  JPG |
+|                  |                                  |        ECC|                       |
+|==================+==================================+===========+=======================|
+|  3    1   0   0  |             135MiB / 40192MiB    | 56      0 |  4   0    2    0    0 |
+|                  |               0MiB / 24531MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0    1    0           879666      C   ...s/datagen/v2a_3bp/bin/datagen      34536MiB |
+|    1    1    0           152586      C   ...41/prime-rl/.venv/bin/python3      16390MiB |
++-----------------------------------------------------------------------------------------+
+2026-12-07 15:05:23,914 neuroscience_project.envinfo: recorded environment in /home/<student-id>/lpl-repro/code-aa0e637/research/experiments/swap/runs/swap-stl10-exposure-s01/env.json (torch 2.14.1+cu126)
+2026-12-07 15:08:43,298 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 1/10
+2026-12-07 15:11:43,669 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 2/10
+2026-12-07 15:14:44,041 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 3/10
+2026-12-07 15:17:44,386 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 4/10
+2026-12-07 15:20:44,737 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 5/10
+2026-12-07 15:23:45,086 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 6/10
+2026-12-07 15:26:45,435 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 7/10
+2026-12-07 15:29:45,805 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 8/10
+2026-12-07 15:32:46,175 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 9/10
+2026-12-07 15:35:46,542 neuroscience_project.lpl.swap_notebook_stages: seed 0 dense epoch 10/10
+2026-12-07 15:37:54,058 __main__: seed 0 rule lpl done
+2026-12-07 15:39:58,496 __main__: seed 0 rule pred_off done
+2026-12-07 15:43:16,680 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 1/10
+2026-12-07 15:46:17,059 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 2/10
+2026-12-07 15:49:17,424 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 3/10
+2026-12-07 15:52:17,799 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 4/10
+2026-12-07 15:55:18,150 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 5/10
+2026-12-07 15:58:18,509 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 6/10
+2026-12-07 16:01:18,926 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 7/10
+2026-12-07 16:04:19,301 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 8/10
+2026-12-07 16:07:19,676 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 9/10
+2026-12-07 16:10:20,025 neuroscience_project.lpl.swap_notebook_stages: seed 1 dense epoch 10/10
+2026-12-07 16:12:27,581 __main__: seed 1 rule lpl done
+2026-12-07 16:14:32,201 __main__: seed 1 rule pred_off done

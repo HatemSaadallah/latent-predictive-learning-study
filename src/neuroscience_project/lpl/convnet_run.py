@@ -204,7 +204,7 @@ def run_experiment(config: ConvNetConfig, run_dir: Path) -> None:
 
 
 def parse_arguments() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Train and monitor the layer-local conv net.")
+    parser = argparse.ArgumentParser(description="Train and monitor the VGG-11 conv net.")
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--condition", type=Condition, choices=list(Condition), default=None)
     parser.add_argument("--seeds", type=int, nargs="+", default=None)

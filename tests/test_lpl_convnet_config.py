@@ -34,6 +34,30 @@ def test_condition_override_selects_the_ablation() -> None:
     assert lpl_config.coefficients.predictive == 1.0
 
 
+@pytest.mark.parametrize("name", ["lpl_e2e", "supervised_e2e", "contrastive"])
+def test_new_condition_accepts_the_frozen_cifar_config(name: str) -> None:
+    base = load_convnet_config(CONFIG_PATH)
+    config = base.with_overrides(Condition(name), seeds=[0, 1, 2, 3])
+    assert config.condition == name
+    assert config.training == base.training
+    assert config.training.epochs == 800
+    assert config.evaluation == base.evaluation
+    assert config.seeds == [0, 1, 2, 3]
+    if config.condition is Condition.LPL_E2E:
+        assert config.lpl_config() == base.lpl_config()
+    else:
+        assert config.lpl_config() is None
+
+
+def test_supervised_end_to_end_rejects_unlabelled_pretraining_data() -> None:
+    config = load_convnet_config(Path("research/experiments/swap/pretrain.yaml"))
+    raw = config.model_dump()
+    raw["data"]["dataset"] = "stl10"
+    raw["condition"] = "supervised_e2e"
+    with pytest.raises(ValidationError, match="unlabeled.*supervised_e2e"):
+        ConvNetConfig.model_validate(raw)
+
+
 def test_seed_override_rejects_a_repeated_seed() -> None:
     config = load_convnet_config(CONFIG_PATH)
     with pytest.raises(ValidationError, match="twice"):

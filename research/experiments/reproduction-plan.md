@@ -22,6 +22,7 @@ HEAD `0210f55d72f1`) for what was run.
 | Toy cutoffs (asked after check 001) | **Approved as proposed**: T1–T5 and T4b in §2.1 (χ ≥ 0.65 selective, ≤ 0.05 not selective, transition grid points not judged; Fig. 2c activity bands) |
 | CIFAR-10 cutoffs (asked after check 001) | **Approved as proposed**: C1–C7, C1q (59.4 ± 3 pp) and C5b in §2.2 |
 | Seed aggregation (asked after check 001) | **All-seed separation**: a CIFAR-10 difference is claimed only if the mean gap exceeds the margin and every seed agrees; toy criteria use the 10-seed mean per grid point |
+| Expanded scope (2026-12-08) | **Researcher request**: add CIFAR-10 end-to-end LPL, end-to-end supervised and layer-local contrastive (§1.6, E1–E3), the STDP induction protocols of Fig. 6 / ED Fig. 7 (§1.7, S1–S3), and a 3D Shapes placeholder (§1.8). The cutoffs E1–E3 and S1–S3 were proposed by the agent from the researcher's outline and are frozen here before any of these runs; the researcher has not reviewed the exact numbers |
 
 These answers override the earlier wording of three downstream cards: r0006 ("45k/5k" →
 40k/10k), r0009 ("small VGG-style net" → full VGG-11 conv stack) and r0010 ("fit 8 GB" → time
@@ -131,10 +132,15 @@ N§3.5). Chance = 0.10.
 
 ### 1.3 Panels not reproduced (talk background only)
 
-Fig. 1 (schematic), Fig. 3 and Table 1 STL-10 column (STL-10), Fig. 6 and ED Fig. 7 (STDP protocols; Fig. 5 moved to §1.5 on 2026-12-06), ED Figs 4–5 (3D Shapes),
-ED Figs 1–3 and 10, end-to-end bars of ED Fig. 9a and the end-to-end column of Table 1, the
-negative-sample baseline, Table S2 variants, Supp. Notes S3 (naive variance / VICReg variants)
-and S4 (MNIST digits).
+Fig. 1 (schematic), Fig. 3 and Table 1 STL-10 column (STL-10), ED Figs 1–3 and 10, the
+end-to-end bars of the ED Fig. 9a *ablations* (Pred. off, Hebb. off, Decorr. off end-to-end),
+the end-to-end negative-sample entry of Table 1 (76.5), Table S2 variants, Supp. Notes S3
+(naive variance / VICReg variants) and S4 (MNIST digits).
+
+Moved into scope on 2026-12-08 at the researcher's request: the CIFAR-10 end-to-end LPL and
+supervised entries and the layer-local negative-sample entry of Table 1 (§1.6), Fig. 6 and ED
+Fig. 7 (STDP protocols, §1.7), and ED Figs 4–5 (3D Shapes, §1.8, specification pending). Fig. 5
+moved to §1.5 on 2026-12-06.
 
 ### 1.4 IT swap experiment (Fig. 4b–c) — experiment `swap` (added 2026-12-06)
 
@@ -221,8 +227,88 @@ simulator. The authors' own code is run unchanged.
   - participation ratio of the excitatory spike counts in 25-ms bins;
   - R² of a Lasso (α = 0.1) from the binned excitatory activity to each input group's binned
     spike count, fitted on the first 95 s and scored on the last 5 s.
-- **Not reproduced:** Fig. 6 and ED Fig. 7 (STDP induction protocols), Fig. 5a–b's raster
-  panels as figures (their R² is measured).
+- **Not reproduced:** Fig. 5a–b's raster panels as figures (their R² is measured). Fig. 6 and
+  ED Fig. 7 (STDP induction protocols) were added on 2026-12-08 as their own experiment (§1.7).
+
+### 1.6 CIFAR-10 end-to-end and contrastive baselines (Table 1, ED Fig. 9a) — experiment `convnet` (added 2026-12-08)
+
+Added at the researcher's request of 2026-12-08. Everything not listed here is §1.2 unchanged:
+network, augmentations, optimiser (Adam 1e-3, 10-epoch warmup, cosine to 1e-6, weight decay
+1.5e-6), batch 1 024 pairs, **800 epochs**, the 40k / 10k split, the probe, and the single test
+evaluation. **Seeds 0–3** (n = 4, as the paper and D-S4).
+
+| Condition | Code (`module.py`, official `0210f55`) | Loss | Paper (Table 1 / S1, CIFAR-10) |
+|---|---|---|---|
+| End-to-end LPL | `LPL(train_end_to_end=True)` | the §1.2 LPL loss (1, 1, 10); gradients flow through all blocks (no `.detach()` between blocks) | 70.4 ± 0.2 |
+| End-to-end supervised | `SupervisedBaseline(train_end_to_end=True)` | linear head + cross-entropy, averaged over both views | 87.1 ± 0.2 |
+| Layer-local contrastive | `NegSampleBaseline` (`--decorr_coeff 0`) | `cosine_pull_loss` + `cosine_push_loss` from `metrics/losses.py`, per block, blocks detached | 67.4 ± 0.3 |
+
+- **Where the loss sits end-to-end.** In `module.py` the loss loops over every `z[i]` that
+  `LPLNet` returns; with `train_end_to_end=True` that list is expected to hold the last block
+  only. The conv-net owner confirms this against `models/networks.py` before the run and records
+  the answer here; if `LPLNet` returns all blocks, the loss is summed over them, as the code does.
+- **Metrics:** `probe_acc_l8` (final, test, once) for all three; `probe_acc_l{1..8}`,
+  `dim_pr_l{1..8}` and `mean_act_l{1..8}` as in §1.2 (descriptive for these conditions).
+- **Comparisons** reuse the layer-local LPL, layer-local supervised, pixel and random-init runs
+  of §1.2 (seeds 0–3), so every comparison has the same data, budget and seeds.
+- **Not run:** end-to-end contrastive (76.5) and the end-to-end ablations.
+- **Budget:** 12 runs (3 conditions × 4 seeds) at the per-run cost of the existing 800-epoch
+  runs on the H200 jobs; the end-to-end runs keep activations for the backward pass through all
+  blocks, so their memory and time are measured on a 2-epoch smoke run first. The total is the
+  researcher's to approve before launch.
+
+### 1.7 STDP induction protocols (Fig. 6, ED Fig. 7) — experiment `stdp` (added 2026-12-08)
+
+Added at the researcher's request of 2026-12-08. The authors' simulator
+`sim_lpl_stdp_protocol.cpp` and their spike generator `mk_spikes.py` (official `0210f55`) are
+run **unchanged**, with the flags of `run_stdp.sh` / `run_stdp_long.sh` and the grids of
+`sweep_stdp.sh` / `sweep_stdp_long.sh`. The loops of those scripts are re-expressed in
+`stdp/run.sh` from `stdp/config.yaml`, because the scripts write to `~/data/lpl/stdp` and call
+the authors' `make`, whose paths do not exist on the HPC (D-P1).
+
+- **Model:** one conductance-based LIF neuron (`IFGroup`, AMPA/NMDA ratio 1), 100 presynaptic
+  inputs replayed from `spikes.ras` (`FileInputGroup`), all-to-all `LPLConnection` (sparseness
+  1) with initial weight `wext = 0.5` and `wmax = 1`; `η = 5e-3`, λ = 1, φ = 1, `tau_mean = 600`,
+  no priming, 200 simulated seconds. The postsynaptic membrane is driven by a voltage clamp
+  (`post_voltage.dat`): 10 ms depolarisation to −51 mV, a 0.2 ms step to −20 mV (the spike),
+  then back.
+- **Protocol** (`mk_spikes.py`): 100 pairings at frequency ρ starting at 100 ms. In pairing p
+  the postsynaptic spike is at `t_p = 0.1 + p/ρ`, and input j fires at `t_p + d_j`, with
+  `d = linspace(−I, I, 100)`. Hence **Δt_j = t_post − t_pre = −d_j**: input 0 is the most
+  causal (pre leads by I), input 99 the most anti-causal. The axis is the paper's
+  ("Δt = t_post − t_pre").
+- **Grids:**
+
+  | Grid | Script | I | ρ (Hz) | initial mean trace (Hz) | initial σ² trace | Runs/seed |
+  |---|---|---|---|---|---|---|
+  | `frequency` | `sweep_stdp.sh` | 20 ms | 0.1, 1, 5, 10, 20, 30, 40, 50 | 0, 20, 50 | 0.1 | 24 |
+  | `long` | `sweep_stdp_long.sh` | 50 ms | 10 | 0, 5, 10, 12, 15, 20, 30 | 0, 0.001, 0.005, 0.01, 0.1, 0.2, 1, 100 | 56 |
+
+  The first loop of `sweep_stdp.sh` (defaults mean 20, σ² 0.1) is the same command as the
+  `frequency` grid's mean-20 row and is not run twice (D-P2).
+- **Seeds:** 123 (the simulator's default, which the authors' scripts use) and 124, 125, passed
+  with `--seed`. The protocol is deterministic apart from the random initial membrane potential,
+  so the three seeds mainly check that; the spread is reported (D-P3).
+- **Measurement** (`stdp_measure.py`): final weights from `input_con.0.wmat` (MatrixMarket,
+  rows = inputs), relative change `Δw_j = (w_j,final − w_init) / w_init` with `w_init = wext`.
+  A change with |Δw| ≤ 0.01 counts as no change. Per run: the full window Δw(Δt); the mean Δw
+  in the causal band Δt ∈ [+5, +20] ms and the anti-causal band Δt ∈ [−40, −20] ms; Δw at the
+  inputs nearest Δt = ±10 ms; the Δt of the largest Δw; the mean Δw over the window.
+- **Figures** (`stdp_figures.py`): Fig. 6a (window, `long`, mean 20, σ² 0.1), the frequency
+  panel (Δw at ±10 ms vs ρ, `frequency`, mean 20, as erratum Fig. d), and ED Fig. 7-style
+  windows across the `long` grid's σ² and mean values. The paper draws ΔW; we plot the relative
+  change, which is ΔW / 0.5 (D-P4).
+- **Compute:** one CPU job on `stud` (4 CPUs, 8 GB, 1 h), 240 simulations of a single neuron.
+
+### 1.8 3D Shapes (ED Figs 4–5) — placeholder (added 2026-12-08)
+
+In scope at the researcher's request of 2026-12-08, but **not specified yet**: the protocol
+will be copied from the authors' `notebooks/E5 - 3D shapes.ipynb` and `prepare_3dshapes.sh`
+(official `0210f55`) once they have been read, and criteria will be added as §2.7 before any
+run. What the paper reports (N§4): 17-frame clips with one factor changing at a time, LPL object
+classification close to 100 %, Kim & Mnih disentanglement LPL 95.0 ± 0.8 % vs pixels
+93.0 ± 0.0 %, and an RSM that recovers the transition topology (Pred. off: diagonal). No run
+starts before this section names the data, network, conditions, seeds, metrics and budget.
 
 ## 2. Hypotheses and falsification criteria (approved by the researcher)
 
@@ -306,6 +392,38 @@ neurons, rate the mean over them.
 Descriptive, no verdict: the values for the paper's seed 123 next to the other three seeds;
 inhibitory firing rates; the weight distributions of Fig. 5c.
 
+### 2.5 CIFAR-10 end-to-end and contrastive (§1.6; 800 epochs; seeds 0–3; block 8)
+
+Written 2026-12-08, before any of these runs, from the researcher's outline. The §2 rules apply:
+a difference is claimed only if it exceeds the margin **and** holds in every seed; judged on the
+single final test evaluation.
+
+| ID | Claim (paper) | Supported if | Falsified if |
+|---|---|---|---|
+| **E1** | End-to-end training helps full LPL (Table 1: 70.4 vs 59.4) | end-to-end LPL ≥ layer-local LPL + 5 pp, every seed, **and** end-to-end LPL mean within **70.4 ± 3 pp** | either part fails; the two parts are reported separately |
+| **E2** | Supervised end-to-end is the ceiling (87.1) | end-to-end supervised ≥ end-to-end LPL + 5 pp **and** ≥ layer-local supervised + 2 pp, every seed; its mean is reported next to 87.1 ± 0.2 | either margin fails (a fail against end-to-end LPL would point to a bug in the baseline) |
+| **E3** | Layer-local contrastive learns useful features without decorrelation (Table 1: 67.4) | layer-local contrastive ≥ pixel probe + 5 pp **and** ≥ random-init block 8 + 5 pp, every seed | either margin fails |
+| **E3q** (descriptive) | Quantitative match | contrastive mean within 67.4 ± 3 pp; its order relative to layer-local LPL (paper: contrastive above LPL by 8 pp) is reported | a miss is reported, not a pass/fail claim |
+
+### 2.6 STDP protocols (§1.7; 3 seeds; relative weight change Δw)
+
+Written 2026-12-08, before the simulator was built for this experiment and before any run. The
+paper gives no numbers for these panels; the cutoffs are the agent's reading of Fig. 6a (published)
+and of the erratum's corrected STDP figure (panels a–d, `erratum/figs/20240115-figure_stdp.png`).
+"Every seed" means each of 123–125 separately. "Positive" means Δw > +0.01, "negative" Δw < −0.01.
+
+| ID | Claim (paper) | Grid, settings | Supported if | Falsified if |
+|---|---|---|---|---|
+| **S1** | LPL gives a causal STDP window at an intermediate frequency (Fig. 6a) | `long`, ρ = 10 Hz, mean 20, σ² 0.1 | mean Δw over Δt ∈ [+5, +20] ms is positive, mean Δw over Δt ∈ [−40, −20] ms is negative, and the largest Δw is at Δt > 0; every seed | any of the three fails in any seed |
+| **S2** | The sign of plasticity depends on pairing frequency: high ρ potentiates at both timings, low ρ depresses anti-causal pairs (erratum Fig. d) | `frequency`, mean 20, σ² 0.1, inputs nearest Δt = ±10 ms | Δw(+10 ms) and Δw(−10 ms) positive at every ρ ≥ 20 Hz, **and** Δw(−10 ms) negative at every ρ ≤ 1 Hz; every seed | any of these fails in any seed |
+| **S3** | Metaplasticity: a higher initial postsynaptic rate estimate shifts the rule toward depression (Fig. 6b–d) | `frequency`, σ² 0.1, every ρ | window-mean Δw for mean 0 exceeds window-mean Δw for mean 50 by more than 0.01 at every ρ, every seed | not so at any ρ in any seed |
+| **S3b** (descriptive) | The window shape depends on the initial variance estimate (ED Fig. 7) | `long`, all means and σ² | reported: window per (mean, σ²), its causal/anti-causal band means and peak Δt | not a pass/fail claim: the erratum labels its panels σ² = 10⁻⁵, 10⁻⁴, 10⁻², values the authors' long sweep does not contain, so no grid point can be matched to a panel |
+
+Notes fixed before running: the 0.1 Hz runs contain only 20 pairings, because 100 pairings at
+0.1 Hz last 1 000 s and the simulation is 200 s (the authors' settings, unchanged). The window
+mean in S3 averages Δw over all 100 inputs. Whether the published Fig. 6b–d use mean 0 / 20 / 50
+exactly is not stated; S3 tests the direction of the effect, not a panel's values.
+
 ## 3. Compute budget
 
 | Item | Where | Budget | Basis |
@@ -315,6 +433,8 @@ inhibitory firing rates; the weight distributions of Fig. 5c.
 | **Conv production: 18 runs** (6 trained conditions × 3 seeds) | HPC `4g.40gb` | **≤ 40 slice-h**, i.e. ≤ 2.2 slice-h per run including in-run monitoring and final evaluation | researcher's ~48 slice-h |
 | Random-init and pixel probes, reruns of crashed jobs | HPC or laptop | ≤ 4 slice-h | reserve |
 | **Total HPC** | | **48 slice-h** | |
+| End-to-end and contrastive (§1.6, added 2026-12-08): 12 runs | HF Jobs H200, as D-C2 | to be approved by the researcher after a 2-epoch smoke run | 3 conditions × 4 seeds × 800 epochs |
+| STDP protocols (§1.7, added 2026-12-08): 240 simulations | HPC `stud`, CPU only | 1 job, 4 CPUs, ≤ 1 h | 80 grid points × 3 seeds, one neuron, 200 s simulated each |
 
 **How r0010 fixes E.** Measure `t_epoch` (training + amortised monitoring) on a `4g.40gb` slice
 at batch 1 024 pairs, then set `E = min(800, floor(2.0 h / t_epoch))` (0.2 h per run kept for
@@ -350,11 +470,11 @@ the variance, log and covariance terms always run in fp32.
 | ID | Paper / code | This reproduction | Expected effect |
 |---|---|---|---|
 | D-S1 | STL-10 (Fig. 3, Table 1) and CIFAR-10 (ED Fig. 9) | CIFAR-10 only | STL-10 numbers are not reproduced |
-| D-S2 | Layer-local and end-to-end | layer-local only | the 11-point end-to-end gain is not tested |
-| D-S3 | Baselines: negative-sample (contrastive), supervised (layer-local and end-to-end), pixels | supervised layer-local and pixels; negative-sample and end-to-end supervised dropped; **random-init frozen net added** | no contrastive comparison |
+| D-S2 | Layer-local and end-to-end | layer-local for all conditions; **end-to-end LPL added 2026-12-08** (§1.6, E1). End-to-end ablations not run | the 11-point end-to-end gain is tested for full LPL only, as the paper reports it |
+| D-S3 | Baselines: negative-sample (contrastive), supervised (layer-local and end-to-end), pixels | supervised layer-local and pixels, **random-init frozen net added**; **end-to-end supervised and layer-local negative-sample added 2026-12-08** (§1.6, E2–E3). End-to-end negative-sample not run | no end-to-end contrastive comparison (76.5) |
 | D-S4 | n = 4 seeds (conv) | **Resolved 2026-12-06: n = 4** (seed 3 added after the 3-seed results; all four reported) | none; the pre-registered criteria were judged on seeds 0-2 first, and are re-checked on all four |
 | D-S5 | Hardware: Quadro RTX 5000 / V100 / A100 | seeds 0-2: H200 (HF Jobs); seed 3: MIG `4g.40gb` slice of an A100 80GB (HPC) | none expected beyond nondeterminism |
-| D-S6 | IT swap, SNN, 3D Shapes, Supp. S3/S4 | SNN, 3D Shapes, Supp. S3/S4 not run; **IT swap added 2026-12-06** (§1.4) | talk background only for those not run |
+| D-S6 | IT swap, SNN, STDP protocols, 3D Shapes, Supp. S3/S4 | **IT swap and SNN added 2026-12-06** (§1.4, §1.5); **STDP protocols added 2026-12-08** (§1.7); **3D Shapes in scope 2026-12-08, specification pending** (§1.8); Supp. S3/S4 not run | talk background only for S3/S4 |
 | D-W1 | Swap network pretrained on STL-10 (96 px), canvas 13·96 × 96 | CIFAR-10 (32 px), canvas 13·32 × 32 | different features and image size; the 13 × 1 output map is the same |
 | D-W2 | Swap: number of pairs, exposure batch, dense-layer stage-2 optimiser, canvas value, slot positions, P/N per position, normalisation of S | not stated in the paper; fixed in §1.4 before running | unknown; the paper calls its own match qualitative |
 | D-W3 | Fine-tuning lr 1e-7 is "≈100×" the end of the cosine (4e-9) | lr 1e-7 as stated; our cosine ends at 1e-6 (D-C6), so 1e-7 is 10× *below* our final rate | conv layers barely move; the dense layer (SGD 0.02) carries the effect in both |
@@ -411,7 +531,8 @@ before the affected run starts.
 - **D-K3:** Boost 1.74 and OpenMPI 5.0.9 with GCC 11.5 (the paper does not give its versions);
   one MPI rank per run.
 - **D-K4:** figures are redrawn from the same quantities with this project's plotting code, not
-  with the authors' notebook; Fig. 6 and ED Fig. 7 (STDP protocols) are not reproduced.
+  with the authors' notebook. Fig. 6 and ED Fig. 7 (STDP protocols), first left out, are
+  reproduced since 2026-12-08 as experiment `stdp` (§1.7, deviations D-P1–D-P5 in §4.7).
 - **D-K5** (added before any simulation, when the build showed it): the authors' script for
   the excitatory → inhibitory connectivity (`mk_local_inh_connectivity.py`) draws it without a
   seed, so the matrix behind the paper's figure cannot be regenerated. It is drawn once here
@@ -460,6 +581,24 @@ if neither does, the swap effect's size is not reproduced here.
 
 Remaining differences from the notebook are listed in `swap/stl10-setup.md` (images from the
 validation split instead of the test loader, four networks instead of one, torchvision blur).
+
+### 4.7 STDP protocols (added 2026-12-08, before any run)
+
+- **D-P1:** the authors' `sweep_stdp*.sh` / `run_stdp*.sh` are not executed; `stdp/run.sh`
+  runs the same `mk_spikes.py` and `sim_lpl_stdp_protocol` with the same flags, one working
+  folder per run (so parallel runs never share `spikes.ras`), writing into the run folder
+  instead of `~/data/lpl/stdp`. The simulator is built with the `build_simulator.sh` toolchain
+  (Intel MPI, Boost 1.74, Auryn `36b3c197` with the D-K6 change). The authors' flag spellings
+  `--prime` and `--sparsenes` are kept; Boost's option parser resolves them as unambiguous
+  prefixes of `--primetime` and `--sparseness`.
+- **D-P2:** the first loop of `sweep_stdp.sh` is the `frequency` grid's mean-20 row with the
+  same flags; it is run once, not twice.
+- **D-P3:** seeds 124 and 125 are added to the authors' implicit 123.
+- **D-P4:** Δw is reported relative to the initial weight 0.5, as the researcher asked; the
+  paper's axis is ΔW. Signs, and so S1–S3, do not depend on the choice; the CSVs carry both.
+- **D-P5** (observation, code unchanged): `sim_lpl_stdp_protocol.cpp` parses `--tau_sigma2 20`
+  but does not pass it to `LPLConnection`, which therefore keeps its default of 300 s. Our runs
+  pass the flag as the authors did and inherit the same behaviour.
 
 ## 5. Order of work and freeze points
 

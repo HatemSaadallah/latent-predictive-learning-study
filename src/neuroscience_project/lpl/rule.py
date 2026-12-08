@@ -1,4 +1,4 @@
-"""The LPL objective and the layer-local training step (Halvagal & Zenke, 2023).
+"""Training objectives and block activities for Halvagal & Zenke (2023).
 
 Each layer minimises its own loss on its pooled output z (batch B × units M):
 
@@ -190,6 +190,14 @@ def pooled_activity(block_output: Tensor) -> Tensor:
     return block_output
 
 
+def final_block_activity(blocks: Iterable[nn.Module], inputs: Tensor) -> Tensor:
+    """Pool only the final block, keeping gradients connected across the encoder."""
+    hidden = inputs
+    for block in blocks:
+        hidden = block(hidden)
+    return pooled_activity(hidden)
+
+
 def layer_local_forward(blocks: Iterable[nn.Module], inputs: Tensor) -> list[Tensor]:
     """Every block's z, with each block's output detached before it feeds the next block."""
     activities: list[Tensor] = []
@@ -219,6 +227,38 @@ def layer_local_losses(
     ]
 
 
+def contrastive_layer_loss(first: Tensor, second: Tensor) -> LayerLoss:
+    """The authors' negative-sample objective for one layer's projected views."""
+    first = functional.normalize(first, dim=-1)
+    second = functional.normalize(second, dim=-1)
+    pull = -(first * second).sum(dim=-1).mean()
+    push = 0.5 * (_cosine_push(first) + _cosine_push(second))
+    # NegSampleBaseline uses unit pull and push weights and disables decorrelation.
+    return LayerLoss(pull, push, pull.new_zeros(()), pull + push)
+
+
+def _cosine_push(normalized: Tensor) -> Tensor:
+    batch_size = normalized.shape[0]
+    if batch_size < 2:
+        raise ValueError(f"contrastive push needs a batch of at least 2, got {batch_size}")
+    squared_similarities = (normalized @ normalized.T).square()
+    same_sample = torch.eye(batch_size, dtype=torch.bool, device=normalized.device)
+    negatives = squared_similarities.masked_fill(same_sample, 0)
+    return negatives.sum() / (batch_size * (batch_size - 1))
+
+
+def contrastive_layer_losses(
+    blocks: nn.ModuleList, projectors: nn.ModuleList, views: tuple[Tensor, Tensor]
+) -> list[LayerLoss]:
+    """Compare projected pairs independently at each block."""
+    first = layer_local_forward(blocks, views[0])
+    second = layer_local_forward(blocks, views[1])
+    return [
+        contrastive_layer_loss(projector(a), projector(b))
+        for projector, a, b in zip(projectors, first, second, strict=True)
+    ]
+
+
 def _loss_values(layer_loss: LayerLoss) -> LayerLossValues:
     return LayerLossValues(
         predictive=layer_loss.predictive.item(),
@@ -245,6 +285,13 @@ def layer_local_step(
     if config.coefficients.all_off:
         raise ValueError("cannot train with every LPL coefficient set to 0")
     layer_losses = layer_local_losses(blocks, inputs_past, inputs_now, config, positive_permutation)
+    return step_layer_losses(optimizer, layer_losses)
+
+
+def step_layer_losses(
+    optimizer: torch.optim.Optimizer, layer_losses: list[LayerLoss]
+) -> list[LayerLossValues]:
+    """Backpropagate the objective terms and return their values for monitoring."""
     summed_loss = torch.stack([layer_loss.total for layer_loss in layer_losses]).sum()
     optimizer.zero_grad()
     summed_loss.backward()

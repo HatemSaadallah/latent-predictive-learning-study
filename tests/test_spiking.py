@@ -170,6 +170,21 @@ def test_load_recording_uses_explicit_end_and_rounds_bin_count(tmp_path: Path) -
     assert recording.inputs.sum(axis=1).tolist() == [1, 0, 1]
 
 
+@pytest.mark.parametrize("trailing_bytes", [b"", b"\x00\x01"])
+def test_load_recording_rejects_truncated_input_spikes(
+    tmp_path: Path, trailing_bytes: bytes
+) -> None:
+    config = load_spiking_config(CONFIG_PATH)
+    path = tmp_path / INPUT_SPIKES
+    write_spike_file(path, 10000, [(87500, 0)])
+    with path.open("ab") as handle:
+        handle.write(trailing_bytes)
+
+    message = r"input_group\.0\.spk.*last spike timestamp 8\.75 s, expected stop 10\.0 s"
+    with pytest.raises(ValueError, match=message):
+        load_recording(tmp_path, config, end_seconds=10.0)
+
+
 def test_selectivity_is_one_for_a_neuron_wired_to_the_signal_only() -> None:
     group_weights = numpy.zeros((len(InputGroup), 2))
     group_weights[InputGroup.P1, 0] = 0.3

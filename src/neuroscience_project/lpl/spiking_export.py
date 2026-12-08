@@ -27,6 +27,7 @@ INPUT_SPIKES = "input_group.0.spk"
 EXCITATORY_SPIKES = "exc.0.spk"
 INPUT_WEIGHTS = "input_con.0.wmat"
 INHIBITORY_RATE = "inh.0.prate"
+INPUT_SPIKE_END_TOLERANCE_SECONDS = 1.0
 
 
 @dataclass(frozen=True)
@@ -37,13 +38,38 @@ class Spikes:
     units: numpy.ndarray
 
 
-def read_spikes(path: Path, start_seconds: float, stop_seconds: float) -> Spikes:
+def read_spikes(
+    path: Path, start_seconds: float, stop_seconds: float, *, check_end: bool = False
+) -> Spikes:
     """Spikes with start ≤ t < stop. Only the window is read, not the multi-gigabyte file."""
-    frames = numpy.memmap(path, dtype=SPIKE_FRAME, mode="r")
-    if frames.shape[0] == 0:
+    size = path.stat().st_size
+    frame_count, trailing_bytes = divmod(size, SPIKE_FRAME.itemsize)
+    if frame_count == 0:
+        if check_end:
+            raise ValueError(
+                f"{path}: no spike timestamp available, expected stop {stop_seconds} s"
+            )
         raise ValueError(f"{path} is empty: no Auryn header")
+    frames = numpy.memmap(path, dtype=SPIKE_FRAME, mode="r", shape=(frame_count,))
     steps_per_second = float(frames[0]["step"])
     spikes = frames[1:]
+    last_timestamp = None
+    if check_end:
+        if spikes.size == 0:
+            raise ValueError(
+                f"{path}: no spike timestamp available, expected stop {stop_seconds} s"
+            )
+        last_timestamp = int(spikes[-1]["step"]) / steps_per_second
+        if last_timestamp < stop_seconds - INPUT_SPIKE_END_TOLERANCE_SECONDS:
+            raise ValueError(
+                f"{path} is truncated: last spike timestamp {last_timestamp} s, "
+                f"expected stop {stop_seconds} s"
+            )
+    if trailing_bytes:
+        message = f"{path} ends with an incomplete Auryn spike frame"
+        if last_timestamp is not None:
+            message += f": last spike timestamp {last_timestamp} s, expected stop {stop_seconds} s"
+        raise ValueError(message)
     # bisect touches about 30 frames; numpy.searchsorted would first convert the whole column.
     steps = spikes["step"]
     first = bisect.bisect_left(steps, math.ceil(start_seconds * steps_per_second))
@@ -99,8 +125,9 @@ def load_recording(
     stop = config.simulated_seconds if end_seconds is None else end_seconds
     start = stop - analysis.window_seconds
     bin_count = round(analysis.window_seconds / analysis.bin_seconds)
+    # Input neurons keep firing even when the excitatory population goes silent.
+    inputs = read_spikes(simulation_dir / INPUT_SPIKES, start, stop, check_end=True)
     excitatory = read_spikes(simulation_dir / EXCITATORY_SPIKES, start, stop)
-    inputs = read_spikes(simulation_dir / INPUT_SPIKES, start, stop)
     input_groups = inputs.units // network.population_size
     weights = csr_matrix(mmread(simulation_dir / INPUT_WEIGHTS)).toarray()
     return SpikingRecording(

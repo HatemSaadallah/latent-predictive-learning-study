@@ -73,3 +73,10 @@
 - Write down every deviation from the plan and from any paper being reproduced.
 - Decisions that belong to the researcher (budget, metric, data, base model, licence) are asked, never assumed.
 <!-- rlab:rules:end -->
+
+## Orchestration & Agent Routing
+- **Role separation:** The lead agent (Agy) is strictly the **orchestrator, manager, and auditor** — do NOT implement code, experiments, or write-ups yourself. Delegate all implementation and writing to external agents and subagents with clean, non-overlapping file boundaries, then audit diffs and verify gates.
+- **Claude (`claude -p --model claude-opus-5-5` + Claude subagents):** Always use `claude-opus-5-5`, and leverage Claude subagents (`--agents` / parallel Claude workers) for multi-part implementation, pre-registration, write-ups, notebooks, and presentation updates.
+- **Codex (`codex exec -m gpt-6.2-sol`):** Always use `gpt-6.2-sol` for PyTorch/ML implementation, adversarial numerical/code audits, and strict test/lint/type verification.
+- **Token & quota discipline:** Keep a usage ledger; route routine HPC queue monitoring and quick read-only lookups to lightweight `flash_lite`/`flash` subagents or direct SSH checks (0 Opus/Sol spend).
+- **Compute policy:** HPC only (`hatem-hpc` and `nour-hpc` via SSH aliases, respecting the 2-running-jobs / 12-CPU / 2-GPU-slice per-user cap and per-user disk quotas). Never use Hugging Face Jobs credits.

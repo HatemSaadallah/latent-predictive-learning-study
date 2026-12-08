@@ -19,11 +19,13 @@ from neuroscience_project.lpl.convnet_config import load_convnet_config
 from neuroscience_project.lpl.convnet_train import (
     EpochMeans,
     Network,
+    build_network,
     build_optimizer,
     save_checkpoint,
     train_epoch,
+    train_step,
 )
-from neuroscience_project.lpl.rule import Ablation, layer_local_forward
+from neuroscience_project.lpl.rule import Ablation, layer_local_forward, lpl_layer_loss
 
 CONFIG_PATH = Path("research/experiments/convnet/config.yaml")
 # Conv weights plus biases of the eight VGG-11 blocks.
@@ -97,8 +99,72 @@ def test_shuffled_condition_uses_full_lpl_coefficients() -> None:
 
 
 def test_baseline_conditions_have_no_lpl_loss() -> None:
-    for condition in (Condition.SUPERVISED, Condition.RANDOM_INIT, Condition.PIXELS):
+    baselines = (
+        Condition.SUPERVISED,
+        Condition.SUPERVISED_E2E,
+        Condition.CONTRASTIVE,
+        Condition.RANDOM_INIT,
+        Condition.PIXELS,
+    )
+    for condition in baselines:
         assert condition.ablation() is None
+
+
+@pytest.mark.parametrize("condition", [Condition.LPL_E2E, Condition.SUPERVISED_E2E])
+def test_end_to_end_step_backpropagates_only_the_block_eight_loss(condition: Condition) -> None:
+    config = load_convnet_config(CONFIG_PATH).with_overrides(condition, seeds=[0])
+    torch.manual_seed(0)
+    device = torch.device("cpu")
+    network = build_network(condition, device)
+    optimizer = torch.optim.SGD(parameter_groups(network.modules()), lr=0.0)
+    views = _views(4, seed=1)
+    labels = torch.arange(4)
+
+    values = train_step(network, optimizer, (views, labels), config, device)
+    first_conv_weight = next(network.blocks[0].parameters())
+    gradient = first_conv_weight.grad
+    assert gradient is not None
+    assert torch.count_nonzero(gradient)
+    optimizer.zero_grad()
+
+    encoder = nn.Sequential(*network.blocks)
+    first = encoder(views[0]).mean(dim=(2, 3))
+    second = encoder(views[1]).mean(dim=(2, 3))
+    if condition.uses_labels:
+        assert network.heads is not None and len(network.heads) == 1
+        head = network.heads[0]
+        expected = 0.5 * (
+            functional.cross_entropy(head(first), labels)
+            + functional.cross_entropy(head(second), labels)
+        )
+        assert set(values) == {"train/ce_l8"}
+        total_key = "train/ce_l8"
+    else:
+        lpl_config = config.lpl_config()
+        assert lpl_config is not None
+        expected = lpl_layer_loss(first, second, lpl_config).total
+        assert set(values) == {"train/pred_l8", "train/hebb_l8", "train/decorr_l8", "train/loss_l8"}
+        total_key = "train/loss_l8"
+    expected.backward()
+    assert values[total_key] == pytest.approx(expected.item())
+    torch.testing.assert_close(first_conv_weight.grad, gradient)
+
+
+def test_contrastive_step_trains_every_block_and_projection_head() -> None:
+    config = load_convnet_config(CONFIG_PATH).with_overrides(Condition.CONTRASTIVE, seeds=[0])
+    torch.manual_seed(0)
+    device = torch.device("cpu")
+    network = build_network(config.condition, device)
+    optimizer = build_optimizer(network, config.training)
+    labels = torch.arange(4)
+    values = train_step(network, optimizer, (_views(4, seed=1), labels), config, device)
+
+    assert set(values) == {
+        f"train/{term}_l{block}" for block in range(1, 9) for term in ("pull", "push", "loss")
+    }
+    assert network.heads is not None and len(network.heads) == 8
+    for modules in (network.blocks, network.heads):
+        assert all(next(module.parameters()) in optimizer.state for module in modules)
 
 
 def test_supervised_step_keeps_each_heads_gradient_in_its_block() -> None:

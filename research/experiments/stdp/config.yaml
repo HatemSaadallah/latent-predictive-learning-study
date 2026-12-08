@@ -1,0 +1,59 @@
+# STDP induction protocols (Fig. 6, ED Fig. 7), plan §1.7 and criteria S1-S3 in §2.6.
+# The authors' sim_lpl_stdp_protocol and mk_spikes.py are run unchanged; every simulator value
+# below is copied from run_stdp.sh / run_stdp_long.sh and every grid from sweep_stdp.sh /
+# sweep_stdp_long.sh at the commit named here. Frozen 2026-12-08, before any run.
+# Schema: src/neuroscience_project/lpl/stdp_config.py.
+
+# 123 is the simulator's default seed, which the authors' scripts use; 124-125 added (D-P3).
+seeds: [123, 124, 125]
+
+sources:
+  official_repository: https://github.com/fmi-basel/latent-predictive-learning
+  official_commit: 0210f55d72f1
+  auryn_repository: https://github.com/fzenke/auryn
+  auryn_commit: 36b3c197
+
+# Flags of run_stdp.sh, in its order. The simulator reads --tau_sigma2 but never passes it to
+# LPLConnection (D-P5); it is kept because the authors pass it.
+simulator:
+  prime: 0.0
+  simtime: 200
+  sparseness: 1.0
+  wext: 0.5          # also the initial weight of every input (constant init, sparseness 1)
+  wee: 0.0
+  psize: 100         # number of presynaptic inputs = rows of input_con.0.wmat
+  plen: 4
+  tau_mean: 600
+  tau_sigma2: 20
+  lambda: 1
+  eta: 5.0e-3
+
+# mk_spikes.py: 100 pairings; input j fires at t_pair + linspace(-interval, interval, psize)[j].
+pairings: 100
+
+grids:
+  # sweep_stdp.sh, second loop (its first loop is the mean-20 row, D-P2). Interval: the
+  # mk_spikes.py default, 20 ms.
+  frequency:
+    interval_seconds: 20.0e-3
+    frequencies_hz: [0.1, 1, 5, 10, 20, 30, 40, 50]
+    initial_means: [0, 20, 50]
+    initial_sigma2s: [0.1]
+  # sweep_stdp_long.sh: 50 ms interval at 10 Hz.
+  long:
+    interval_seconds: 50.0e-3
+    frequencies_hz: [10]
+    initial_means: [0, 5, 10, 12, 15, 20, 30]
+    initial_sigma2s: [0.0, 0.001, 0.005, 0.01, 0.1, 0.2, 1.0, 100]
+
+# Criteria S1-S3, plan §2.6. Weight changes are relative to wext.
+analysis:
+  no_change_tolerance: 0.01
+  causal_band_ms: [5, 20]
+  anticausal_band_ms: [-40, -20]
+  pair_offset_ms: 10
+  high_frequency_hz: 20       # S2: potentiation at both timings for every rate >= this
+  low_frequency_hz: 1         # S2: depression of anti-causal pairs for every rate <= this
+  s1: {grid: long, frequency_hz: 10, initial_mean: 20, initial_sigma2: 0.1}
+  s2: {grid: frequency, initial_mean: 20, initial_sigma2: 0.1}
+  s3: {grid: frequency, low_mean: 0, high_mean: 50, initial_sigma2: 0.1}

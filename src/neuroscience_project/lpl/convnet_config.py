@@ -150,7 +150,7 @@ class ConvNetConfig(BaseModel):
 
     @model_validator(mode="after")
     def _check_labels(self) -> "ConvNetConfig":
-        if self.condition is Condition.SUPERVISED and not self.data.dataset.pretraining_has_labels:
+        if self.condition.uses_labels and not self.data.dataset.pretraining_has_labels:
             raise ValueError(
                 f"{self.data.dataset} pretrains on unlabeled images: no {self.condition}"
             )

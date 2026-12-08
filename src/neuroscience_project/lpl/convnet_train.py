@@ -1,4 +1,4 @@
-"""One training epoch of the layer-local conv net, for any trained condition."""
+"""One training epoch of the VGG-11 conv net, for any trained condition."""
 
 import math
 from collections.abc import Iterable
@@ -12,6 +12,7 @@ from torch.utils.data import DataLoader
 from neuroscience_project.lpl.convnet import (
     Condition,
     classifier_heads,
+    contrastive_projectors,
     lpl_step,
     parameter_groups,
     supervised_step,
@@ -20,7 +21,11 @@ from neuroscience_project.lpl.convnet import (
 from neuroscience_project.lpl.convnet_config import ConvNetConfig, TrainingSettings
 from neuroscience_project.lpl.data import loader_generator, seed_data_loader_worker
 from neuroscience_project.lpl.image_data import pretrain_pairs
-from neuroscience_project.lpl.rule import LayerLossValues
+from neuroscience_project.lpl.rule import (
+    LayerLossValues,
+    contrastive_layer_losses,
+    step_layer_losses,
+)
 from neuroscience_project.lpl.run_setup import atomic_torch_save
 
 TRAIN_PREFIX = "train"
@@ -31,7 +36,7 @@ PairBatch = tuple[tuple[Tensor, Tensor], Tensor]
 
 @dataclass(frozen=True)
 class Network:
-    """The conv blocks and, for the supervised baseline only, their linear heads."""
+    """The conv blocks and any classifier or projection heads used for training."""
 
     blocks: nn.ModuleList
     heads: nn.ModuleList | None
@@ -45,7 +50,11 @@ class Network:
 def build_network(condition: Condition, device: torch.device, conv_bias: bool = True) -> Network:
     """A freshly initialised network for a condition, from the current global seed."""
     blocks = vgg11_blocks(conv_bias).to(device)
-    heads = classifier_heads().to(device) if condition is Condition.SUPERVISED else None
+    heads = None
+    if condition.uses_labels:
+        heads = classifier_heads(end_to_end=condition.end_to_end).to(device)
+    if condition is Condition.CONTRASTIVE:
+        heads = contrastive_projectors(conv_bias).to(device)
     return Network(blocks, heads)
 
 
@@ -110,9 +119,9 @@ class EpochMeans:
         return {name: total / self.samples for name, total in self.sums.items()}
 
 
-def lpl_values(layer_losses: list[LayerLossValues]) -> dict[str, float]:
+def lpl_values(layer_losses: list[LayerLossValues], first_block: int = 1) -> dict[str, float]:
     values: dict[str, float] = {}
-    for block, losses in enumerate(layer_losses, start=1):
+    for block, losses in enumerate(layer_losses, start=first_block):
         values[f"{TRAIN_PREFIX}/pred_l{block}"] = losses.predictive
         values[f"{TRAIN_PREFIX}/hebb_l{block}"] = losses.hebbian
         values[f"{TRAIN_PREFIX}/decorr_l{block}"] = losses.decorrelation
@@ -120,8 +129,20 @@ def lpl_values(layer_losses: list[LayerLossValues]) -> dict[str, float]:
     return values
 
 
-def supervised_values(block_losses: list[float]) -> dict[str, float]:
-    return {f"{TRAIN_PREFIX}/ce_l{block}": loss for block, loss in enumerate(block_losses, start=1)}
+def supervised_values(block_losses: list[float], first_block: int = 1) -> dict[str, float]:
+    return {
+        f"{TRAIN_PREFIX}/ce_l{block}": loss
+        for block, loss in enumerate(block_losses, start=first_block)
+    }
+
+
+def contrastive_values(layer_losses: list[LayerLossValues]) -> dict[str, float]:
+    values: dict[str, float] = {}
+    for block, losses in enumerate(layer_losses, start=1):
+        values[f"{TRAIN_PREFIX}/pull_l{block}"] = losses.predictive
+        values[f"{TRAIN_PREFIX}/push_l{block}"] = losses.hebbian
+        values[f"{TRAIN_PREFIX}/loss_l{block}"] = losses.total
+    return values
 
 
 def train_step(
@@ -134,18 +155,38 @@ def train_step(
     """One optimiser step of the configured condition; returns its named losses."""
     (first_view, second_view), labels = batch
     views = (first_view.to(device, non_blocking=True), second_view.to(device, non_blocking=True))
-    if network.heads is not None:
+    condition = config.condition
+    first_block = len(network.blocks) if condition.end_to_end else 1
+    if condition.uses_labels:
+        if network.heads is None:
+            raise ValueError(f"{condition} requires classifier heads")
         labels_on_device = labels.to(device, non_blocking=True)
         block_losses = supervised_step(
-            network.blocks, network.heads, optimizer, views, labels_on_device
+            network.blocks,
+            network.heads,
+            optimizer,
+            views,
+            labels_on_device,
+            end_to_end=condition.end_to_end,
         )
-        return supervised_values(block_losses)
+        return supervised_values(block_losses, first_block)
+    if condition is Condition.CONTRASTIVE:
+        if network.heads is None:
+            raise ValueError(f"{condition} requires projection heads")
+        layer_losses = contrastive_layer_losses(network.blocks, network.heads, views)
+        return contrastive_values(step_layer_losses(optimizer, layer_losses))
     lpl_config = config.lpl_config()
     if lpl_config is None:
         raise ValueError(f"condition {config.condition} has no training step")
-    shuffle = config.condition.shuffles_positives
-    layer_losses = lpl_step(network.blocks, optimizer, views, lpl_config, shuffle)
-    return lpl_values(layer_losses)
+    layer_losses = lpl_step(
+        network.blocks,
+        optimizer,
+        views,
+        lpl_config,
+        condition.shuffles_positives,
+        end_to_end=condition.end_to_end,
+    )
+    return lpl_values(layer_losses, first_block)
 
 
 def train_epoch(

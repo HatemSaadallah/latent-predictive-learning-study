@@ -8,6 +8,8 @@ from neuroscience_project.lpl.rule import (
     LPLCoefficients,
     LPLConfig,
     TemporalTarget,
+    contrastive_layer_loss,
+    contrastive_layer_losses,
     decorrelation_loss,
     hebbian_variance_loss,
     layer_local_losses,
@@ -285,3 +287,32 @@ def test_layer_local_step_rejects_all_zero_coefficients() -> None:
     config = LPLConfig(coefficients=LPLCoefficients(0.0, 0.0, 0.0))
     with pytest.raises(ValueError, match="every LPL coefficient"):
         layer_local_step(blocks, optimizer, images, other_view, config)
+
+
+def test_contrastive_loss_matches_the_official_cosine_objective() -> None:
+    first = torch.tensor([[2.0, 0.0], [1.0, 1.0], [0.0, 3.0]], dtype=torch.float64)
+    second = torch.tensor([[0.0, 5.0], [0.0, 2.0], [-4.0, 4.0]], dtype=torch.float64)
+    loss = contrastive_layer_loss(first, second)
+    # Positive cosines: 0, 1/sqrt(2), 1/sqrt(2). The sums of squared cosines
+    # across unordered negative pairs are 1 and 2, respectively.
+    expected_pull = -(2 * 2**-0.5) / 3
+    expected_push = 0.5 * (1 / 3 + 2 / 3)
+    assert loss.predictive.item() == pytest.approx(expected_pull)
+    assert loss.hebbian.item() == pytest.approx(expected_push)
+    assert loss.decorrelation.item() == 0
+    assert loss.total.item() == pytest.approx(expected_pull + expected_push)
+
+
+def test_contrastive_final_block_loss_keeps_gradients_in_its_block() -> None:
+    torch.manual_seed(0)
+    blocks = nn.ModuleList([nn.Linear(3, 4), nn.Linear(4, 4)])
+    projectors = nn.ModuleList([nn.Linear(4, 3), nn.Linear(4, 3)])
+    views = (torch.randn(4, 3), torch.randn(4, 3))
+    losses = contrastive_layer_losses(blocks, projectors, views)
+
+    losses[-1].total.backward()
+
+    assert all(gradient is None for gradient in _block_gradients(blocks[0]))
+    assert all(gradient is None for gradient in _block_gradients(projectors[0]))
+    for module in (blocks[1], projectors[1]):
+        assert all(torch.count_nonzero(gradient) for gradient in _cloned_gradients(module))

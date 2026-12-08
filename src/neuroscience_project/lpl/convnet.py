@@ -1,14 +1,13 @@
-"""The layer-local VGG-11 conv net of Halvagal & Zenke (2023) and its training conditions.
+"""The VGG-11 conv net of Halvagal & Zenke (2023) and its training conditions.
 
-The network is the official `VGG11Encoder` in its layer-local form (Supp. Note S5,
-`models/encoders.py`): the eight VGG-11 conv blocks `Conv3x3 -> ReLU -> [MaxPool 2x2]`, no
-batch norm, no dropout, no fully connected layers, default PyTorch init. Every block is
-trained in parallel on its own loss at its pooled output z^(l); `rule.layer_local_forward`
-detaches each block's output before the next block sees it.
+The official `VGG11Encoder` uses eight `Conv3x3 -> ReLU -> [MaxPool 2x2]` blocks with
+default PyTorch init. Layer-local training applies a loss at each pooled output z^(l) and
+detaches the input to each subsequent block. End-to-end training backpropagates the loss
+at z^(8) through the entire encoder.
 
-The conditions are the paper's ablations (ED Fig. 9) plus the baselines of plan §1.2. The
-supervised baseline is the code's `SupervisedBaseline`: one linear head per block on z^(l),
-cross-entropy averaged over the two views, with the same detaching between blocks.
+Supervised training uses a linear classifier at each trained output and averages the
+cross-entropy over both views. The layer-local contrastive baseline uses a projector at
+each block.
 """
 
 import math
@@ -24,8 +23,11 @@ from neuroscience_project.lpl.rule import (
     Ablation,
     LayerLossValues,
     LPLConfig,
+    final_block_activity,
     layer_local_forward,
     layer_local_step,
+    lpl_layer_loss,
+    step_layer_losses,
 )
 
 IMAGE_CHANNELS = 3
@@ -46,6 +48,9 @@ class Condition(StrEnum):
     # Full LPL, but view 2 is permuted within the batch in the predictive term.
     LPL_SHUFFLED = "lpl_shuffled"
     SUPERVISED = "supervised"
+    LPL_E2E = "lpl_e2e"
+    SUPERVISED_E2E = "supervised_e2e"
+    CONTRASTIVE = "contrastive"
     # The network at its seeded initialisation, never trained (not in the paper).
     RANDOM_INIT = "random_init"
     # No network: the probe reads the normalised pixels.
@@ -63,10 +68,19 @@ class Condition(StrEnum):
     def shuffles_positives(self) -> bool:
         return self is Condition.LPL_SHUFFLED
 
+    @property
+    def end_to_end(self) -> bool:
+        return self in (Condition.LPL_E2E, Condition.SUPERVISED_E2E)
+
+    @property
+    def uses_labels(self) -> bool:
+        return self in (Condition.SUPERVISED, Condition.SUPERVISED_E2E)
+
     def ablation(self) -> Ablation | None:
         """The LPL coefficient setting of an LPL condition; None for the others."""
         by_condition = {
             Condition.LPL: Ablation.LPL,
+            Condition.LPL_E2E: Ablation.LPL,
             Condition.PRED_OFF: Ablation.PRED_OFF,
             Condition.HEBB_OFF: Ablation.HEBB_OFF,
             Condition.DECORR_OFF: Ablation.DECORR_OFF,
@@ -94,9 +108,25 @@ def vgg11_blocks(conv_bias: bool = True) -> nn.ModuleList:
     return nn.ModuleList(blocks)
 
 
-def classifier_heads() -> nn.ModuleList:
-    """The supervised baseline's linear read-out of every block's z^(l)."""
-    return nn.ModuleList([nn.Linear(channels, NUM_CLASSES) for channels in VGG11_CHANNELS])
+def classifier_heads(*, end_to_end: bool = False) -> nn.ModuleList:
+    """Linear read-outs for the blocks that receive a supervised objective."""
+    channels = VGG11_CHANNELS[-1:] if end_to_end else VGG11_CHANNELS
+    return nn.ModuleList([nn.Linear(count, NUM_CLASSES) for count in channels])
+
+
+def contrastive_projectors(bias: bool) -> nn.ModuleList:
+    """The official VGG projectors, with hidden width 2048 and output width 256."""
+    return nn.ModuleList(
+        [
+            nn.Sequential(
+                nn.Linear(channels, 2048, bias=bias),
+                nn.ReLU(inplace=True),
+                nn.Linear(2048, 256, bias=bias),
+                nn.ReLU(inplace=True),
+            )
+            for channels in VGG11_CHANNELS
+        ]
+    )
 
 
 def parameter_groups(modules: Iterable[nn.Module]) -> list[dict[str, list[nn.Parameter] | float]]:
@@ -153,9 +183,16 @@ def lpl_step(
     views: tuple[Tensor, Tensor],
     config: LPLConfig,
     shuffle_positives: bool,
+    *,
+    end_to_end: bool = False,
 ) -> list[LayerLossValues]:
-    """One layer-local LPL step on a batch of view pairs; returns every block's losses."""
+    """One LPL step on a batch of view pairs."""
     first_view, second_view = views
+    if end_to_end:
+        first = final_block_activity(blocks, first_view)
+        second = final_block_activity(blocks, second_view)
+        loss = lpl_layer_loss(first, second, config)
+        return step_layer_losses(optimizer, [loss])
     permutation = None
     if shuffle_positives:
         # As in the code: one permutation per step, shared by all blocks.
@@ -169,10 +206,16 @@ def supervised_step(
     optimizer: torch.optim.Optimizer,
     views: tuple[Tensor, Tensor],
     labels: Tensor,
+    *,
+    end_to_end: bool = False,
 ) -> list[float]:
-    """One layer-local supervised step; returns every block's cross-entropy."""
-    first_activities = layer_local_forward(blocks, views[0])
-    second_activities = layer_local_forward(blocks, views[1])
+    """One supervised step, returning cross-entropy for the trained blocks."""
+    if end_to_end:
+        first_activities = [final_block_activity(blocks, views[0])]
+        second_activities = [final_block_activity(blocks, views[1])]
+    else:
+        first_activities = layer_local_forward(blocks, views[0])
+        second_activities = layer_local_forward(blocks, views[1])
     block_losses = []
     for head, first, second in zip(heads, first_activities, second_activities, strict=True):
         first_loss = functional.cross_entropy(head(first), labels)

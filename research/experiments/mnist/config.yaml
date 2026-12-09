@@ -1,0 +1,42 @@
+# MNIST toy digits (Supp. Note S4; the notebook's own title says "Figure S2"), plan §1.9 and
+# criteria M1-M2 in §2.8. Every value is copied from `notebooks/S2 - Toy digits.ipynb` at
+# official commit 0210f55 unless its comment says otherwise. Frozen 2026-12-09, before any run.
+# Schema: src/neuroscience_project/lpl/mnist_config.py.
+
+# The notebook repeats each condition 10 times, unseeded; 4 explicit seeds here (D-M1).
+seeds: [0, 1, 2, 3]
+
+data:
+  # torchvision MNIST; fetched once with `mnist_run --download` on a machine with internet.
+  root: data/mnist
+  # Notebook: fives are label 0, sixes label 1.
+  digits: [5, 6]
+  # First 1000 of each class are trained on, the last 1000 are the test set (D-M2).
+  images_per_digit: 1000
+  # Oja's input centre: mean of get_init_batch(2000).
+  centre_batch: 2000
+
+training:
+  batch_size: 200
+  steps: 1000
+  learning_rate: 1.0e-2
+  # LPL and Pred. off: SGD weight decay 1.5e-1. Oja is run with weight_decay=0 in the
+  # notebook; its manual update has no decay term here either.
+  weight_decay: 1.5e-1
+  # The notebook's hebbian_loss: −log(var + 1e-8).
+  variance_epsilon: 1.0e-8
+  log_every: 10
+
+# The notebook's `algos`; the random-weight neuron is always measured as well.
+conditions: [lpl, pred_off, oja]
+sequences: [location, digit]
+
+# Criteria M1-M2, plan §2.8.
+analysis:
+  preference_ratio: 2.0
+  random_margin: 0.1
+  sequence_tolerance: 0.1
+
+smoke:
+  seeds: [0]
+  steps: 20

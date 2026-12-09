@@ -23,6 +23,7 @@ HEAD `0210f55d72f1`) for what was run.
 | CIFAR-10 cutoffs (asked after check 001) | **Approved as proposed**: C1–C7, C1q (59.4 ± 3 pp) and C5b in §2.2 |
 | Seed aggregation (asked after check 001) | **All-seed separation**: a CIFAR-10 difference is claimed only if the mean gap exceeds the margin and every seed agrees; toy criteria use the 10-seed mean per grid point |
 | Expanded scope (2026-12-08) | **Researcher request**: add CIFAR-10 end-to-end LPL, end-to-end supervised and layer-local contrastive (§1.6, E1–E3), the STDP induction protocols of Fig. 6 / ED Fig. 7 (§1.7, S1–S3), and a 3D Shapes placeholder (§1.8). The cutoffs E1–E3 and S1–S3 were proposed by the agent from the researcher's outline and are frozen here before any of these runs; the researcher has not reviewed the exact numbers |
+| Batch C (2026-12-09) | **Orchestrating brief**: specify 3D Shapes (§1.8, D1–D3; 78 epochs, seeds 0–3) and add Supp. Note S4, MNIST toy digits (§1.9, M1–M2; seeds 0–3). Cutoffs proposed by the agent and frozen before any of these runs; not reviewed by the researcher. The 78-epoch budget differs from the notebook's 400 epochs (D-H1) and awaits the researcher's confirmation |
 
 These answers override the earlier wording of three downstream cards: r0006 ("45k/5k" →
 40k/10k), r0009 ("small VGG-style net" → full VGG-11 conv stack) and r0010 ("fit 8 GB" → time
@@ -300,15 +301,104 @@ the authors' `make`, whose paths do not exist on the HPC (D-P1).
   change, which is ΔW / 0.5 (D-P4).
 - **Compute:** one CPU job on `stud` (4 CPUs, 8 GB, 1 h), 240 simulations of a single neuron.
 
-### 1.8 3D Shapes (ED Figs 4–5) — placeholder (added 2026-12-08)
+### 1.8 3D Shapes (ED Figs 4–5) — experiment `shapes3d` (added 2026-12-08, specified 2026-12-09)
 
-In scope at the researcher's request of 2026-12-08, but **not specified yet**: the protocol
-will be copied from the authors' `notebooks/E5 - 3D shapes.ipynb` and `prepare_3dshapes.sh`
-(official `0210f55`) once they have been read, and criteria will be added as §2.7 before any
-run. What the paper reports (N§4): 17-frame clips with one factor changing at a time, LPL object
-classification close to 100 %, Kim & Mnih disentanglement LPL 95.0 ± 0.8 % vs pixels
-93.0 ± 0.0 %, and an RSM that recovers the transition topology (Pred. off: diagonal). No run
-starts before this section names the data, network, conditions, seeds, metrics and budget.
+Specified on 2026-12-09, before any 3D Shapes code ran, from the authors'
+`notebooks/E5 - 3D shapes.ipynb` and `datasets/shapes3d_datamodule.py` (official `0210f55`).
+The notebook's own title says "Extended Data Figures 5 and 6"; the published numbering is
+ED Figs 4–5 (D-H6). The code is owned by the Codex track (`shapes3d*` files); this section is
+what that code must implement.
+
+- **Data:** DeepMind's `3dshapes.h5`, 480 000 RGB images of 64 × 64 px with six factors
+  (floor hue 10, wall hue 10, object hue 10, scale 8, shape 4, orientation 15 values), fetched
+  by the authors' `prepare_3dshapes.sh`. Pixels are scaled to [0, 1] and standardised per
+  channel (D-H3). Labels as `_create_labels`: hues `⌊10·v⌋`; scale and orientation digitised on
+  `linspace(0.75, 1.25, 8)` and `linspace(−30, 30, 15)`; shape as is.
+- **Sequences:** `datasets/sequence_generator.py` writes `indexed_trajectories.npy`, a long
+  concatenation of **17-frame gradual trajectories** in which one factor at a time steps to a
+  neighbouring value, with the hue values randomly permuted first (`permutations.npy`;
+  `shuffled_colors = True`) so that "neighbouring" hues are not neighbouring colours. The index
+  list is cut into blocks of 1 025 consecutive frames; a training sample is one random block,
+  giving 1 024 pairs (frame t, frame t + 1). The last 30 blocks are held out: blocks −30…−11
+  are validation and −10…−1 test (10 240 frames). One epoch is 999 steps. The generator's seed
+  and output files are recorded with their hashes.
+- **Network:** the layer-local VGG-11 conv stack of §1.2 (8 blocks, every block detached),
+  64 × 64 input; final features = the last block's pooled 512-d output (what `network(ims)[0]`
+  returns in the notebook; the Codex owner checks this against `models/networks.py`).
+  Optimiser and schedule as §1.2 except **lr 1e-5** (the notebook's command line).
+- **Conditions** (the notebook's three commands plus its pixel baseline):
+
+  | Condition | Command (notebook) | Trained |
+  |---|---|---|
+  | `LPL` | `--dataset shapes3d --learning_rate 1e-5` | yes |
+  | `Pred. off` | same, `--pull_coeff 0.0` | yes |
+  | `Random` | `--learning_rate 0.0 --max_steps 1` | no (initial weights of the same seed) |
+  | `Pixels` | `FlatView`: the standardised image flattened to 12 288 values | no |
+
+- **Budget:** **78 epochs (≈ 78 000 steps, matching Table S3)** per trained run. The
+  notebook's command line says `--max_epochs 400` (≈ 400 000 steps); the 78-epoch budget was
+  set by the orchestrating brief of 2026-12-09 and is listed as D-H1 for the researcher to
+  confirm before launch.
+- **Seeds:** 0–3 (n = 4) for every condition; `Pixels` is deterministic, so its seeds differ
+  only in the evaluation's random batches.
+- **Metrics** (all on the final networks, after training; computed once per seed):
+  1. **Shape readout:** multinomial logistic regression on the final features of the 10 240
+     held-out test frames, `shape` label (4 classes), **stratified 10-fold cross-validation**;
+     reported: mean accuracy over folds. Feature standardisation is fitted inside each
+     training fold only.
+  2. **Kim & Mnih disentanglement** as the notebook's `evaluate_network`: feature variances from
+     100 random batches of 4 000 images; majority-vote classifier from batches of 4 000 with one
+     factor fixed (10 examples per factor value); test on fresh batches; `num_reps = 10`
+     repetitions; both the lenient score and the notebook's strict score (one feature per
+     factor value) are reported, the lenient score is judged.
+  3. **Cosine RSMs** per factor as `get_averaged_rdm`: features centred by the dataset mean,
+     cosine similarity between the values of one factor with the others fixed, 100 batches × 11
+     repetitions; compared with the empirical one-step transition matrix of
+     `indexed_trajectories.npy` in the same (unpermuted) index order.
+  Descriptive only: the PCA manifold plots and the per-factor scatter plots.
+- **Figures:** RSMs (6 factors × 4 conditions, permuted order as the notebook), transition
+  matrices, disentanglement bars with every seed, shape-readout bars.
+
+### 1.9 Supp. Note S4: MNIST toy digits — experiment `mnist` (added 2026-12-09)
+
+Added 2026-12-09, before any run, from the authors' `notebooks/S2 - Toy digits.ipynb`
+(official `0210f55`; the notebook calls its panel "Figure S2", the brief "Supp. Note S4",
+D-M6). Code: `lpl/mnist_{config,run,figures}.py`, run by `mnist/run.sh` from `mnist/config.yaml`.
+
+- **Data:** MNIST digits 5 (label 0) and 6 (label 1), pixels in [0, 1] (no normalisation). The
+  first 1 000 images of each class in MNIST's training file are trained on; the last 1 000 of
+  each are the test images (disjoint; D-M2). Each input is a blank **56 × 56 canvas** with one
+  digit in the **top-left or bottom-right quadrant** (3 136 inputs).
+- **Network:** one linear neuron, `nn.Linear(3136, 1, bias=False)`, default PyTorch init.
+- **Temporal sequences:** B = 200 parallel chains, a new frame every step.
+
+  | Sequence | Constant along a chain (slow) | Redrawn every frame (fast) |
+  |---|---|---|
+  | `location` ("Loc. seq.") | the quadrant | the digit: a random training image of either class, distinct within the batch |
+  | `digit` ("Dig. seq.") | the class | the exemplar (random, same class, distinct within the batch) and the quadrant (random) |
+
+  Any single frame has the same distribution in both sequences (a random digit at a random
+  quadrant); only the order of frames differs.
+- **Conditions** (plain SGD, lr 1e-2, 1 000 steps, batch 200):
+
+  | Condition | Update |
+  |---|---|
+  | `LPL` | `MSE(y(t), SG(y(t−1))) − log(var_b y(t) + 1e-8)`, SGD weight decay 0.15, via `rule.lpl_layer_loss` (`STOP_GRADIENT_PAST`, coefficients 1, 1, 0) |
+  | `Pred. off` | Hebbian term only, weight decay 0.15 |
+  | `Oja` | `ΔW = lr · mean_b[y (x − y W)]` on inputs centred by the mean of 2 000 random canvases, no decay |
+  | `Random` | initial weights, not trained (the same weights the trained runs of that seed start from) |
+
+- **Seeds:** 0–3 (n = 4) for every condition and sequence. Each seed fixes the initial weights
+  and the frame stream, shared by all conditions of that seed (paired design, D-M4).
+- **Metrics** (after training, on the test images): **location selectivity**
+  `|⟨y⟩_top-left − ⟨y⟩_bottom-right| / (y_max − y_min)` over all 2 000 test digits placed at
+  each quadrant, and **digit selectivity** the same between all fives and all sixes, each at
+  both quadrants (the notebook's `location_sensitivity` / `digit_sensitivity`). Logged:
+  `|mean_b y|` every 10 steps, and the final 56 × 56 weight map.
+- **Figures:** the notebook's `MNIST_selectivity_full` (location and digit selectivity per rule ×
+  sequence plus random; mean ± s.e.m., every seed drawn) and the weight maps of seed 0.
+- **Compute:** CPU only, 28 runs of a 3 136-weight neuron; one `stud` CPU job (2 CPUs, 4 GB,
+  ≤ 30 min) or the laptop.
 
 ## 2. Hypotheses and falsification criteria (approved by the researcher)
 
@@ -424,6 +514,42 @@ Notes fixed before running: the 0.1 Hz runs contain only 20 pairings, because 10
 mean in S3 averages Δw over all 100 inputs. Whether the published Fig. 6b–d use mean 0 / 20 / 50
 exactly is not stated; S3 tests the direction of the effect, not a panel's values.
 
+### 2.7 3D Shapes (§1.8; 78 epochs; seeds 0–3; final features)
+
+Written 2026-12-09, before any 3D Shapes code or run. The cutoffs are the agent's reading of
+the paper's numbers (N§4: shape classification "close to 100 %", Kim & Mnih LPL 95.0 ± 0.8 % vs
+pixels 93.0 ± 0.0 %, Pred. off RSM diagonal); the researcher has not reviewed them. The §2
+rule applies: a difference is claimed only if it exceeds the margin **and** holds in every seed.
+
+| ID | Claim (paper) | Supported if | Falsified if |
+|---|---|---|---|
+| **D1** | LPL features make object shape linearly decodable (ED Fig. 4) | LPL 10-fold CV shape accuracy ≥ 0.95 in every seed, **and** ≥ Random's + 5 pp in every seed | either part fails in any seed |
+| **D2** | LPL features are more disentangled than pixels (ED Fig. 5; 95.0 vs 93.0) | LPL Kim & Mnih score > Pixels' mean score + 1 pp in every seed, **and** LPL > Pred. off and > Random in every seed (min LPL > max other) | any comparison fails |
+| **D2q** (descriptive) | Quantitative match | LPL mean within 95.0 ± 3 pp, Pixels within 93.0 ± 3 pp | a miss is reported, not a pass/fail claim |
+| **D3** | LPL's RSM recovers the transition topology; Pred. off's does not (ED Fig. 4) | Spearman ρ between the off-diagonal entries of each factor's RSM and of the symmetrised transition matrix, averaged over the six factors: LPL ≥ 0.5 in every seed, **and** LPL > Pred. off in every seed | either part fails in any seed |
+
+Strict Kim & Mnih scores, per-factor ρ and the Random / Pixels ρ are reported next to the
+verdicts without a verdict of their own.
+
+### 2.8 MNIST toy digits (§1.9; seeds 0–3; test digits)
+
+Written 2026-12-09, before any MNIST run. The notebook's figure shows LPL selective to the
+location on the location sequence and to the digit on the digit sequence, and the rules without
+prediction unchanged between sequences; it states no numbers, so the cutoffs are the agent's
+and the researcher has not reviewed them. S_loc and S_dig are the location and digit
+selectivities of §1.9; "slow" is the feature held constant by the sequence. Judged by
+`mnist_figures.py` from `results.npz` and logged as `verdict/<id>`.
+
+| ID | Claim | Supported if | Falsified if |
+|---|---|---|---|
+| **M1** | LPL becomes selective to whichever feature is slow | in every seed and both sequences: S_slow ≥ 2 × S_fast **and** S_slow ≥ Random's selectivity to the same feature (same seed) + 0.1 | any seed or sequence fails either bound |
+| **M2a** | Without the predictive term (Pred. off) the learned feature does not depend on the sequence | seed-mean S_loc and seed-mean S_dig each differ by ≤ 0.1 between the two sequences, **and** the feature with the larger seed-mean selectivity is the same in both sequences | either part fails |
+| **M2b** | Same for Oja's rule | as M2a, for Oja | as M2a |
+
+Descriptive, no verdict: `|mean_b y|` over training (LPL should not collapse), the weight maps,
+and the values next to the notebook's figure. M2 tests a "no difference" claim, so a pass
+means "no shift larger than 0.1 at n = 4", not proof of equality.
+
 ## 3. Compute budget
 
 | Item | Where | Budget | Basis |
@@ -435,6 +561,8 @@ exactly is not stated; S3 tests the direction of the effect, not a panel's value
 | **Total HPC** | | **48 slice-h** | |
 | End-to-end and contrastive (§1.6, added 2026-12-08): 12 runs | HF Jobs H200, as D-C2 | to be approved by the researcher after a 2-epoch smoke run | 3 conditions × 4 seeds × 800 epochs |
 | STDP protocols (§1.7, added 2026-12-08): 240 simulations | HPC `stud`, CPU only | 1 job, 4 CPUs, ≤ 1 h | 80 grid points × 3 seeds, one neuron, 200 s simulated each |
+| 3D Shapes (§1.8, added 2026-12-09): 8 trained runs + 4 random-init | HPC GPU slice | **to be measured on a smoke run and approved by the researcher before launch** | 2 trained conditions × 4 seeds × 78 000 steps at batch 1 024 and 64 × 64 px (≈ 10 × the pixels-times-steps of one 800-epoch CIFAR-10 run); the dataset held as float32 takes ≈ 24 GB of host memory, as in the authors' data module |
+| MNIST toy digits (§1.9, added 2026-12-09): 28 runs | HPC `stud` CPU or laptop | 1 job, 2 CPUs, 4 GB, ≤ 30 min | 4 seeds × (2 sequences × 3 rules + random), 1 000 steps of a 3 136-weight neuron |
 
 **How r0010 fixes E.** Measure `t_epoch` (training + amortised monitoring) on a `4g.40gb` slice
 at batch 1 024 pairs, then set `E = min(800, floor(2.0 h / t_epoch))` (0.2 h per run kept for
@@ -474,7 +602,7 @@ the variance, log and covariance terms always run in fp32.
 | D-S3 | Baselines: negative-sample (contrastive), supervised (layer-local and end-to-end), pixels | supervised layer-local and pixels, **random-init frozen net added**; **end-to-end supervised and layer-local negative-sample added 2026-12-08** (§1.6, E2–E3). End-to-end negative-sample not run | no end-to-end contrastive comparison (76.5) |
 | D-S4 | n = 4 seeds (conv) | **Resolved 2026-12-06: n = 4** (seed 3 added after the 3-seed results; all four reported) | none; the pre-registered criteria were judged on seeds 0-2 first, and are re-checked on all four |
 | D-S5 | Hardware: Quadro RTX 5000 / V100 / A100 | seeds 0-2: H200 (HF Jobs); seed 3: MIG `4g.40gb` slice of an A100 80GB (HPC) | none expected beyond nondeterminism |
-| D-S6 | IT swap, SNN, STDP protocols, 3D Shapes, Supp. S3/S4 | **IT swap and SNN added 2026-12-06** (§1.4, §1.5); **STDP protocols added 2026-12-08** (§1.7); **3D Shapes in scope 2026-12-08, specification pending** (§1.8); Supp. S3/S4 not run | talk background only for S3/S4 |
+| D-S6 | IT swap, SNN, STDP protocols, 3D Shapes, Supp. S3/S4 | **IT swap and SNN added 2026-12-06** (§1.4, §1.5); **STDP protocols added 2026-12-08** (§1.7); **3D Shapes specified 2026-12-09** (§1.8, D1–D3); **Supp. S4 (MNIST toy digits) added 2026-12-09** (§1.9, M1–M2); Supp. S3 not run | talk background only for S3 |
 | D-W1 | Swap network pretrained on STL-10 (96 px), canvas 13·96 × 96 | CIFAR-10 (32 px), canvas 13·32 × 32 | different features and image size; the 13 × 1 output map is the same |
 | D-W2 | Swap: number of pairs, exposure batch, dense-layer stage-2 optimiser, canvas value, slot positions, P/N per position, normalisation of S | not stated in the paper; fixed in §1.4 before running | unknown; the paper calls its own match qualitative |
 | D-W3 | Fine-tuning lr 1e-7 is "≈100×" the end of the cosine (4e-9) | lr 1e-7 as stated; our cosine ends at 1e-6 (D-C6), so 1e-7 is 10× *below* our final rate | conv layers barely move; the dense layer (SGD 0.02) carries the effect in both |
@@ -599,6 +727,47 @@ validation split instead of the test loader, four networks instead of one, torch
 - **D-P5** (observation, code unchanged): `sim_lpl_stdp_protocol.cpp` parses `--tau_sigma2 20`
   but does not pass it to `LPLConnection`, which therefore keeps its default of 300 s. Our runs
   pass the flag as the authors did and inherit the same behaviour.
+
+### 4.8 3D Shapes (added 2026-12-09, before any run)
+
+- **D-H1 (budget, open):** the notebook trains for `--max_epochs 400` (999 steps per epoch,
+  ≈ 400 000 steps); the brief sets **78 epochs (≈ 78 000 steps, Table S3)**. Which of the two
+  produced the published figures is not settled here. The researcher confirms the budget before
+  launch; a miss at 78 epochs is reported as "not reproduced at 78 epochs", without claiming
+  the budget as its cause.
+- **D-H2:** n = 4 seeds (0–3); the notebook evaluates one network per condition and reports the
+  s.d. over its 10 evaluation repetitions, not over seeds.
+- **D-H3 (data hygiene):** the authors standardise pixels with the per-channel mean and s.d. of
+  all 480 000 images, held-out trajectories included. These are label-free pixel statistics and
+  the held-out split is over trajectory blocks, not images (every image can occur in training
+  trajectories), so the code is followed and the overlap is stated with the results.
+- **D-H4:** the shape readout (10-fold CV logistic regression) is not in the notebook; it is
+  this plan's operationalisation of the paper's "object classification" claim.
+- **D-H5:** D3's Spearman correlation between RSMs and transition matrices is this plan's
+  quantification; the paper compares them by eye.
+- **D-H6:** the notebook titles itself "Extended Data Figures 5 and 6"; this plan follows the
+  published ED Figs 4–5 numbering.
+
+### 4.9 MNIST toy digits (added 2026-12-09, before any run)
+
+- **D-M1:** 4 explicit seeds (0–3) instead of the notebook's 10 unseeded repetitions. Error
+  bars: mean ± s.e.m. with ddof = 1 (the notebook uses `np.std` with ddof = 0 over 10), every
+  seed drawn.
+- **D-M2:** images come from torchvision's MNIST training file in file order. The notebook takes
+  the first and last 1 000 of each class from pl_bolts' `MNISTDataModule` training loader (55 000
+  images after its seeded 5 000-image validation split), so the particular images differ; counts,
+  classes, scaling and train/test disjointness are the same.
+- **D-M3:** the notebook calls `digit_sequence(batch, loc_labels)`, so the class each chain
+  keeps is its initial random *location* label, not the class of its first digit. Both are
+  random 0/1 per chain; the code here keeps the first digit's class, which differs only in the
+  first transition of 1 000.
+- **D-M4:** within a seed every condition starts from the same weights and sees the same frames
+  (the notebook's runs are independent draws), so the conditions are compared pairwise.
+- **D-M5:** Oja's input centre is the mean of 2 000 random canvases drawn per run from that
+  run's generator; the notebook draws it once per session. Centring shifts every output by the
+  same constant, so selectivity does not depend on it.
+- **D-M6:** the notebook names its panel "Figure S2"; the brief and this plan call the
+  experiment Supp. Note S4. The figure is the same.
 
 ## 5. Order of work and freeze points
 

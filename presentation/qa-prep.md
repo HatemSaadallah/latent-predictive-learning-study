@@ -45,7 +45,7 @@ accuracy or which ablation fails how.
     from the 1.0 of Decorr. off, while its augmentation invariance is near zero (0.02 vs
     LPL's 0.59). So Pred. off fails for lack of invariance, not collapse, as the paper says.
     What does not reproduce is the ordering between LPL and Pred. off, and I say so on
-    slides 18 and 22.
+    slides 17 and 21.
 
 **Q: Did you compare the two failures with the authors' own code?**
 Yes, afterwards (post hoc, nothing was run; `results.md` §2.5). Both of my values match what
@@ -92,6 +92,9 @@ No.
   seeds 0–2, `test-eval-s3/` for seed 3). Activity and dimensionality were then measured on
   the test images, as the paper's code does (`test-representation/`). Nothing was chosen
   from any of these.
+- An earlier CPU test evaluation was aborted after scoring 6 checkpoints. Its partial record
+  is kept in `convnet/runs/test-eval-aborted/` and none of its scores is used: every reported
+  readout comes from the completed evaluation above (`results.md` §2, "Test-set records").
 - The official code scores its online probe on the test set every epoch; I changed that.
 
 **Q: You added the fourth seed after seeing the results. Isn't that a problem?**
@@ -123,7 +126,7 @@ Only to the layer: it needs the covariance between neurons of the same layer.
 - The paper's spiking model implements it with inhibitory plasticity (lateral inhibition
   learning to decorrelate), which is local.
 - In the rate-based deep network it is a layer-wide loss.
-- I list this as a limitation of the paper (slide 21).
+- I list this as a limitation of the paper (slide 20).
 
 **Q: How does it relate to BCM?**
 Rewritten, LPL is a BCM-like rule. The plasticity threshold is the mean output, shifted by
@@ -144,7 +147,7 @@ which slows the neuron. The 1/σ² factor is the BCM-like homeostasis that preve
 Without it, each layer only keeps variance high and decorrelated: a kind of whitening or
 PCA. Nothing asks for invariance, so the features keep whatever varies most, including
 nuisance variation such as colour and position. Readout peaks at block 2–3 and then decays to
-20.8 % (slide 17). Invariance at block 8 is 0.02 vs LPL's 0.59.
+20.8 % (slide 16). Invariance at block 8 is 0.02 vs LPL's 0.59.
 
 **Q: Why does shuffling the pairs hurt?**
 With shuffled pairs, the predictive term pulls together the responses to *unrelated* images.
@@ -167,8 +170,9 @@ A natural video stream would be the stronger test, and that is the main limitati
 **Q: What does the swap experiment show, and did yours reproduce it?**
 - The paper reproduces Li & DiCarlo 2008: after swap exposure, model IT units lose selectivity
   at the swap position only, with the same pattern as the monkey data: P falls, N rises
-  (slide 12). Selectivity ends near 0.3 of its starting value.
-- Mine (slide 20, `results.md` §3) was pre-registered on a CIFAR-10 network, not STL-10,
+  (slide 12). Selectivity ends near 0.3 of its starting value (an endpoint, i.e. a drop of
+  about 0.7, read by eye).
+- Mine (slide 18, `results.md` §3) was pre-registered on a CIFAR-10 network, not STL-10,
   with 4 seeds and criteria fixed before the run. The short answer has two parts, and both
   are said:
   1. As pre-registered it is **not reproduced**, and that verdict stands.
@@ -251,15 +255,26 @@ split. The two numbers are not the same measurement, so I claim neither agreemen
   validation split, not the test loader; four networks instead of one; different random
   streams; W1–W4 use selectivity relative to exposure 0, where the notebook plots raw values.
 
-**Q: Does it work with spikes?**
-- The paper shows a spiking implementation that learns predictive features and gives an STDP
-  window.
-- It is not in this talk. The authors released their Auryn code, and a reproduction with it
-  is in progress. It was first left out for lack of time, not compute.
+**Q: Does it work with spikes?** (slide 19, backup B4; `stdp/runs/stdp-fig6-813941/figures/`)
+- The paper shows a spiking implementation that learns predictive features (Fig. 5) and gives
+  an STDP window (Fig. 6). We ran both with the authors' released Auryn code.
+- Fig. 6 STDP protocol, done, three pre-registered criteria (`stdp_verdicts.csv`):
+  - S2, frequency dependence: **supported**. Low pairing rates give timing-dependent changes,
+    high rates potentiate both orders, as in the paper.
+  - S3, metaplasticity: **supported**. A higher initial mean gives a lower signed window-mean
+    weight change at every frequency, shifted towards depression.
+  - S1, the window: **falsified** at the pre-registered initial mean of 20 (10 Hz, σ² = 0.1).
+    Both the causal and the anti-causal band are depression; the peak is at +12.63 ms, so the
+    shape is asymmetric but never turns positive. At lower initial means the causal peak is
+    positive (backup B4), but we keep the pre-registered verdict.
+  - The 3 seeds give bit-identical curves, so this is one result, not three; we have not yet
+    found out why.
+- Fig. 5 network: 14 of 20 runs done when the deck was built; not analysed, not in the talk.
 
 ## 4. If something goes wrong on Zoom
 
 - Screen-share fails: share `presentation/lpl_talk.pdf` instead (same slides, no notes).
-- Running long: drop slide 13 (spiking) and shorten slide 8, per `outline.md` §4.
+- Running long: shorten slides 5, 6, 11 and 10, in that order, per `outline.md` §4; never cut
+  slides 13–19 (our results).
 - Asked for a number not on the slides: `research/experiments/results.md` §2.1–2.3 and
   `convnet/figures/convnet_aggregates.csv`.

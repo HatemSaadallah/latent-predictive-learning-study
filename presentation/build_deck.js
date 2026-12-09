@@ -1,8 +1,8 @@
 // Builds the 20-minute talk deck (card r0020): presentation/lpl_talk.pptx.
 // Usage, from presentation/: npm install && node build_deck.js
-// Slide order and timings follow outline.md. Every number of mine is read from a recorded
-// aggregate file at build time (research/experiments/convnet/figures/convnet_aggregates.csv)
-// or quoted from research/experiments/results.md, never typed from memory.
+// Slide order and timings follow outline.md. Every number of ours is read at build time from a
+// recorded file (aggregate CSVs, verdict CSVs, run configs); the paper's published values live
+// in one place, PAPER below, each with its source.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -10,33 +10,95 @@ const pptxgen = require("pptxgenjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const ASSETS = path.join(__dirname, "assets");
-const TOY = path.join(ROOT, "research/experiments/toy/figures");
-const CONV = path.join(ROOT, "research/experiments/convnet/figures");
+const EXPERIMENTS = path.join(ROOT, "research/experiments");
+const TOY = path.join(EXPERIMENTS, "toy/figures");
+const CONV = path.join(EXPERIMENTS, "convnet/figures");
+const SWAP = path.join(EXPERIMENTS, "swap/figures");
+const STDP_RUN = path.join(EXPERIMENTS, "stdp/runs/stdp-fig6-813941");
+const STDP = path.join(STDP_RUN, "figures");
+const SPIKING = path.join(EXPERIMENTS, "spiking");
 const OUT = path.join(__dirname, "lpl_talk.pptx");
 
-const INK = "1F1F1F";
-const MUTED = "6B6B6B";
-const DARK = "1E2A33";
-const CARD = "F3F4F6";
-const LPL = "CC79A7";
-const PRED = "0072B2";
-const HEBB = "D55E00";
-const DECORR = "009E73";
+// Dark mode: one slate canvas on every master, off-white text, and brightened Okabe-Ito
+// accents so each term keeps the colour it has in the schematics while staying legible.
+const BG = "0F172A";
+const INK = "F8FAFC";
+const MUTED = "94A3B8";
+const RULE = "334155";
+const DARK = BG;
+const LPL = "F472B6";
+const PRED = "38BDF8";
+const HEBB = "FB923C";
+const DECORR = "34D399";
+const MISMATCH = "F87171";
+// The figures have white backgrounds; a tight light mat frames them on the dark canvas.
+const MAT = "FFFFFF";
+const MAT_PAD = 0.06;
+const TABLE_HEAD_FILL = "1E293B";
+const TABLE_ROW_FILLS = [BG, "162033"];
+const TABLE_TEXT = "E2E8F0";
 const HEAD = "Cambria";
 const BODY = "Calibri";
 const W = 13.333;
 const H = 7.5;
 const PAPER_CREDIT = "Halvagal & Zenke 2023, Nat. Neurosci.";
 
-// ---------- recorded numbers ----------
-function loadAggregates() {
-  const file = path.join(CONV, "convnet_aggregates.csv");
+// The paper's published values, quoted (not ours, so not in our CSVs). Sources: Table 1 and
+// Table S1 (readout, s.e.m., n = 4), ED Fig. 9a-b (ablations, dimensionality, read by eye),
+// Fig. 2b (single-neuron selectivity), Fig. 4b (swap, read by eye); see
+// research/papers/halvagal-zenke-2023-notes.md.
+// Values read off a figure by eye are marked with "≈" where they are shown.
+const PAPER = {
+  lpl: "59.4",
+  lplSem: "0.4",
+  sup: "81.7",
+  supSem: "0.2",
+  pix: "35.9",
+  endToEnd: "70.4",
+  contrastive: "67.4",
+  shuf: "36",
+  pred: "21",
+  dec: "21",
+  hebb: "10",
+  dimLpl: "14.5",
+  chi: "0.73",
+  swapEnd: "0.3",
+  swapNonswap: "1.03",
+  swapControl: "0.93",
+};
+
+// ---------- recorded files ----------
+// Splits one CSV line, keeping commas inside double-quoted cells (the verdict details).
+function parseCsvLine(line) {
+  const cells = [];
+  let cell = "";
+  let quoted = false;
+  for (const ch of line) {
+    if (ch === '"') {
+      quoted = !quoted;
+    } else if (ch === "," && !quoted) {
+      cells.push(cell);
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  cells.push(cell);
+  return cells;
+}
+
+function readCsv(file) {
   const [header, ...lines] = fs.readFileSync(file, "utf8").trim().split(/\r?\n/);
-  const keys = header.split(",");
+  const keys = parseCsvLine(header);
+  return lines.map((line) => {
+    const cells = parseCsvLine(line);
+    return Object.fromEntries(keys.map((k, i) => [k, cells[i]]));
+  });
+}
+
+function loadAggregates() {
   const table = {};
-  for (const line of lines) {
-    const cells = line.split(",");
-    const row = Object.fromEntries(keys.map((k, i) => [k, cells[i]]));
+  for (const row of readCsv(path.join(CONV, "convnet_aggregates.csv"))) {
     table[`${row.metric}|${row.condition}|${row.block}`] = row;
   }
   return (metric, condition, block) => {
@@ -47,6 +109,7 @@ function loadAggregates() {
 }
 const agg = loadAggregates();
 const pct = (v) => (100 * v).toFixed(1);
+const f2 = (v) => v.toFixed(2);
 const test8 = (c) => agg("test/probe_acc", c, 8);
 const N = {
   lpl: test8("lpl"),
@@ -62,28 +125,133 @@ const N = {
   prDec: agg("test/dim_pr", "decorr_off", 8),
 };
 
-// ---------- image helpers ----------
-function pngSize(file) {
-  const buf = fs.readFileSync(file);
-  return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+function loadSwap(dir) {
+  const table = {};
+  for (const row of readCsv(path.join(dir, "swap_aggregates.csv"))) {
+    table[`${row.rule}|${row.metric}`] = row;
+  }
+  return (rule, metric) => {
+    const row = table[`${rule}|${metric}`];
+    if (!row) throw new Error(`no swap aggregate ${rule} ${metric} in ${dir}`);
+    return { mean: +row.mean, sem: +row.sem, min: +row.min, max: +row.max, n: +row.n };
+  };
 }
 
-// Fit an image inside a box, keeping its aspect ratio, centred horizontally.
-function addFitted(slide, file, box, name) {
-  const { w, h } = pngSize(file);
-  const scale = Math.min(box.w / w, box.h / h);
-  const fw = w * scale;
-  const fh = h * scale;
-  const x = box.x + (box.w - fw) / 2;
-  slide.addImage({ path: file, x, y: box.y, w: fw, h: fh, altText: name, objectName: name });
-  return { x, y: box.y, w: fw, h: fh };
+// The slides say W1-W4 are met by both notebook-protocol runs; refuse to build if the recorded
+// verdicts say otherwise.
+function requireAllMet(dir) {
+  const verdicts = readCsv(path.join(dir, "swap_verdicts.csv"));
+  const failed = verdicts.filter((row) => row.supported !== "True");
+  if (verdicts.length !== 4 || failed.length > 0) {
+    throw new Error(`swap verdicts in ${dir} are not all supported: ${JSON.stringify(failed)}`);
+  }
+}
+const SWAP_STL10_DIR = path.join(SWAP, "stl10-notebook-protocol");
+const SWAP_NOTEBOOK_DIR = path.join(SWAP, "notebook-protocol");
+requireAllMet(SWAP_NOTEBOOK_DIR);
+requireAllMet(SWAP_STL10_DIR);
+const SWAPS = {
+  planned: loadSwap(SWAP),
+  dense100: loadSwap(path.join(SWAP, "diagnose-dense100")),
+  dense400: loadSwap(path.join(SWAP, "diagnose-dense400")),
+  notebook: loadSwap(SWAP_NOTEBOOK_DIR),
+  stl10: loadSwap(SWAP_STL10_DIR),
+};
+const swapAt = (run) => SWAPS[run]("lpl", "selectivity_end/swap");
+// Criteria the pre-registered (planned) swap run falsified, e.g. "W1 and W4".
+const SWAP_PLANNED_FAILED = readCsv(path.join(SWAP, "swap_verdicts.csv"))
+  .filter((row) => row.supported !== "True").map((row) => row.criterion).join(" and ");
+
+function loadToy() {
+  const chi = readCsv(path.join(TOY, "fig2b_selectivity_vs_noise.csv"));
+  const lplChi = chi.filter((row) => row.series === "lpl").map((row) => +row.mean);
+  if (lplChi.length === 0) throw new Error("no LPL rows in fig2b_selectivity_vs_noise.csv");
+  const sigmas = chi.map((row) => +row.sigma_y);
+  const activity = readCsv(path.join(TOY, "fig2c_activity_over_training.csv"));
+  const lastStep = Math.max(...activity.map((row) => +row.step));
+  const finalActivity = (series) => {
+    const row = activity.find((r) => r.series === series && +r.step === lastStep);
+    if (!row) throw new Error(`no fig2c activity for ${series} at step ${lastStep}`);
+    return +row.mean;
+  };
+  return {
+    chiMin: Math.min(...lplChi), chiMax: Math.max(...lplChi), seeds: +chi[0].n_seeds,
+    sigmaMin: Math.min(...sigmas), sigmaMax: Math.max(...sigmas), lastStep,
+    actLpl: finalActivity("lpl"), actHebbOff: finalActivity("hebb_off"),
+  };
+}
+const TOYN = loadToy();
+
+// Three seeds that give bit-identical curves are one result, not three; the slides say which.
+function stdpSeedsIdentical(curves) {
+  const bySetting = new Map();
+  for (const row of curves) {
+    const key = [row.grid, row.frequency_hz, row.initial_mean, row.initial_sigma2, row.input].join("|");
+    if (!bySetting.has(key)) bySetting.set(key, { seeds: new Set(), values: new Set() });
+    bySetting.get(key).seeds.add(row.seed);
+    bySetting.get(key).values.add(row.dw_relative);
+  }
+  const compared = [...bySetting.values()].filter((setting) => setting.seeds.size > 1);
+  return compared.length > 0 && compared.every((setting) => setting.values.size === 1);
 }
 
-function caption(slide, text, x, y, w) {
-  slide.addText(text, {
-    x, y, w, h: 0.3, fontFace: BODY, fontSize: 10, color: MUTED, margin: 0, isTextBox: true,
-  });
+// Signed relative weight change averaged over every pairing offset, every frequency and every
+// seed of the S3 grid at one initial mean: the stdp_measure.window_mean the S3 judge compares.
+function s3WindowMean(curves, s3, initialMean) {
+  const rows = curves.filter((row) => row.grid === s3.grid && +row.initial_mean === initialMean &&
+    +row.initial_sigma2 === s3.initial_sigma2);
+  if (rows.length === 0) throw new Error(`no S3 window rows at initial mean ${initialMean}`);
+  return rows.reduce((sum, row) => sum + Number(row.dw_relative), 0) / rows.length;
 }
+
+function loadStdp() {
+  const verdicts = readCsv(path.join(STDP, "stdp_verdicts.csv"));
+  const perSeed = (c) => verdicts.filter((row) => row.criterion === c && row.seed !== "all");
+  const overall = (c) => {
+    const row = verdicts.find((r) => r.criterion === c && r.seed === "all");
+    if (!row) throw new Error(`no overall STDP verdict for ${c}`);
+    return row.verdict;
+  };
+  const supportedSeeds = (c) => perSeed(c).filter((row) => row.verdict === "supported").length;
+  const s1Detail = /^causal (-?[\d.]+), anti-causal (-?[\d.]+), peak at ([+-]?[\d.]+) ms/
+    .exec(perSeed("S1")[0].detail);
+  if (!s1Detail) throw new Error("cannot read the S1 window numbers from stdp_verdicts.csv");
+  const criteria = JSON.parse(fs.readFileSync(path.join(STDP_RUN, "config.resolved.json"), "utf8"))
+    .analysis;
+  const curves = readCsv(path.join(STDP, "stdp_curves.csv"));
+  const s1Curve = curves.filter((row) => row.grid === criteria.s1.grid &&
+    +row.frequency_hz === criteria.s1.frequency_hz && +row.initial_mean === criteria.s1.initial_mean &&
+    +row.initial_sigma2 === criteria.s1.initial_sigma2);
+  if (s1Curve.length === 0) throw new Error("no S1 window rows in stdp_curves.csv");
+  return {
+    s3LowWindowMean: s3WindowMean(curves, criteria.s3, criteria.s3.low_mean),
+    s3HighWindowMean: s3WindowMean(curves, criteria.s3, criteria.s3.high_mean),
+    windowMax: Math.max(...s1Curve.map((row) => +row.dw_relative)),
+    nSeeds: perSeed("S1").length, S1: overall("S1"), S2: overall("S2"), S3: overall("S3"),
+    s2Seeds: supportedSeeds("S2"), s3Seeds: supportedSeeds("S3"),
+    causal: +s1Detail[1], anticausal: +s1Detail[2], peakMs: s1Detail[3],
+    s1Mean: criteria.s1.initial_mean, s1Hz: criteria.s1.frequency_hz,
+    lowMean: criteria.s3.low_mean, highMean: criteria.s3.high_mean,
+    identical: stdpSeedsIdentical(curves),
+  };
+}
+const STDPN = loadStdp();
+
+// Fig. 5 spiking network: planned runs are conditions x seeds in its frozen config; a run is
+// done when its exit_code file says 0.
+function loadSpikingStatus() {
+  const config = fs.readFileSync(path.join(SPIKING, "config.yaml"), "utf8");
+  const seeds = /^seeds:\s*\[([^\]]*)\]/m.exec(config)[1].split(",").length;
+  const conditionBlock = /^conditions:\r?\n((?:[ \t]+\w+:.*\r?\n)+)/m.exec(config)[1];
+  const conditions = conditionBlock.trim().split(/\r?\n/).length;
+  const runs = path.join(SPIKING, "runs");
+  const done = fs.readdirSync(runs).filter((dir) => {
+    const exitFile = path.join(runs, dir, "exit_code");
+    return fs.existsSync(exitFile) && fs.readFileSync(exitFile, "utf8").trim() === "0";
+  }).length;
+  return { done, planned: seeds * conditions };
+}
+const SPIKES = loadSpikingStatus();
 
 // ---------- deck frame ----------
 const pres = new pptxgen();
@@ -92,29 +260,19 @@ pres.author = "Hatem Saadallah, Nour Jennane";
 pres.title = "Hebbian + predictive plasticity (Halvagal & Zenke 2023): paper and reproduction";
 pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
 
-pres.defineSlideMaster({
-  title: "CONTENT",
-  background: { color: "FFFFFF" },
-  objects: [
-    { text: { text: "Halvagal & Zenke (2023) · paper and reproduction", options: {
-      x: 0.6, y: 7.05, w: 8, h: 0.3, fontFace: BODY, fontSize: 10, color: MUTED, margin: 0 } } },
-    { placeholder: { options: { name: "kicker", type: "body", x: 0.6, y: 0.32, w: 12.1, h: 0.3,
-      fontFace: BODY, fontSize: 12, color: LPL, bold: true, margin: 0, align: "left" }, text: "" } },
-    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.62, w: 12.1, h: 0.9,
-      fontFace: HEAD, fontSize: 24, bold: true, color: INK, margin: 0, valign: "top",
-      align: "left" }, text: "" } },
-  ],
-  slideNumber: { x: 12.2, y: 7.0, w: 0.6, h: 0.35, fontFace: BODY, fontSize: 11, color: MUTED,
-    align: "right" },
-});
+const SLIDE_NUMBER = { x: 12.2, y: 7.1, w: 0.6, h: 0.3, fontFace: BODY, fontSize: 12, color: MUTED,
+  align: "right" };
+const TITLE_PLACEHOLDER = { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.3,
+  w: 12.1, h: 0.85, fontFace: HEAD, fontSize: 26, bold: true, color: INK, margin: 0, valign: "top",
+  align: "left" }, text: "" } };
 
-pres.defineSlideMaster({
-  title: "DARK",
-  background: { color: DARK },
-  objects: [],
-  slideNumber: { x: 12.2, y: 7.0, w: 0.6, h: 0.35, fontFace: BODY, fontSize: 11, color: "AAB4BC",
-    align: "right" },
-});
+pres.defineSlideMaster({ title: "TITLE", background: { color: BG }, objects: [],
+  slideNumber: SLIDE_NUMBER });
+// No kicker, no running footer, no boxes: an assertion title, the figure, the slide number.
+pres.defineSlideMaster({ title: "CONTENT", background: { color: BG },
+  objects: [TITLE_PLACEHOLDER], slideNumber: SLIDE_NUMBER });
+pres.defineSlideMaster({ title: "BACKUP", background: { color: BG },
+  objects: [TITLE_PLACEHOLDER], slideNumber: SLIDE_NUMBER });
 
 const declaredSections = new Set();
 // pptxgenjs needs a section declared before the first slide that names it.
@@ -126,40 +284,86 @@ function inSection(section) {
   return section;
 }
 
-// Every slide's notes, in deck order, so the build can check the talk's timing.
+// Every slide's notes and figure share, in deck order, for the timing check and build report.
 const recordedNotes = [];
 function addNotes(slide, section, notes) {
   slide.addNotes(notes);
-  recordedNotes.push({ section, notes });
+  recordedNotes.push({ section, notes, heroShare: 0 });
 }
 
-function content(section, kicker, title, notes) {
-  const slide = pres.addSlide({ masterName: "CONTENT", sectionTitle: inSection(section) });
-  slide.addText(kicker, { placeholder: "kicker" });
+function content(section, title, notes) {
+  const masterName = section === SEC_X ? "BACKUP" : "CONTENT";
+  const slide = pres.addSlide({ masterName, sectionTitle: inSection(section) });
   slide.addText(title, { placeholder: "title" });
   addNotes(slide, section, notes);
   return slide;
 }
 
-// The talk has a fixed 20-minute slot: every main slide's notes must open with an [m:ss] tag,
-// and the tags must add up to exactly 20:00. Backup slides are not timed.
-const TALK_SECONDS = 20 * 60;
-function checkTiming() {
-  let total = 0;
-  recordedNotes.forEach(({ section, notes }, i) => {
-    if (section === SEC_X) {
-      return;
-    }
-    const tag = /^\[(\d+):([0-5]\d)\]/.exec(notes);
-    if (!tag) {
-      throw new Error(`slide ${i + 1}: speaker notes do not start with an [m:ss] time tag`);
-    }
-    total += 60 * Number(tag[1]) + Number(tag[2]);
+// ---------- layout ----------
+const HERO = { x: 0.4, y: 1.25, w: 12.53, h: 5.35 };
+const HERO_LEFT = { x: 0.4, y: 1.25, w: 6.17, h: 5.35 };
+const HERO_RIGHT = { x: 6.76, y: 1.25, w: 6.17, h: 5.35 };
+const CONTENT_BOX = { x: 0.6, y: 1.35, w: 12.1, h: 5.5 };
+
+function pngSize(file) {
+  const buf = fs.readFileSync(file);
+  return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+}
+
+// Fit an image inside a box, keeping its aspect ratio, centred in both directions, on a light
+// mat cut to the fitted image. The image is fitted inside the box less the mat's padding, so the
+// mat never spills past the box onto the title or the takeaway line.
+function addFitted(slide, file, box, name) {
+  const { w, h } = pngSize(file);
+  const innerW = box.w - 2 * MAT_PAD;
+  const innerH = box.h - 2 * MAT_PAD;
+  const scale = Math.min(innerW / w, innerH / h);
+  const fw = w * scale;
+  const fh = h * scale;
+  const x = box.x + (box.w - fw) / 2;
+  const y = box.y + (box.h - fh) / 2;
+  slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
+    x: x - MAT_PAD, y: y - MAT_PAD, w: fw + 2 * MAT_PAD, h: fh + 2 * MAT_PAD,
+    fill: { color: MAT }, line: { color: RULE, width: 1 }, rectRadius: 0.06,
+    objectName: `${name} mat`,
   });
-  if (total !== TALK_SECONDS) {
-    const clock = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-    throw new Error(`main-slide time tags add up to ${clock} (${total} s), not 20:00 (${TALK_SECONDS} s)`);
-  }
+  slide.addImage({ path: file, x, y, w: fw, h: fh, altText: name, objectName: name });
+  return { x, y, w: fw, h: fh };
+}
+
+// A figure that counts towards the slide's hero share in the build report.
+function hero(slide, file, name, box = HERO) {
+  const placed = addFitted(slide, file, box, name);
+  recordedNotes[recordedNotes.length - 1].heroShare += (placed.w * placed.h) / (W * H);
+  return placed;
+}
+
+// The one takeaway line under a figure. Runs may carry their own colour or bold.
+function takeaway(slide, runs) {
+  const items = typeof runs === "string" ? [{ text: runs }] : runs;
+  slide.addText(items.map((run) => ({ text: run.text, options: { color: INK, ...run.options } })), {
+    x: 0.6, y: 6.62, w: 12.1, h: 0.45, fontFace: BODY, fontSize: 20, margin: 0, valign: "middle",
+    isTextBox: true, objectName: "takeaway",
+  });
+}
+
+// Source credit for a paper figure: one short line at footer size, bottom left.
+function credit(slide, label) {
+  slide.addText(`${PAPER_CREDIT}, ${label} (CC BY 4.0)`, {
+    x: 0.6, y: 7.1, w: 10, h: 0.3, fontFace: BODY, fontSize: 12, color: MUTED, margin: 0,
+    isTextBox: true,
+  });
+}
+
+// Short statements in open space, no bullets and no boxes.
+function statements(slide, items, box, size = 22) {
+  const runs = items.map((item, i) => ({
+    text: item,
+    options: { breakLine: i < items.length - 1, paraSpaceAfter: 18 },
+  }));
+  slide.addText(runs, {
+    ...box, fontFace: BODY, fontSize: size, color: INK, valign: "top", margin: 0, isTextBox: true,
+  });
 }
 
 function bullets(slide, items, box, size = 16) {
@@ -172,43 +376,80 @@ function bullets(slide, items, box, size = 16) {
   });
 }
 
-function card(slide, box, heading, body, colour, name) {
-  slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
-    ...box, fill: { color: CARD }, line: { color: CARD }, rectRadius: 0.08, objectName: name,
-  });
-  slide.addText([
-    { text: heading, options: { bold: true, color: colour, fontSize: 17, breakLine: true } },
-    { text: body, options: { color: INK, fontSize: 14 } },
-  ], {
-    x: box.x + 0.2, y: box.y + 0.15, w: box.w - 0.4, h: box.h - 0.3, fontFace: BODY,
-    valign: "top", margin: 0, paraSpaceAfter: 6, isTextBox: true,
-  });
-}
-
-function stat(slide, x, y, value, label, colour) {
-  slide.addText(value, { x, y, w: 3.2, h: 0.9, fontFace: HEAD, fontSize: 48, bold: true,
-    color: colour, margin: 0, isTextBox: true });
-  slide.addText(label, { x, y: y + 0.9, w: 3.2, h: 0.6, fontFace: BODY, fontSize: 13,
-    color: MUTED, margin: 0, valign: "top", isTextBox: true });
-}
-
-const CONTENT_BOX = { x: 0.6, y: 1.65, w: 12.1, h: 5.1 };
 const SEC_A = "Background";
 const SEC_B = "The paper";
-const SEC_C = "My reproduction";
+const SEC_C = "Our reproduction";
 const SEC_D = "Wrap-up";
 const SEC_X = "Backup";
 
+// ---------- checks ----------
+// The talk has a fixed 20-minute slot: every main slide's notes must open with an [m:ss] tag,
+// and the tags must add up to exactly 20:00. Backup slides are not timed.
+const TALK_SECONDS = 20 * 60;
+// Spoken pace the notes are written for; outside the hard band a slide's notes do not fit its time.
+const PACE_TARGET = [120, 136];
+const PACE_LIMIT = [105, 150];
+
+function slideSeconds(notes, i) {
+  const tag = /^\[(\d+):([0-5]\d)\]/.exec(notes);
+  if (!tag) {
+    throw new Error(`slide ${i + 1}: speaker notes do not start with an [m:ss] time tag`);
+  }
+  return 60 * Number(tag[1]) + Number(tag[2]);
+}
+
+function checkTiming() {
+  let total = 0;
+  recordedNotes.forEach(({ section, notes }, i) => {
+    if (section !== SEC_X) {
+      total += slideSeconds(notes, i);
+    }
+  });
+  if (total !== TALK_SECONDS) {
+    const clock = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+    throw new Error(`main-slide time tags add up to ${clock} (${total} s), not 20:00 (${TALK_SECONDS} s)`);
+  }
+  return total;
+}
+
+// Prints words per minute and figure share per main slide; refuses notes that cannot be spoken
+// in their time.
+function checkPace() {
+  const rows = [];
+  recordedNotes.forEach(({ section, notes, heroShare }, i) => {
+    if (section === SEC_X) {
+      return;
+    }
+    const seconds = slideSeconds(notes, i);
+    const words = notes.replace(/^\[\d+:\d\d\]\s*/, "").split(/\s+/).filter(Boolean).length;
+    const wpm = Math.round((60 * words) / seconds);
+    if (wpm < PACE_LIMIT[0] || wpm > PACE_LIMIT[1]) {
+      throw new Error(`slide ${i + 1}: ${words} words in ${seconds} s is ${wpm} wpm`);
+    }
+    const flag = wpm < PACE_TARGET[0] || wpm > PACE_TARGET[1] ? "  (off target pace)" : "";
+    rows.push(`slide ${String(i + 1).padStart(2)}  ${String(seconds).padStart(3)} s  ` +
+      `${String(words).padStart(3)} words  ${wpm} wpm  figure ${Math.round(100 * heroShare)} %${flag}`);
+  });
+  console.log(rows.join("\n"));
+  return rows.length;
+}
+
 module.exports = {
-  pres, content, addNotes, checkTiming, recordedNotes, inSection, bullets, card, stat, caption, addFitted, pngSize,
-  N, agg, pct, ASSETS, TOY, CONV, OUT, W, H, CONTENT_BOX, PAPER_CREDIT,
-  INK, MUTED, DARK, CARD, LPL, PRED, HEBB, DECORR, HEAD, BODY,
+  pres, content, addNotes, checkTiming, checkPace, recordedNotes, inSection,
+  bullets, statements, takeaway, credit, hero, addFitted, pngSize,
+  N, agg, pct, f2, PAPER, TOYN, STDPN, SPIKES, SWAPS, swapAt, SWAP_PLANNED_FAILED, readCsv,
+  ASSETS, TOY, CONV, SWAP, SWAP_STL10_DIR, STDP, OUT, W, H, HERO, HERO_LEFT, HERO_RIGHT,
+  CONTENT_BOX, PAPER_CREDIT,
+  BG, INK, MUTED, RULE, DARK, LPL, PRED, HEBB, DECORR, MISMATCH, HEAD, BODY,
+  TABLE_HEAD_FILL, TABLE_ROW_FILLS, TABLE_TEXT,
   SEC_A, SEC_B, SEC_C, SEC_D, SEC_X,
 };
 
 if (require.main === module) {
   require("./deck_slides").addAllSlides();
-  checkTiming();
+  const total = checkTiming();
+  const mainSlides = checkPace();
+  console.log(`${mainSlides} main slides, ${total} s of time tags`);
   pres.writeFile({ fileName: OUT }).then((file) => {
     // Folder entries in the zip break some cloud viewers; PowerPoint does not need them.
     require("child_process").execFileSync("python", ["strip_zip_dirs.py", file], { cwd: __dirname });

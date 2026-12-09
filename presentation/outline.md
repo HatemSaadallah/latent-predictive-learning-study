@@ -6,8 +6,8 @@ in deep sensory networks", *Nature Neuroscience* 26, 1906–1915.
 **Format (course brief):** 20-minute presentation over Zoom (background, main results of the
 paper, my own simulation results), then 10 minutes of questions.
 **Presenters:** Hatem Saadallah and Nour Jennane.
-**Plan:** 22 main slides in 20:00 (as built; the original plan below had 18), plus 5 backup
-slides kept for the Q&A (B1–B4 and references, not timed).
+**Plan:** 21 main slides in 20:00 (as built after the 2026-12-09 redesign; the original plan
+below had 18), plus 8 backup slides kept for the Q&A (B1–B7 and references, not timed).
 
 Sources for every slide's content:
 - paper facts and target numbers: `research/papers/halvagal-zenke-2023-notes.md` (r0002 notes, cited
@@ -36,19 +36,51 @@ On 2026-12-07 slide 20 was rebuilt for the STL-10 run (`results.md` §3.6), agai
 (CIFAR-10 pre-registered, CIFAR-10 notebook protocol, STL-10 notebook protocol) next to the
 paper, read from the recorded CSVs. Slides 12, 13, 14, 21, 22 and backup B4 (deck 26) were
 updated to match; slide 21 also says that my dimensionality matches the output saved in the
-authors' notebook (`results.md` §2.5). Mapping from this outline to the deck:
+authors' notebook (`results.md` §2.5).
+
+**Visual-first redesign (2026-12-09).** After a slide-critic audit against Vered Shwartz's
+"Your Claude Slides Suck" critique, the deck was rebuilt around one rule per main slide: an
+assertion title, one hero figure, one takeaway line of 20 pt. Changes:
+- Removed all chrome: the pink kicker line, the running footer, every grey card (`card()`), the
+  stacked stat numbers (`stat()`) and the 10 pt captions. Paper credits are one 12 pt footer line.
+- Figures are centred in a 12.5 × 5.35 in hero area (two 6.2 in halves for paired panels).
+  The build prints each main slide's figure share and spoken pace.
+- Tables left the main slides: the test table (old 19) is backup B2, the swap table and its
+  caption (old 20) are B3, the setup table of "what I reproduced" (old 14) is now four lines
+  of 24 pt, with its detail in B7.
+- Paper slide 13 (paper Fig. 6a beside a "not in this talk" card) was removed. Our own STDP
+  result is a new slide 19: our Fig. 6a window and initial-mean panel side by side, with the
+  verdicts read from `stdp_verdicts.csv` (S2 and S3 supported, S1 falsified) and the Fig. 5
+  network's progress counted from `spiking/runs/*/exit_code` against `spiking/config.yaml`.
+  The frequency panel and the ED 7 σ² windows are backup B4.
+- Dark mode and review fixes (2026-12-09, later): every master (title, content, backup) is
+  slate `#0F172A` with off-white text and brightened Okabe-Ito accents (Pred. `#38BDF8`, Hebb.
+  `#FB923C`, Decorr. `#34D399`, LPL `#F472B6`, mismatch / falsified `#F87171`); every figure sits
+  on a tight white mat; backup tables have a `#1E293B` header and alternating row fills.
+  Slide 13's and 20's on-screen text was cut below 40 words; slide 17's title no longer groups
+  Pred. off with the collapses; slides 13 and B7 say that readouts come from the completed
+  test evaluation, with the aborted CPU evaluation's six scores excluded.
+- Every number of ours is read at build time from a recorded file; the paper's values are in
+  one `PAPER` constant in `build_deck.js`. The build refuses to run if the STDP verdicts, the
+  Pred. off < LPL dimensionality ordering or the swap-drop comparison stop matching the slides.
+- Time moved: old 13 (0:30), old 19 (0:35) and 0:15 from old 14 went to the STDP slide (1:10)
+  and the swap slide (0:40 → 0:50). Notes were rewritten for about 128 words per minute;
+  `build_deck.js` refuses notes outside 105–150 wpm.
+
+Mapping from this outline to the deck:
 
 | Outline | Deck | | Outline | Deck |
 |---|---|---|---|---|
-| 1 title | 1 | | 12 what I reproduced | 14 |
-| 2 ventral stream | 2 | | 13 my Fig. 2 | 15 (2b) + 16 (2c) |
-| 3 slowness + swap | 3 + 4 | | 14 my readout | 17 |
-| 4 Hebbian / BCM | 5 | | 15 collapse | 18 |
-| 5 SSL collapse | 6 | | 16 test table | 19 |
-| 6 LPL rule | 7 | | (not in outline) my swap experiment | 20 |
-| 7 mapping + layer-local | 8 + 9 | | 17 limitations | 21 |
-| 8–11 paper results | 10–13 | | 18 takeaways | 22 |
-| | | | B1–B4, refs | 23–27 |
+| 1 title | 1 | | 12 what I reproduced | 13 (details in B7) |
+| 2 ventral stream | 2 | | 13 my Fig. 2 | 14 (2b) + 15 (2c) |
+| 3 slowness + swap | 3 + 4 | | 14 my readout | 16 |
+| 4 Hebbian / BCM | 5 | | 15 collapse | 17 |
+| 5 SSL collapse | 6 | | 16 test table | backup B2 |
+| 6 LPL rule | 7 | | (not in outline) my swap experiment | 18 (table in B3) |
+| 7 mapping + layer-local | 8 + 9 | | (not in outline) my STDP (Fig. 6) | 19 (more in B4) |
+| 8–10 paper results | 10–12 | | 17 limitations | 20 |
+| 11 spiking (paper) | removed; see 19 | | 18 takeaways | 21 |
+| | | | B1–B7, refs | 22–29 |
 
 **Checkpoints in the built deck** (from the speaker-note time tags; `build_deck.js` refuses to
 build unless the main-slide tags add up to exactly 20:00). These replace the outline-numbered
@@ -57,13 +89,18 @@ checkpoints of §1 when giving the talk:
 | Section | Deck slides | Ends at |
 |---|---|---|
 | A. Motivation and background | 1–6 | **5:00** after slide 6 |
-| B. The LPL rule and the paper's results | 7–13 | **11:45** after slide 13 |
-| C. My reproduction | 14–20 | **18:15** after slide 20 |
-| D. Limitations and takeaways | 21–22 | **20:00** after slide 22 |
+| B. The LPL rule and the paper's results | 7–12 | **11:15** after slide 12 |
+| C. Our reproduction | 13–19 | **18:15** after slide 19 |
+| D. Limitations and takeaways | 20–21 | **20:00** after slide 21 |
 
-Backups in the deck: B1 crossover (ED Fig. 8, deck 23), B2 training curves (deck 24), B3
-paper-vs-code differences (deck 25), B4 compute and hyperparameters (deck 26), references
-(deck 27).
+Per-slide times: 1 0:20 · 2 1:00 · 3 0:40 · 4 0:35 · 5 1:15 · 6 1:10 · 7 1:45 · 8 0:35 ·
+9 0:25 · 10 1:15 · 11 1:30 · 12 0:45 · 13 0:45 · 14 0:50 · 15 0:40 · 16 1:30 · 17 1:15 ·
+18 0:50 · 19 1:10 · 20 0:45 · 21 1:00 (total 20:00).
+
+Backups in the deck: B1 crossover (ED Fig. 8, deck 22), B2 test-set table (deck 23), B3 swap
+runs table (deck 24), B4 STDP frequency and σ² windows (deck 25), B5 training curves (deck 26),
+B6 paper-vs-code differences (deck 27), B7 setup, compute and hyperparameters (deck 28),
+references (deck 29).
 
 Q&A preparation: `presentation/qa-prep.md`.
 
@@ -179,7 +216,8 @@ slide (chosen and drawn in r0019). "My figure" visuals are produced by r0015 / r
 - Content: Eq. 2, Θ(t) = z̄ + (σ_z²/λ) dz/dt; three-row table SFA / VICReg / LPL
   (slowness–invariance–predictive, unit variance–variance–Hebbian,
   decorrelation–covariance–decorrelation). Layer-local: loss on each block's global-average-pooled
-  output, output detached before the next block. Source: notes §1.3, bg §2–3, §5.
+  output; the unpooled feature map is detached before the next block. Source: notes §1.3,
+  bg §2–3, §5.
 - Visual: the mapping table, and a stacked-blocks diagram with "no gradient" arrows (r0019).
 
 **Slide 8. Paper result 1: a single neuron learns the slow feature (1:15)**
@@ -330,16 +368,26 @@ r0021 prepares the Q&A answers; these backups give it something to point at.
 
 ## 4. Running long or short
 
-- **Behind at a checkpoint by more than 30 s:** drop slide 11 (spiking nets, saves 0:30) and
-  say one sentence about it on slide 10; then shorten slide 7 to the mapping table only (saves
-  about 0:20). Do not cut from section C: the course brief asks for my own results.
+These cuts use the deck numbering (21 main slides, checkpoints in the "Checkpoints in the built
+deck" table above). The paper-spiking slide is no longer in the deck, so there is nothing to
+drop there.
+- **Behind at a checkpoint by more than 30 s**, in this order until the deficit is covered:
+  1. Slide 5 (Hebbian / BCM, 1:15): say only "Oja finds the largest-variance direction; BCM's
+     sliding threshold keeps activity in range", then move on (saves about 0:30).
+  2. Slide 6 (SSL collapse, 1:10): skip the SimCLR / VICReg sentence and keep the open
+     question (saves about 0:15).
+  3. Slide 11 (paper deep nets, 1:30): name the three ablation failures in one sentence and
+     skip the shuffled-pairs explanation; slide 16 shows our version (saves about 0:20).
+  4. Slide 10 (paper single neuron, 1:15): skip the setup and go straight to panels b and c
+     (saves about 0:15).
+  Do not cut from section C (slides 13–19): the course brief asks for our own results.
 - **If a reproduction result is missing or a run failed** when the deck is built: keep the slide
   and say so plainly ("this run did not finish / failed because …"), reassigning its time to
-  slide 17. Do not replace it with a paper panel shown as if it were mine.
+  slide 20. Do not replace it with a paper panel shown as if it were ours.
 - **If a result goes against the paper:** the slide states that, with the seed spread, and
-  slide 18 repeats it. This outline does not assume any result.
-- **Ahead of time:** use the spare time on slide 15 (collapse diagnostics), the part of the
-  results most useful for the questions in r0021.
+  slide 21 repeats it. This outline does not assume any result.
+- **Ahead of time:** use the spare time on slide 17 (collapse diagnostics), the part of the
+  results most useful for the questions in `qa-prep.md`.
 
 ## 5. Zoom practicalities
 

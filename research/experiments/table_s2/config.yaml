@@ -1,0 +1,30 @@
+# Published Table S2 (Halvagal & Zenke 2023) reports VGG-11 variants.
+# These Batch D extensions test whether layer-local LPL transfers to ResNet-18
+# and AlexNet, using layer-local VICReg on VGG-11 as a reference.
+# Hypothesis: both LPL encoders yield above-chance final-block linear readout.
+# An upper confidence limit at or below 0.10 for an LPL encoder falsifies that
+# prediction for that encoder.
+# Use three seeds, the 40,000 CIFAR-10 training images for encoder and probe
+# fitting, and 10,000 held-out images for validation. Score official test once.
+# ResNet uses a CIFAR 3x3 stride-1 stem and layer-local residual blocks. AlexNet
+# starts with an 11x11 stride-1 convolution. VICReg uses globally pooled local
+# VGG features without external projectors.
+name: table_s2
+conditions: [resnet_lpl_ll, alexnet_lpl_ll, vgg11_vicreg_ll]
+seeds: [0, 1, 2]
+epochs: 800
+batch_size: 1024
+device: cuda
+learning_rate: 1.0e-3
+warmup_epochs: 10
+warmup_start_learning_rate: 0.0
+final_learning_rate: 1.0e-6
+weight_decay: 1.5e-6
+adam_betas: [0.9, 0.999]
+data:
+  root: data/cifar10
+  num_workers: 4
+readout:
+  epochs: 20
+  batch_size: 512
+  learning_rate: 1.0e-3

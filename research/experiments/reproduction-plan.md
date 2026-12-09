@@ -24,6 +24,8 @@ HEAD `0210f55d72f1`) for what was run.
 | Seed aggregation (asked after check 001) | **All-seed separation**: a CIFAR-10 difference is claimed only if the mean gap exceeds the margin and every seed agrees; toy criteria use the 10-seed mean per grid point |
 | Expanded scope (2026-12-08) | **Researcher request**: add CIFAR-10 end-to-end LPL, end-to-end supervised and layer-local contrastive (§1.6, E1–E3), the STDP induction protocols of Fig. 6 / ED Fig. 7 (§1.7, S1–S3), and a 3D Shapes placeholder (§1.8). The cutoffs E1–E3 and S1–S3 were proposed by the agent from the researcher's outline and are frozen here before any of these runs; the researcher has not reviewed the exact numbers |
 | Batch C (2026-12-09) | **Orchestrating brief**: specify 3D Shapes (§1.8, D1–D3; 78 epochs, seeds 0–3) and add Supp. Note S4, MNIST toy digits (§1.9, M1–M2; seeds 0–3). Cutoffs proposed by the agent and frozen before any of these runs; not reviewed by the researcher. The 78-epoch budget differs from the notebook's 400 epochs (D-H1) and awaits the researcher's confirmation |
+| Batch D (2026-12-09) | **Orchestrating brief**: add STL-10 layer-local LPL with ablations (§1.10, L1–L4; seeds 0–2) and architecture / loss generalisation on CIFAR-10 (§1.11, A1–A3; seeds 0–2). Cutoffs from the brief, made operational by the agent and frozen before any of these runs; not reviewed by the researcher. Open for the researcher before launch: the STL-10 GPU budget (§3), and layer-local vs end-to-end ResNet (D-A1). ImageNet-1k stays out (D-S7) |
+| Batch D budget and extensions (2026-12-09) | **Researcher decisions**: STL-10 at **400 epochs** (§1.10, D-L2; ≈ 100 slice-h, extrapolated); of §1.11 queue **only `vgg11_vicreg_ll`** (Extension #2), ResNet / AlexNet deferred; add the **post-hoc STDP phase diagram** (Extension #1, §1.12, D-P6), which has no verdict. Open: the STL-10 plan / code mismatch D-L7 blocks the STL-10 launch |
 
 These answers override the earlier wording of three downstream cards: r0006 ("45k/5k" →
 40k/10k), r0009 ("small VGG-style net" → full VGG-11 conv stack) and r0010 ("fit 8 GB" → time
@@ -142,6 +144,12 @@ Moved into scope on 2026-12-08 at the researcher's request: the CIFAR-10 end-to-
 supervised entries and the layer-local negative-sample entry of Table 1 (§1.6), Fig. 6 and ED
 Fig. 7 (STDP protocols, §1.7), and ED Figs 4–5 (3D Shapes, §1.8, specification pending). Fig. 5
 moved to §1.5 on 2026-12-06.
+
+Moved into scope on 2026-12-09 (Batch D): Fig. 3 and Table 1's layer-local STL-10 column
+(§1.10), and Supp. S4 (§1.9). §1.11 adds ResNet, AlexNet and VICReg conditions that are not
+in the paper's tables (D-A0). ImageNet-1k is the only experiment left out for disk or quota
+reasons (D-S7). The rest of this list stays out of scope by choice: the STL-10 end-to-end and
+contrastive entries, Table S2's VGG-11 variants, and Supp. S3.
 
 ### 1.4 IT swap experiment (Fig. 4b–c) — experiment `swap` (added 2026-12-06)
 
@@ -400,6 +408,194 @@ D-M6). Code: `lpl/mnist_{config,run,figures}.py`, run by `mnist/run.sh` from `mn
 - **Compute:** CPU only, 28 runs of a 3 136-weight neuron; one `stud` CPU job (2 CPUs, 4 GB,
   ≤ 30 min) or the laptop.
 
+### 1.10 STL-10 layer-local LPL and ablations (Fig. 3, Table 1) — experiment `stl10` (added 2026-12-09)
+
+Added 2026-12-09 from the Batch D brief, before any run of this experiment. Everything not
+listed here is §1.2 unchanged: the loss and its coefficients, layer-local detaching, Adam with
+warmup and cosine to 1e-6, weight decay 1.5e-6 (not on biases), batch 1 024 pairs, the probe
+recipe, and the single test evaluation. Data come from the existing `lpl/stl10.py`, which
+re-implements the official `lpl_main.py --dataset stl10` wiring through pl_bolts 0.5.0
+(checked against the vendored `lpl_main.py` and `eval.py`, official `0210f55`).
+
+- **Data** (index hashes frozen in `stl10.py`; D-L1):
+  - **pretrain:** 95 000 of the 100 000 unlabeled images. pl_bolts sets 5 000 aside (seed 42),
+    and nothing uses them, as in the official code. Labels are never read;
+  - **val_fit:** 4 500 of the 5 000 labelled training images. The final linear probe is fitted
+    here (official `train_dataloader_labeled()`), and `supervised_ll` trains here;
+  - **val_eval:** the other 500 labelled images, used only by the monitoring probe (fitted on
+    val_fit, scored on val_eval, every 25 epochs);
+  - **test:** the official 8 000 test images, scored **once**, at the end.
+- **Network:** the VGG-11 stack of §1.2 **with conv biases** (the Table 1 default; D-L3) at
+  96 × 96 input (`base_image_size = 96`). Block outputs are 48, 24, 24, 12, 12, 6, 6, 3 px;
+  z^(l) = `AdaptiveAvgPool2d(1)` of each block, as before.
+- **Augmentations** (`STL10_FORMAT`): the §1.2 SimCLR pipeline with RandomResizedCrop(96) and
+  Gaussian blur kernel 9. Evaluation transform: Resize(105) → CenterCrop(96). Normalisation:
+  pl_bolts' STL-10 mean (0.43, 0.42, 0.39) and s.d. (0.27, 0.26, 0.27).
+- **Epochs:** **400** (researcher decision 2026-12-09), half the authors' 800 (D-L2). That
+  is ≈ 38 M image presentations if pretraining uses the plan's 95 000 images, or 40 M on the
+  100 000 the current code uses (D-L7). The same network without biases measured 68 s per
+  epoch at batch 1 024 on a `4g.40gb` slice (decision log 2026-12-06/07,
+  `swap-stl10-pretrain-s*`). That gives ≈ 7.6 h per 400-epoch run and **≈ 100 slice-h** for the
+  12 unsupervised runs plus the short supervised runs, spread over 4 MIG slices (2 per account).
+  This figure is an **unmeasured extrapolation**: the current config trains at batch 256, with
+  biases. The first production job re-measures it, and the researcher is asked again if a run
+  would exceed the 24-h wall limit. Checkpoints allow a resume if a job is cut.
+- **Conditions:**
+
+  | Condition | Coefficients (pred, Hebb, decorr) / setup | Paper reference (STL-10, layer-local) |
+  |---|---|---|
+  | `lpl` | 1, 1, 10 | Table 1: 63.2 ± 0.3; Fig. 3 |
+  | `pred_off` | 0, 1, 10 | Fig. 3 text: 27.0 ± 0.2 (below pixels) |
+  | `hebb_off` | 1, 0, 10 | Fig. 3: chance; dimensionality ≈ 1 |
+  | `decorr_off` | 1, 1, 0 | Fig. 3: dimensionality ≈ 1 |
+  | `supervised_ll` | per-block linear head, cross-entropy averaged over both views, blocks detached, trained on the 4 500 val_fit images with the same augmentations and 400 epochs (official `--train_with_supervision`, which swaps the training loader for `train_dataloader_labeled`) | Table 1: 70.8 ± 0.3 |
+  | `random_init` | frozen, untrained; the seed sets the initial weights | not in the paper (our floor) |
+  | `pixels` | the probe on the flattened normalised 96 × 96 × 3 image (27 648 values) | Table 1: 31.6 |
+
+- **Seeds:** 0, 1, 2 (n = 3; paper n = 4; D-L2). Each seed sets Python, NumPy, torch (CPU and
+  CUDA) and data-loader workers. The split seed (42) is separate and fixed.
+- **Metrics:** as §1.2, on test (D-C9): `probe_acc_l{1..8}` (fitted on val_fit, scored once
+  on test), `dim_pr_l{1..8}`, `mean_act_l{1..8}`, `dead_frac_l{1..8}`. `val_probe_acc_l8` on
+  val_eval is for monitoring only. All metrics go to `$RLAB_METRICS` with a `step` field.
+- **Figures:** Fig. 3-style bars (block-8 accuracy for every condition, every seed drawn, with
+  the pixel line at our measured value next to 0.316), readout by block (Fig. 3c analogue), and
+  block-8 participation ratio and mean activity.
+- **Not run:** STL-10 end-to-end (Table 1: 72.5), STL-10 contrastive (77.0 / 81.0), and the
+  Table S2 STL-10 variants (no bias, stale estimates, no GAP, downsampled).
+
+### 1.11 Architecture and loss generalisation — experiment `table_s2` (added 2026-12-09)
+
+Added 2026-12-09 from the Batch D brief, before any run. **Provenance, stated first (D-A0):**
+the brief calls this Supplementary Table S2. Our transcription of Table S2 (N§3.5) lists
+VGG-11 variants only: no bias, stale estimates, no GAP, and downsampled STL-10. It has no
+ResNet, AlexNet or VICReg row, and the paper reports no number for any condition below. The
+experiment keeps the name `table_s2` for bookkeeping. It tests whether LPL transfers to the
+other encoders the official code ships (`--encoder alexnet|resnet`) and how it compares with
+an explicit non-contrastive objective. It is exploratory with respect to the paper: there is no
+published target. Its criteria A1–A3 are still frozen here before any run.
+
+Shared setup: §1.2 unchanged. CIFAR-10 40k / 10k split (seed 42), 8k / 2k monitoring
+sub-split, final probe fitted on all 10 000 val images and scored **once** on the 10 000 test
+images, the §1.2 augmentations, Adam 1e-3 with 10-epoch warmup and cosine to 1e-6, weight decay
+1.5e-6 (the official skip list `bias`, `bn`, `norm` excludes biases and BatchNorm parameters),
+batch 1 024 pairs, **800 epochs**, seeds **0, 1, 2**.
+
+| Condition | Encoder and loss | Readout block | Official code |
+|---|---|---|---|
+| `resnet_lpl_ll` | ResNet trunk cut into the **5 local stages** that the official `eval.py` probes: `[conv1, bn1, relu, maxpool]`, `layer1`, `layer2`, `layer3`, `layer4`. z = GAP of each stage output, LPL loss (1, 1, 10) per stage, each stage's output detached before the next | stage 5 (`layer4`) | **not supported**: `LPL.__init__` asserts `train_end_to_end` for `encoder == 'resnet'` (D-A1, D-A2) |
+| `alexnet_lpl_ll` | official `AlexNetEncoder` unchanged, layer-local (7 blocks, every block detached), LPL loss (1, 1, 10) per block | block 7 (4 096-d) | `LPL(encoder='alexnet')` |
+| `vgg11_vicreg_ll` | VGG-11 of §1.2, layer-local. Per block on z^(l), VICReg instead of LPL: `25·MSE(z1, z2) + 25·[v(z1) + v(z2)] + 1·[c(z1) + c(z2)]`, with `v(z) = mean_j ReLU(1 − sqrt(Var z_j + 1e-4))` and `c(z) = Σ_{j≠k} Cov(z)_jk² / d` | block 8 | **not in the official code** (D-A3) |
+| `resnet_random_init` | the `resnet_lpl_ll` encoder, frozen, untrained | stage 5 | control added (D-A4) |
+| `alexnet_random_init` | the `alexnet_lpl_ll` encoder, frozen, untrained | block 7 | control added (D-A4) |
+
+- **ResNet definition.** `models/networks.py` (where `LPLNet` builds the ResNet) is not in our
+  vendored copy of the official repository. `eval.py`'s attribute names (`conv1`, `bn1`,
+  `layer1`…`layer4`) are torchvision's. Before any run, the implementer fetches `networks.py` at
+  `0210f55` and records here which depth, stem and `pretrained` default it uses. If the file
+  cannot be obtained, the run uses torchvision `resnet18` with its ImageNet stem unchanged,
+  random init, the FC layer removed, and records that. BatchNorm stays in train mode during
+  training (batch statistics per view) and eval mode for probing.
+- **AlexNet at 32 px** (the official class ignores `base_image_size`). Block 1 (11 × 11 conv,
+  stride 4, then 3 × 3 max-pool, stride 2) gives 7 → 3 px; from block 2 onward every map is
+  1 × 1. Block 6 copies that 1 × 1 map to 6 × 6 (`AdaptiveAvgPool2d((6, 6))`) before its
+  6 × 6 conv. Dropout 0.5 in blocks 6–7 is drawn independently for the two views during
+  training and is off for probing. The convs always have biases (the class ignores
+  `no_biases`). This is the official code's behaviour, unchanged, and is reported with the
+  results (D-A6).
+- **VICReg:** the coefficients are Bardes et al. (2022)'s defaults (λ = μ = 25, ν = 1, γ = 1,
+  ε = 1e-4). There is no expander MLP, because LPL here has none either. The optimiser is the
+  §1.2 Adam schedule, not VICReg's LARS, so that only the loss differs from layer-local LPL.
+  There is no hyperparameter search for VICReg either (D-A3).
+- **Comparisons** reuse §1.2's runs with the same data, budget and seeds: layer-local LPL
+  (seeds 0–2 for judging, seed 3 shown alongside), pixels, and VGG-11 random init. The recorded
+  layer-local LPL block-8 test accuracy is **59.7 ± 0.6 %** (mean ± s.e.m., n = 4, seeds 0–3;
+  `results.md` §2, from the `convnet` runs' final test metrics). The brief's "64.86 ± 0.45 %"
+  is not in any recorded metrics file and is not used (D-A5).
+- **Metrics:** `probe_acc` at every block or stage (final, test, once), `dim_pr`, `mean_act`
+  and `dead_frac` at every block, as §1.2. Per-term training losses per block are logged.
+- **Queued scope: Extension #2, layer-local VICReg vs LPL (researcher decision 2026-12-09).**
+  - **Queued on the HPC:** only `vgg11_vicreg_ll`, seeds 0, 1, 2, 800 CIFAR-10 epochs. Each
+    run goes head-to-head with layer-local LPL under criteria A3 and A3b (§2.10), unchanged.
+  - **A3's reference** is the seed-0–2 mean of the §1.2 LPL runs: 60.7, 59.9 and 59.9 %, mean
+    **60.2 %** (`results.md` §2.2; 800 epochs, D-C2), as D-A5 specifies. The n = 4 value
+    59.7 ± 0.6 % is shown alongside it, not used for judging.
+  - **Deferred:** `resnet_lpl_ll` and `alexnet_lpl_ll` stay implemented in
+    `table_s2_models.py` but are not queued, and neither are their random-init controls. A1
+    and A2 stay frozen, unjudged, and are reported as "not run".
+  - **Frozen config:** `table_s2/config.yaml` stays the frozen three-condition spec. The queue
+    is defined by the launch command (`bash run.sh vgg11_vicreg_ll 0 1 2`, or Slurm task
+    indices 6–8: config order, seeds varying fastest). Each run directory records the copied
+    config and the condition it ran.
+  - **Known inconsistencies in the config's header comment, kept as written:** it states the
+    hypothesis as "upper confidence limit ≤ 0.10", and says the probe is fitted on the 40 000
+    training images. §1.11 and §2.10 are authoritative: the final probe is fitted on the
+    10 000 validation images, and the criteria are A1–A3b.
+
+### 1.12 Extension #1 — STDP metaplasticity phase diagram (post hoc, run `stdp-fig6-813941`)
+
+**Status: post hoc and descriptive.** Written 2026-12-09, after S1 (§2.6) was falsified and
+after the cell values below had been seen. The classification rules, including the fifth
+class, were therefore chosen with the data in view. Nothing here is a hypothesis test. It has
+no pass/fail outcome and does not change any verdict: **S1 stays falsified**. At the
+pre-registered point (`long`, ρ = 10 Hz, mean 20, σ² 0.1) the causal band gives Δw = −0.0337
+and the anti-causal band −0.5673 in every seed, i.e. depression at both timings. Hebbian windows
+elsewhere on the grid do not rescue S1: its point was fixed from the authors' defaults before
+any run.
+
+- **Input:** the 56 `long`-grid cells of `stdp-fig6-813941/metrics.jsonl` (initial mean
+  ∈ {0, 5, 10, 12, 15, 20, 30} Hz × initial σ² ∈ {0, 0.001, 0.005, 0.01, 0.1, 0.2, 1, 100};
+  ρ = 10 Hz, I = 50 ms only). The band means of §1.7 are averaged over seeds 123–125. The
+  three seeds are **bit-identical** in every cell, so there is no seed spread or confidence
+  interval to report (D-P3). A label depends only on where the cell sits relative to the
+  thresholds, so each cell's margin to the nearest threshold is reported.
+- **Regimes.** The thresholds are §1.7's ±0.01 no-change band; c = causal-band Δw,
+  a = anti-causal-band Δw. Tested in this order, first match wins, so the classes do not
+  overlap and cover every cell:
+
+  | Regime | Rule |
+  |---|---|
+  | `CLASSIC_HEBBIAN` | c > 0.01 and a < −0.01 |
+  | `ALL_LTP` | c > 0.01 and a ≥ −0.01 (includes a inside ±0.01) |
+  | `ALL_LTD` | c ≤ 0.01 and a < −0.01 (includes c inside ±0.01) |
+  | `ANTI_HEBBIAN` | c < −0.01 and a > 0.01 |
+  | `FLAT` | the rest: c ≤ 0.01 and a ≥ −0.01 without the `ANTI_HEBBIAN` pattern (e.g. both bands inside ±0.01) |
+
+  `ANTI_HEBBIAN` is a **deviation from the brief**, which listed four regimes. Every σ² = 100
+  cell has c ≈ −0.046 and a ≈ +0.016, the reverse of the Hebbian sign pattern, and calling
+  those cells `FLAT` would mislabel them. The class is thin: a sits only ≈ 0.006 above the
+  threshold, and only at this extreme σ². `FLAT` would also catch causal-only depression
+  (c < −0.01 with a inside ±0.01), which is not flat; no grid cell has that pattern.
+- **Saturation.** Δw = +1 is the weight ceiling (`wmax = 1` from `wext = 0.5`) and Δw = −1 is
+  zero weight. Cells with a band at |Δw| ≥ 0.99 are flagged `saturated`. Their signs count,
+  but their sizes are not compared. Example: (20, 0.01) is `CLASSIC_HEBBIAN` by sign
+  (c = +0.0856), but a ≈ −1.0 is saturated, and S1's peak criterion was not checked there.
+- **Observed** (seed-identical values from `stdp-fig6-813941`, written to
+  `stdp_phase_diagram.csv` by `lpl/stdp_phase.py`; rules in `lpl/stdp_regimes.py`):
+  - 13 `ALL_LTP`, 25 `CLASSIC_HEBBIAN`, 11 `ALL_LTD`, 7 `ANTI_HEBBIAN` (all at σ² = 100),
+    0 `FLAT`.
+  - Along σ² = 0.1 the causal band goes +0.999 (mean 0), +0.661 (5), +0.386 (10), +0.291
+    (12), +0.161 (15), −0.034 (20), −0.355 (30). The anti-causal band goes +0.262, −0.046,
+    −0.246, −0.317, −0.416, −0.567, −0.825.
+  - Regimes along that slice: `ALL_LTP` (0) → `CLASSIC_HEBBIAN` (5–15) → `ALL_LTD` (20, 30).
+  - At (12, 0.1): c = +0.2913, a = −0.3167, peak Δt = +13.64 ms, a biphasic window of the
+    Fig. 6a type.
+  - At σ² = 0.1 the causal band changes sign **between the grid points mean 15 and 20**. At mean 20 the
+    Hebbian → LTD change falls between σ² 0.01 and 0.1. Neither boundary position is resolved
+    any finer by this grid.
+  - Near-threshold cells, whose labels would flip under small threshold changes:
+    (12, 1) c = +0.0165; (15, 1) c = −0.008; (10, 0.001) a = −0.019; (5, 1) a = +0.004.
+- **Interpretation (hypothesis, not demonstrated):** these runs are consistent with a
+  metaplastic shift of the LTP/LTD balance driven by the initial rate and variance estimates,
+  much like a BCM-style sliding threshold. A higher initial mean, or a larger initial σ², moves
+  the window toward depression. Mechanistically, the run cannot separate this from other
+  readings. The map holds only for ρ = 10 Hz, I = 50 ms and this protocol.
+- **Outputs:** `stdp_phase_diagram.csv` and the figure `stdp_phase_diagram.{png,svg}`.
+  - Panel A: regime map over (mean × σ²) on categorical axes, with the S1 point and (12, 0.1)
+    marked.
+  - Panel B: the σ² = 0.1 slice, showing both bands against the initial mean, shaded by regime.
+  - Command: `python -m neuroscience_project.lpl.stdp_phase --metrics <metrics.jsonl>
+    --out-dir <dir>`, writing to the run's `figures/`.
+
 ## 2. Hypotheses and falsification criteria (approved by the researcher)
 
 The metrics, every numerical cutoff below and the seed aggregation rule were proposed by the
@@ -550,6 +746,52 @@ Descriptive, no verdict: `|mean_b y|` over training (LPL should not collapse), t
 and the values next to the notebook's figure. M2 tests a "no difference" claim, so a pass
 means "no shift larger than 0.1 at n = 4", not proof of equality.
 
+### 2.9 STL-10 layer-local (§1.10; 400 epochs since 2026-12-09; seeds 0–2; block 8)
+
+Written 2026-12-09, before any run of this experiment. The criteria are those of the Batch D
+brief, made operational by the agent; the researcher has not reviewed them. The §2 rules apply:
+a difference is claimed only if it exceeds the margin **and** holds in every seed (min of the
+better condition > max of the worse), judged on the single final test evaluation.
+
+| ID | Claim (paper) | Supported if | Falsified if |
+|---|---|---|---|
+| **L1** | Layer-local LPL learns linearly decodable features on STL-10 (Fig. 3, Table 1) | `lpl` block-8 accuracy > `random_init` block 8 **and** > `pixels`, every seed (paired difference > 0, seed ranges not overlapping) | either comparison fails in any seed |
+| **L1q** (descriptive) | Quantitative match | `lpl` mean within 63.2 ± 3 pp | a miss is reported, not a pass/fail claim |
+| **L2** | The predictive term is needed (Fig. 3: 27.0 vs 63.2) | `pred_off` block 8 ≤ `lpl` − 15 pp, every seed | margin fails in any seed |
+| **L2b** (descriptive) | Pred. off falls below pixels (27.0 vs 31.6) | reported: `pred_off` vs `pixels` per seed | not a pass/fail claim |
+| **L3a** | Without the Hebbian term, readout degrades or activity collapses (Fig. 3) | in every seed, `hebb_off` block 8 ≤ `lpl` − 15 pp **or** `hebb_off` block-8 mean activity < 1 % of `lpl`'s | in any seed neither holds |
+| **L3b** | Without decorrelation, readout degrades or the representation collapses in dimension (Fig. 3: PR ≈ 1) | in every seed, `decorr_off` block 8 ≤ `lpl` − 15 pp **or** `decorr_off` block-8 PR ≤ 3 | in any seed neither holds |
+| **L4** | Layer-local LPL comes close to layer-local supervised, which stays above it (Table 1: 70.8 vs 63.2, a 7.6 pp gap) | seed-mean gap `supervised_ll` − `lpl` ≤ 7.6 + 3 = **10.6 pp**, **and** `supervised_ll` > `lpl` in every seed | the gap exceeds 10.6 pp, or `supervised_ll` ≤ `lpl` in any seed (which would point to a bug in the baseline, as C7) |
+| **L4q** (descriptive) | Quantitative match | `supervised_ll` mean within 70.8 ± 3 pp | a miss is reported, not a pass/fail claim |
+
+L1's margin is the brief's (> 0), not C1's 5 pp; both margins are reported. The brief's
+alternative for L4, that layer-local LPL "rivals or exceeds" layer-local supervised by using
+the 100k unlabeled split, is not pre-registered: Table 1 puts layer-local supervised 7.6 pp
+above layer-local LPL on STL-10, so that ordering is not the paper's claim (D-L6). Descriptive,
+no verdict: participation ratio and mean activity by block next to Fig. 3's values (LPL ≈ 15,
+Pred. off ≈ 50, Hebb. off and Decorr. off ≈ 1), and readout by block. PR for `hebb_off` is
+reported as undefined if every unit is silent (D-C11).
+
+### 2.10 Architecture and loss generalisation (§1.11; CIFAR-10; 800 epochs; seeds 0–2; last block)
+
+Written 2026-12-09, before any run. The paper gives no number for these conditions (D-A0), so
+the cutoffs are the brief's, made operational by the agent; the researcher has not reviewed
+them. The §2 rules apply. "Random init" means the **architecture-matched** frozen encoder
+(D-A4); "pixels" means the §1.2 pixel probe.
+
+| ID | Claim | Supported if | Falsified if |
+|---|---|---|---|
+| **A1** (ResNet transfer) | Layer-local LPL learns non-trivial features on a ResNet trunk | `resnet_lpl_ll` stage-5 accuracy ≥ `resnet_random_init` stage 5 + 15 pp **and** ≥ pixels + 15 pp, every seed | either margin fails in any seed |
+| **A2** (AlexNet transfer) | Layer-local LPL learns non-trivial features on AlexNet | `alexnet_lpl_ll` block-7 accuracy ≥ `alexnet_random_init` block 7 + 15 pp **and** ≥ pixels + 15 pp, every seed | either margin fails in any seed |
+| **A3** (VICReg comparison) | LPL's local rule (Hebbian + predictive + decorrelation) does as well as an explicit non-contrastive objective under the same layer-local constraint | \|seed-mean `vgg11_vicreg_ll` block 8 − seed-mean layer-local LPL block 8\| ≤ **3 pp**, both over seeds 0–2 | the gap exceeds 3 pp. The direction is reported, and called a difference only if every seed agrees (§2 rule) |
+| **A3b** (sanity) | VICReg learns at all in this setting | `vgg11_vicreg_ll` block 8 ≥ pixels + 5 pp **and** ≥ VGG-11 random init + 5 pp, every seed | either fails (A3 is then reported as uninformative, not as an LPL win) |
+
+A3 tests a "no difference" claim: a pass means "no gap larger than 3 pp at n = 3", not proof of
+equality. VICReg's coefficients are untuned in this setting (D-A3), so a VICReg deficit is
+reported as "at the default coefficients", not as a property of VICReg. Descriptive, no
+verdict: readout by block or stage for every condition, PR and mean activity, and AlexNet's
+spatial-collapse caveat (D-A6) next to its numbers.
+
 ## 3. Compute budget
 
 | Item | Where | Budget | Basis |
@@ -563,6 +805,8 @@ means "no shift larger than 0.1 at n = 4", not proof of equality.
 | STDP protocols (§1.7, added 2026-12-08): 240 simulations | HPC `stud`, CPU only | 1 job, 4 CPUs, ≤ 1 h | 80 grid points × 3 seeds, one neuron, 200 s simulated each |
 | 3D Shapes (§1.8, added 2026-12-09): 8 trained runs + 4 random-init | HPC GPU slice | **to be measured on a smoke run and approved by the researcher before launch** | 2 trained conditions × 4 seeds × 78 000 steps at batch 1 024 and 64 × 64 px (≈ 10 × the pixels-times-steps of one 800-epoch CIFAR-10 run); the dataset held as float32 takes ≈ 24 GB of host memory, as in the authors' data module |
 | MNIST toy digits (§1.9, added 2026-12-09): 28 runs | HPC `stud` CPU or laptop | 1 job, 2 CPUs, 4 GB, ≤ 30 min | 4 seeds × (2 sequences × 3 rules + random), 1 000 steps of a 3 136-weight neuron |
+| STL-10 layer-local (§1.10, added 2026-12-09): 12 unsupervised runs + 3 supervised + 3 random-init + pixel probe | HPC `4g.40gb` slices only (no HF Jobs) | **≈ 100 slice-h at 400 epochs** (researcher decision 2026-12-09; was ≈ 190–200 at 800). ≈ 7.6 h per unsupervised run, **extrapolated** from 68 s per epoch at batch 1 024 without biases, not yet measured for the frozen config (batch 256, biases; D-L7). Plus the short supervised runs; launch blocked until D-L7 is resolved | at 2 running jobs per account, ≈ 6 rounds of 16 h on one account, or ≈ 3 on two. STL-10 needs ≈ 3.1 GB on disk, and the co-author's account could not hold it on 2026-12-06 (decision log), so runs go on the account that has the data unless space is freed |
+| Architecture / loss (§1.11, added 2026-12-09): **queued 2026-12-09: 3 `vgg11_vicreg_ll` runs only**; ResNet / AlexNet runs and their 6 random-init probes deferred | HPC GPU slices only | **to be measured on a 2-epoch smoke run and approved by the researcher before launch**; the VGG-11 cost should be close to one §1.2 layer-local run | 3 conditions × 3 seeds × 800 CIFAR-10 epochs; AlexNet's maps are 1 × 1 from block 2, so it should cost less per epoch than VGG-11; ResNet's cost depends on the depth recorded in §1.11 |
 
 **How r0010 fixes E.** Measure `t_epoch` (training + amortised monitoring) on a `4g.40gb` slice
 at batch 1 024 pairs, then set `E = min(800, floor(2.0 h / t_epoch))` (0.2 h per run kept for
@@ -597,12 +841,13 @@ the variance, log and covariance terms always run in fp32.
 
 | ID | Paper / code | This reproduction | Expected effect |
 |---|---|---|---|
-| D-S1 | STL-10 (Fig. 3, Table 1) and CIFAR-10 (ED Fig. 9) | CIFAR-10 only | STL-10 numbers are not reproduced |
+| D-S1 | STL-10 (Fig. 3, Table 1) and CIFAR-10 (ED Fig. 9) | CIFAR-10 for ED Fig. 9; **STL-10 Fig. 3 and Table 1's layer-local STL-10 column added 2026-12-09** (Batch D, §1.10, L1–L4) | STL-10 end-to-end and contrastive entries are not reproduced |
 | D-S2 | Layer-local and end-to-end | layer-local for all conditions; **end-to-end LPL added 2026-12-08** (§1.6, E1). End-to-end ablations not run | the 11-point end-to-end gain is tested for full LPL only, as the paper reports it |
 | D-S3 | Baselines: negative-sample (contrastive), supervised (layer-local and end-to-end), pixels | supervised layer-local and pixels, **random-init frozen net added**; **end-to-end supervised and layer-local negative-sample added 2026-12-08** (§1.6, E2–E3). End-to-end negative-sample not run | no end-to-end contrastive comparison (76.5) |
 | D-S4 | n = 4 seeds (conv) | **Resolved 2026-12-06: n = 4** (seed 3 added after the 3-seed results; all four reported) | none; the pre-registered criteria were judged on seeds 0-2 first, and are re-checked on all four |
 | D-S5 | Hardware: Quadro RTX 5000 / V100 / A100 | seeds 0-2: H200 (HF Jobs); seed 3: MIG `4g.40gb` slice of an A100 80GB (HPC) | none expected beyond nondeterminism |
-| D-S6 | IT swap, SNN, STDP protocols, 3D Shapes, Supp. S3/S4 | **IT swap and SNN added 2026-12-06** (§1.4, §1.5); **STDP protocols added 2026-12-08** (§1.7); **3D Shapes specified 2026-12-09** (§1.8, D1–D3); **Supp. S4 (MNIST toy digits) added 2026-12-09** (§1.9, M1–M2); Supp. S3 not run | talk background only for S3 |
+| D-S6 | IT swap, SNN, STDP protocols, 3D Shapes, Supp. S3/S4 | **IT swap and SNN added 2026-12-06** (§1.4, §1.5); **STDP protocols added 2026-12-08** (§1.7); **3D Shapes specified 2026-12-09** (§1.8, D1–D3); **Supp. S4 (MNIST toy digits) added 2026-12-09** (§1.9, M1–M2); **Batch D added 2026-12-09: STL-10 (§1.10, L1–L4) and architecture / loss generalisation (§1.11, A1–A3, exploratory; D-A0)**; Supp. S3 not run | talk background only for S3 |
+| D-S7 | The official code also supports ImageNet-1k (`--dataset imagenet2012`, 196 px) | **not run**: the ILSVRC-2012 training set (≈ 150 GB) does not fit the per-user HPC disk quotas. It is the only experiment left out for disk or quota reasons; the other panels still out of scope (§1.3) were left out by choice | no ImageNet result; our notes record no ImageNet number in the paper to compare against |
 | D-W1 | Swap network pretrained on STL-10 (96 px), canvas 13·96 × 96 | CIFAR-10 (32 px), canvas 13·32 × 32 | different features and image size; the 13 × 1 output map is the same |
 | D-W2 | Swap: number of pairs, exposure batch, dense-layer stage-2 optimiser, canvas value, slot positions, P/N per position, normalisation of S | not stated in the paper; fixed in §1.4 before running | unknown; the paper calls its own match qualitative |
 | D-W3 | Fine-tuning lr 1e-7 is "≈100×" the end of the cosine (4e-9) | lr 1e-7 as stated; our cosine ends at 1e-6 (D-C6), so 1e-7 is 10× *below* our final rate | conv layers barely move; the dense layer (SGD 0.02) carries the effect in both |
@@ -727,6 +972,10 @@ validation split instead of the test loader, four networks instead of one, torch
 - **D-P5** (observation, code unchanged): `sim_lpl_stdp_protocol.cpp` parses `--tau_sigma2 20`
   but does not pass it to `LPLConnection`, which therefore keeps its default of 300 s. Our runs
   pass the flag as the authors did and inherit the same behaviour.
+- **D-P6** (added 2026-12-09, post hoc, after S1 was falsified): the regime map of §1.12 adds
+  no simulations; it reclassifies the existing `long`-grid band means of `stdp-fig6-813941`.
+  Its rules, and the `ANTI_HEBBIAN` class that is not in the brief, were chosen after the
+  values had been seen. S1–S3 are unchanged.
 
 ### 4.8 3D Shapes (added 2026-12-09, before any run)
 
@@ -768,6 +1017,76 @@ validation split instead of the test loader, four networks instead of one, torch
   same constant, so selectivity does not depend on it.
 - **D-M6:** the notebook names its panel "Figure S2"; the brief and this plan call the
   experiment Supp. Note S4. The figure is the same.
+
+### 4.10 STL-10 layer-local (added 2026-12-09, before any run)
+
+- **D-L1 (split, against the brief):** the brief describes "100k unlabeled" for pretraining
+  and a "4k / 1k" internal split of the 5k labelled images. The plan follows the official code
+  through pl_bolts 0.5.0 instead, as already frozen in `stl10.py`: 95 000 unlabeled images for
+  pretraining (5 000 set aside and unused), 4 500 labelled images to fit the probe and train
+  `supervised_ll`, and 500 for monitoring. Only the monitoring numbers depend on the 4.5k / 0.5k
+  cut; the final numbers are the 4 500-image probe scored on test, as in the code.
+- **D-L2:** n = 3 seeds (0–2) instead of the paper's 4, from the brief's HPC budget. Tables
+  give mean ± s.e.m. (n = 3) next to the paper's mean ± s.e.m. (n = 4), plus s.d. and min–max.
+  **Budget (researcher decision 2026-12-09): 400 epochs instead of the authors' 800**, for every
+  trained condition including `supervised_ll`. L1–L4 are judged as frozen. If L1q or L4q
+  misses, it is reported as "not reproduced at 400 epochs", without blaming the shorter budget,
+  because no 800-epoch STL-10 run with biases exists to compare against.
+- **D-L3:** new networks **with** conv biases (Table 1's default). The four bias-free 800-epoch
+  STL-10 networks of §4.6 (`swap-stl10-pretrain-s0`…`s3`) are Table S2's "without bias terms"
+  setting (58.7), so they are not used for L1–L4. Their numbers may appear next to the results,
+  labelled as that setting and post hoc.
+- **D-L4:** `random_init` is not in the paper; it is our floor, as in §1.2.
+- **D-L5:** `supervised_ll` trains on the same 4 500 images the probe is later fitted on,
+  because the official code does the same (`train_dataloader_labeled` for both). Test is
+  untouched until the end.
+- **D-L6:** the brief's alternative wording of L4 ("rivals or exceeds" supervised) is not
+  pre-registered, because Table 1 does not support it (§2.9).
+- D-C1 … D-C15 and D-E1 … D-E7 apply unchanged. D-E7's hardware becomes HPC `4g.40gb` slices
+  (A100 80GB MIG), not HF Jobs.
+- **D-L7 (plan / code mismatch; found 2026-12-09; blocks launch; researcher to choose code or
+  plan):** `stl10_ablation_config.py` and `stl10/config.yaml` do not follow the split frozen in
+  `stl10.py` (D-L1), which the bullets of §1.10 describe. Differences:
+  - pretraining uses all 100 000 unlabeled images (`np.arange(UNLABELED_SIZE)`), not the
+    frozen 95 000;
+  - the probe and `supervised_ll` use the first 4 000 of the 5 000 labelled images
+    (`STL10_ABLATION_TRAIN_SIZE`), and monitoring uses the other 1 000, not 4 500 / 500;
+  - the batch is 256 pairs, not §1.2's 1 024;
+  - monitoring runs every 20 epochs, not 25.
+
+  Test data are untouched either way. None of these is resolved here. The epoch change to 400
+  is applied to the config. No STL-10 job starts until the researcher picks one version and
+  the losing text or code is changed to match.
+
+### 4.11 Architecture and loss generalisation (added 2026-12-09, before any run)
+
+- **D-A0 (provenance):** none of the §1.11 conditions is a row of the published Table S2
+  (N§3.5), and the paper reports no number for them. The experiment is exploratory with
+  respect to the paper; its results are not reported as a reproduction of a published value.
+  The real Table S2 VGG-11 variants (no bias, stale estimates, no GAP, downsampled STL-10) are
+  not run.
+- **D-A1 (blocking; researcher to confirm before launch):** the official code does not support
+  layer-local ResNet: `LPL.__init__` asserts `train_end_to_end` when `encoder == 'resnet'`.
+  `resnet_lpl_ll` is this project's construction. It takes the 5-stage cut from the official
+  `eval.py`'s probe split. The alternative the code does support is end-to-end ResNet LPL; the
+  researcher chooses between the two before any ResNet run.
+- **D-A2:** `models/networks.py` is not in our vendored copy, so the ResNet depth, stem and
+  `pretrained` default are recorded in §1.11 before the first run. BatchNorm is kept and runs
+  in train mode during training. BN rescales each channel before the ReLU, which may interact
+  with the Hebbian variance term; this is reported, not corrected.
+- **D-A3:** VICReg is not in the official code. It is implemented from Bardes et al. (2022):
+  default coefficients 25 / 25 / 1, γ = 1, ε = 1e-4. It runs per block on GAP features, with
+  no expander, under the §1.2 Adam schedule instead of LARS, and without tuning.
+- **D-A4:** architecture-matched random-init controls (`resnet_random_init`,
+  `alexnet_random_init`) are added to the brief's conditions. A1 and A2 compare each encoder
+  with its own untrained version; §1.2's VGG-11 random init would not be a fair floor for a
+  different architecture.
+- **D-A5:** A3's LPL reference is the recorded §1.2 value, 59.7 ± 0.6 % (n = 4, `results.md`
+  §2). It is judged on seeds 0–2 to match §1.11's seeds. The brief's "64.86 ± 0.45 %" was not
+  found in any metrics file or results table and is not used.
+- **D-A6:** the official `AlexNetEncoder` was written for larger images. At 32 px its maps are
+  1 × 1 from block 2 onward, so blocks 3–7 act as fully connected layers. The code is run
+  unchanged; A2 tests LPL on this encoder as the code defines it at CIFAR-10 resolution.
 
 ## 5. Order of work and freeze points
 

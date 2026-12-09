@@ -75,6 +75,7 @@
 <!-- rlab:rules:end -->
 
 ## Orchestration & Agent Routing
+- **Plan → Review → Execute:** For any new workstream, always start with an internal planning & pre-registration phase (Claude/research), have a second agent review the plan/assumptions, and only then dispatch implementation and HPC execution.
 - **Role separation:** The lead agent (Agy) is strictly the **orchestrator, manager, and auditor** — do NOT implement code, experiments, or write-ups yourself. Delegate all implementation and writing to external agents and subagents with clean, non-overlapping file boundaries, then audit diffs and verify gates.
 - **Claude (`claude -p --model claude-opus-5-5` + Claude subagents):** Always use `claude-opus-5-5`, and leverage Claude subagents (`--agents` / parallel Claude workers) for multi-part implementation, pre-registration, write-ups, notebooks, and presentation updates.
 - **Codex (`codex exec -m gpt-6.2-sol`):** Always use `gpt-6.2-sol` for PyTorch/ML implementation, adversarial numerical/code audits, and strict test/lint/type verification.

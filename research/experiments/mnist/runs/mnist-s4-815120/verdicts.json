@@ -1,0 +1,17 @@
+[
+  {
+    "criterion": "M1",
+    "verdict": "supported",
+    "detail": "every seed and sequence"
+  },
+  {
+    "criterion": "M2a",
+    "verdict": "supported",
+    "detail": "location shift 0.001, digit shift 0.001, same preferred feature: True"
+  },
+  {
+    "criterion": "M2b",
+    "verdict": "supported",
+    "detail": "location shift 0.000, digit shift 0.000, same preferred feature: True"
+  }
+]

@@ -23,8 +23,9 @@ $$\mathcal{L}_{\text{LPL}} = \underbrace{\frac{1}{BM}\left\|z^{(1)} - z^{(2)}\ri
 
 This repo contains a from-scratch PyTorch reproduction of the paper's experiments — a 2-D
 single-neuron benchmark, a layer-local VGG-11 on CIFAR-10 with full ablations, a feature-rewiring
-("swap") experiment on CIFAR-10 and STL-10, and a spiking network simulation (in progress) —
-evaluated against pre-registered pass/fail criteria, alongside a 20-minute talk deck.
+("swap") experiment on CIFAR-10 and STL-10 — plus the paper's spiking network and STDP
+protocols run with the authors' released simulator, all evaluated against pre-registered
+pass/fail criteria, alongside a 20-minute talk deck.
 
 *Final project for Computational Neuroscience (Bocconi, course 20882), by Hatem Saadallah and
 Nour Jennane, based on M. S. Halvagal & F. Zenke, "The combination of Hebbian and predictive
@@ -48,6 +49,8 @@ plasticity learns invariant object representations in deep sensory networks", Na
 | Same, post-hoc diagnostics: dense layer trained 100 / 400 epochs instead of 10 | ≈ 0.3 | 0.90 ± 0.04 / 0.83 ± 0.05; P falls and N rises in 4 of 4 seeds | pattern appears, cutoff not met |
 | Same, **post hoc**: the authors' Fig. 4 notebook protocol, same four networks | ≈ 0.3 | **0.67 ± 0.01** (per seed 0.65–0.70); non-swap 1.04 ± 0.02, control 1.04 ± 0.01; Pred. off 0.96 ± 0.01 | W1–W4 met in every seed, post hoc; smaller drop than the paper's |
 | Same, **post hoc**: that protocol on STL-10 at 96 px, the paper's dataset (four new networks, 800 epochs) | ≈ 0.3 | **0.55 ± 0.02** (per seed 0.50–0.61); non-swap 1.02 ± 0.03, control 1.04 ± 0.005; Pred. off 0.93 ± 0.02 | W1–W4 met in every seed, post hoc; larger drop than on CIFAR-10, still smaller than the paper's |
+| Spiking network, Fig. 5c–h (authors' Auryn simulator, 5 conditions × 4 seeds, 20 of 20 runs) | qualitative: selectivity needs all three terms; no Hebbian term → silent; no inhibition → high rates, low dimensionality | LPL selectivity P1 0.41, P2 0.98; Hebb. off 0.008 Hz; Inhib. off 34.2 Hz vs LPL 5.6 Hz, PR 7.5 vs 32.2 (means over 4 seeds) | **K1–K7: 7 of 7 supported in 4 of 4 seeds** (agent's cutoffs, not researcher-reviewed) |
+| STDP protocols, Fig. 6 / ED Fig. 7 (one neuron, 3 seeds) | causal window at 10 Hz; frequency and initial-mean dependence | frequency (S2) and metaplasticity (S3) as in the paper; at initial mean 20 both bands are depression, peak at +12.63 ms | **S2, S3 supported; S1 falsified** at the pre-registered initial mean 20; the 3 seeds are identical |
 
 Pre-registered tests: 12 of 14 pass/fail criteria are met, and the one descriptive
 comparison (T4b) agrees. The two that fail are
@@ -85,8 +88,21 @@ block (4 seeds, s.d. 1.5 points). The paper's Table 1 has 63.2 ± 0.3 % for STL-
 the test split with its own protocol; the two are not the same measurement and I do not
 compare them.
 
-Details: `results.md` §3. The spiking network (Fig. 5c–h) is in progress, using the Auryn code
-the authors released.
+Details: `results.md` §3.
+
+The spiking experiments were run with the authors' released Auryn code, unchanged, and their
+criteria were written before any simulation (the cutoffs are the agent's and the researcher
+has not reviewed them):
+- **Spiking network (Fig. 5c–h), `results.md` §4:** all seven criteria K1–K7 hold in each of
+  the four seeds (123–126). The closest to its cutoff is K1, where LPL's P1 selectivity is
+  0.272 in seed 124, against 0.2. Seed 123, the paper's only seed, sits within the range of
+  the other three on selectivity and firing rates.
+- **STDP (Fig. 6, ED Fig. 7), `results.md` §5:**
+  - S2 (frequency dependence) and S3 (metaplasticity) are supported.
+  - S1, the causal window, is falsified at the pre-registered initial mean of 20. Both bands
+    are depression (causal −0.034, anti-causal −0.567), the peak is at +12.63 ms, and the
+    window never turns positive.
+  - The three seeds give identical curves, so this is one result.
 
 Full write-up, with every number traced to its file: [`research/experiments/results.md`](research/experiments/results.md).
 
@@ -96,7 +112,7 @@ Full write-up, with every number traced to its file: [`research/experiments/resu
 
 | File | What |
 |---|---|
-| [`presentation/lpl_talk.pptx`](presentation/lpl_talk.pptx) | 22 main slides and 5 backup slides, with timed speaker notes (20 min) |
+| [`presentation/lpl_talk.pptx`](presentation/lpl_talk.pptx) | 21 main slides and 8 backup slides (B1–B7 and references), with timed speaker notes (20 min) |
 | [`presentation/lpl_talk.pdf`](presentation/lpl_talk.pdf) | PDF backup for screen-share |
 | [`presentation/qa-prep.md`](presentation/qa-prep.md) | Prepared answers for the 10-minute Q&A |
 | [`presentation/outline.md`](presentation/outline.md) | Slide-by-slide plan and time budget |
@@ -110,11 +126,13 @@ The deck is generated from source, so every number on it comes from the recorded
 
 | Path | Contents |
 |---|---|
-| `src/neuroscience_project/lpl/` | The LPL rule (`rule.py`), the single-neuron experiment (`toy*.py`), the layer-local VGG-11 (`convnet*.py`), the swap experiment (`swap_*.py`), the linear probe (`probe.py`), the data split (`data.py`), and the figure and results code |
+| `src/neuroscience_project/lpl/` | The LPL rule (`rule.py`), the single-neuron experiment (`toy*.py`), the layer-local VGG-11 (`convnet*.py`), the swap experiment (`swap_*.py`), the spiking-network driver and analysis (`spiking_*.py`), the STDP protocol driver and analysis (`stdp_*.py`), the linear probe (`probe.py`), the data split (`data.py`), and the figure and results code |
 | `tests/` | pytest suite |
 | `research/papers/` | Reading notes on the paper and its code, and background notes |
 | `research/experiments/reproduction-plan.md` | Pre-registered hypotheses, cutoffs and every deviation from the paper |
 | `research/experiments/toy/`, `convnet/`, `swap/` | Frozen `config.yaml`, `run.sh`, and the figures (`swap/` also has `pretrain.yaml` and the post-hoc `diagnose-*.yaml`, `config-notebook.yaml`, `pretrain-stl10.yaml` and `config-stl10.yaml`, with `stl10-setup.md`) |
+| `research/experiments/spiking/` | Fig. 5 network: frozen `config.yaml`, `run.sh`, `build_simulator.sh` (Boost, Auryn and the authors' simulator), `slurm_job.sh`, the 20 run folders in `runs/` and `figures/` (K1–K7 verdicts, aggregates, per-seed values, summary figure) |
+| `research/experiments/stdp/` | Fig. 6 / ED Fig. 7 protocols: frozen `config.yaml`, `run.sh`, `slurm_job.sh`, and the run `runs/stdp-fig6-813941/` with its figures and S1–S3 verdicts |
 | `research/experiments/convnet/runs/` | Every conv-net run folder: config, metrics, environment, log. Checkpoints are in the public Hugging Face model repo (see Licence and credits) |
 | `research/experiments/r00xx-*/` | Earlier cards: the toy runs, smoke tests and timing |
 | `research/decision-log.md` | Dated record of every decision and incident |
@@ -122,7 +140,7 @@ The deck is generated from source, so every number on it comes from the recorded
 
 ## Notebooks
 
-[`notebooks/`](notebooks/) presents the three finished experiments as executed notebooks:
+[`notebooks/`](notebooks/) presents the finished experiments as executed notebooks:
 - [`1_single_neuron.ipynb`](notebooks/1_single_neuron.ipynb): the toy neuron (Fig. 2, ED Fig. 8),
   criteria T1–T5 on the recorded 10-seed run, plus a small live simulation labelled as a demo;
 - [`2_conv_net.ipynb`](notebooks/2_conv_net.ipynb): the CIFAR-10 layer-local network
@@ -130,7 +148,10 @@ The deck is generated from source, so every number on it comes from the recorded
 - [`3_swap_experiment.ipynb`](notebooks/3_swap_experiment.ipynb): the swap experiment (Fig. 4),
   W1 and W4 falsified as pre-registered, then the positive control, the two diagnostics and
   the authors' notebook protocol on CIFAR-10 and on STL-10 (W1–W4 met in both), all labelled
-  post hoc.
+  post hoc;
+- [`4_spiking_network.ipynb`](notebooks/4_spiking_network.ipynb): the spiking network
+  (Fig. 5c–h), criteria K1–K7 on the 20 recorded runs, then the STDP induction protocols
+  (Fig. 6, ED Fig. 7), S1–S3.
 
 Each one states the question, the rule and the pre-registered criteria, then calls the package
 to load the recorded metrics, show the figures and recompute the verdicts and seed aggregates.
@@ -227,6 +248,29 @@ are in `research/experiments/swap/stl10-setup.md`.
 are in `figures/diagnose-dense100/` and `figures/diagnose-dense400/`. On the HPC the stages
 ran as `LPL_EXPERIMENT=swap sbatch ... slurm_job.sh <run name> <stage> [config] <seeds>`.
 
+**Spiking network (Fig. 5c–h)** runs the authors' C++ simulator, built once on the HPC with
+Boost 1.74, Auryn `36b3c197` and Intel MPI (see `reproduction-plan.md` §4.5 for why). Each run
+is single-threaded; 20 runs (5 conditions × seeds 123–126) of 100 000 simulated seconds:
+
+    bash research/experiments/spiking/build_simulator.sh ~/spiking   # once
+    SPIKING_SIMULATOR_DIR=~/spiking/lpl/spiking_simulations \
+        bash research/experiments/spiking/run.sh lpl 123   # also pred_off, hebb_off, inhib_off, inhib_fixed; seeds 124-126
+    uv run python -m neuroscience_project.lpl.spiking_figures \
+        --runs research/experiments/spiking/runs/*-s* --out research/experiments/spiking/figures
+
+On the HPC: `sbatch --job-name=<name> research/experiments/spiking/slurm_job.sh <condition>:<seed> ...`
+runs several simulations in one CPU job. `spiking_figures` writes `spiking_summary.png`,
+`spiking_aggregates.csv`, `spiking_per_seed.csv` and the K1–K7 verdicts.
+
+**STDP (Fig. 6, ED Fig. 7)** uses the same simulator build. One CPU job of about an hour runs
+all 240 single-neuron simulations (two grids × 3 seeds), then the measurement, the figures
+and the S1–S3 verdicts:
+
+    sbatch --job-name=stdp research/experiments/stdp/slurm_job.sh
+    # or, anywhere the simulator is built:
+    RLAB_RUN_DIR=research/experiments/stdp/runs/<name> SPIKING_HOME=~/spiking \
+        bash research/experiments/stdp/run.sh
+
 **Checks:**
 
     uv run ruff format --check . && uv run ruff check . && uv run pyright && uv run pytest
@@ -243,6 +287,11 @@ from it (e.g. a symmetric predictive loss with no stop-gradient). What still dif
 - GPUs and libraries: seeds 0–2 on H200 (TF32 convolutions), seed 3 on an A100 MIG slice,
   PyTorch 2.14 instead of 1.11, torchvision blur instead of cv2;
 - scope: CIFAR-10 layer-local only, plus a random-init baseline the paper does not have;
+- spiking network: the authors' code unchanged, but four seeds instead of their one, a two-line
+  MPI fix in Auryn's error paths, Intel MPI instead of OpenMPI, and an excitatory → inhibitory
+  connectivity redrawn once with a fixed seed because theirs has none (D-K1 to D-K7);
+- STDP: the authors' sweep scripts re-expressed in `stdp/run.sh` with the same flags, seeds
+  124–125 added, weight change shown relative to the initial weight (D-P1 to D-P5);
 - the pre-registered swap experiment pretrains on CIFAR-10 (32 px), not STL-10 (96 px) as the
   paper, and its stages 2–3 follow the Methods text, which differs from the authors' notebook
   (run post hoc as a second protocol, on CIFAR-10 and then on STL-10);

@@ -29,10 +29,32 @@ function zebra(rows) {
   });
   return rows;
 }
-const fig5Running = SPIKES.done < SPIKES.planned;
-const fig5Sentence = fig5Running
-  ? `The Figure 5 network is still running, with ${SPIKES.done} of ${SPIKES.planned} runs done.`
-  : "The Figure 5 network has finished, but its analysis isn't in this talk.";
+// Fig. 5 spiking network: the K1-K7 verdicts and the per-condition aggregates over seeds, as
+// written by spiking_figures.py.
+const SPIKING_FIGURES = path.join(__dirname, "..", "research", "experiments", "spiking", "figures");
+function loadSpiking() {
+  const verdicts = D.readCsv(path.join(SPIKING_FIGURES, "spiking_verdicts.csv"));
+  const table = {};
+  for (const row of D.readCsv(path.join(SPIKING_FIGURES, "spiking_aggregates.csv"))) {
+    table[`${row.condition}|${row.metric}`] = row;
+  }
+  const at = (condition, metric) => {
+    const row = table[`${condition}|${metric}`];
+    if (!row) throw new Error(`no spiking aggregate ${condition} ${metric}`);
+    return { mean: +row.mean, min: +row.min, max: +row.max, n: +row.n };
+  };
+  return {
+    verdicts, at,
+    supported: verdicts.filter((row) => row.supported === "True").length,
+    total: verdicts.length,
+    nSeeds: at("lpl", "selectivity/p1_median").n,
+  };
+}
+const SPK = loadSpiking();
+// The spiking slides say every run finished and every criterion held in every seed.
+if (SPIKES.done !== SPIKES.planned || SPK.supported !== SPK.total) {
+  throw new Error("Fig. 5 runs or K1-K7 verdicts changed: rewrite the spiking slides before building");
+}
 
 // The STDP slide's title and wording assume this pattern of verdicts and a depressing window.
 if (STDPN.S1 !== "falsified" || STDPN.S2 !== "supported" || STDPN.S3 !== "supported" ||
@@ -45,29 +67,30 @@ if (!(N.prPred.mean < N.prLpl.mean)) throw new Error("collapse slide says Pred. 
 if (!(swapAt("stl10").mean > Number(PAPER.swapEnd))) throw new Error("swap slide says our drop is smaller than the paper's");
 
 function whatWeReproduced() {
-  const s = content(D.SEC_C, "Four experiments, retrained against pre-set criteria",
-    "[0:45] Here's what we reproduced: three experiments in our own PyTorch code, and one with " +
-    "the authors' released spiking simulator. Four experiments: the single neuron, the CIFAR-10 " +
-    "network trained layer-locally for the paper's full budget, the swap experiment, and the " +
-    "spiking STDP protocol from Figure 6. Before any run, we wrote down the hypotheses and the " +
-    "pass or fail cutoffs. Every reported readout comes from the one completed test evaluation; " +
-    "six scores from an earlier, aborted CPU run were excluded. Where the paper's text and " +
-    `its code disagree, we followed the code. ${fig5Sentence}`);
+  const s = content(D.SEC_C, "Five experiments, retrained against pre-set criteria",
+    "[0:45] Here's what we reproduced: three experiments in our own PyTorch code, and two with " +
+    "the authors' released spiking simulator. The single neuron, the CIFAR-10 network trained " +
+    "layer-locally for the paper's full budget, the swap experiment, the spiking network from " +
+    "Figure 5, and the STDP protocol from Figure 6. Before any run, we wrote down the hypotheses " +
+    "and the pass or fail cutoffs. Every reported readout comes from the one completed test " +
+    "evaluation; six scores from an earlier, aborted CPU run were excluded. Where the paper's " +
+    `text and its code disagree, we followed the code. All ${SPIKES.done} spiking runs finished.`);
   const muted = { color: D.MUTED };
   const rows = [
     ["Single neuron", "Fig. 2", `${TOYN.seeds} seeds`],
     ["CIFAR-10, layer-local", "ED Fig. 9", `${N.lpl.n} seeds`],
     ["Swap (CIFAR-10, STL-10)", "Fig. 4", `${swapAt("stl10").n} seeds`],
+    ["Spiking network", "Fig. 5", `${SPK.nSeeds} seeds`],
     ["Spiking STDP", "Fig. 6", `${STDPN.nSeeds} seeds`],
   ].map(([name, figure, seeds]) => [
     { text: name, options: { fontFace: D.BODY, fontSize: 24, color: D.INK } },
     { text: figure, options: { fontFace: D.BODY, fontSize: 24, ...muted } },
     { text: seeds, options: { fontFace: D.BODY, fontSize: 24, ...muted } },
   ]);
-  s.addTable(rows, { x: 0.6, y: 1.8, w: 12.1, colW: [6.6, 2.6, 2.9], rowH: 0.8,
+  s.addTable(rows, { x: 0.6, y: 1.7, w: 12.1, colW: [6.6, 2.6, 2.9], rowH: 0.7,
     border: { type: "none" }, valign: "middle", margin: 0 });
-  const status = fig5Running ? `${SPIKES.done}/${SPIKES.planned} runs done.` : "finished, not analysed.";
-  statements(s, [`Fig. 5 network: ${status}`],
+  statements(s, [`Fig. 5 network: ${SPIKES.done}/${SPIKES.planned} runs, K1–K7 ` +
+    `${SPK.supported} of ${SPK.total} supported in all ${SPK.nSeeds} seeds.`],
     { x: 0.6, y: 5.6, w: 12.1, h: 0.6 }, 20);
 }
 
@@ -189,32 +212,36 @@ function mySwap() {
 }
 
 function mySpikingStdp() {
-  const asymmetry = f2(STDPN.causal - STDPN.anticausal);
   const caveat = STDPN.identical
-    ? `One caveat: the ${STDPN.nSeeds} seeds give identical curves, so treat this as one run until we find out why. `
-    : "";
+    ? `The ${STDPN.nSeeds} STDP seeds give identical curves, so treat that as one run.`
+    : `S2 holds in ${STDPN.s2Seeds} of ${STDPN.nSeeds} STDP seeds.`;
   const signed = (v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(3)}`;
-  const s = content(D.SEC_C, "Spiking LPL reproduces the rate effects, not the STDP window",
-    "[1:10] This is the spiking STDP protocol from Figure 6, " +
-    "run with the authors' simulator. One synapse, pre and post spikes paired at a fixed offset, " +
-    "repeated at different frequencies. We pre-registered three criteria. Frequency dependence, " +
-    "S2, holds: as in the paper, low pairing rates give timing-dependent changes, and high rates " +
-    "potentiate both orders. Metaplasticity, S3, holds too: a higher initial mean gives a lower " +
-    "signed window-mean change, shifted towards depression, averaged over all frequencies: from " +
-    `${signed(STDPN.s3LowWindowMean)} at initial mean ${STDPN.lowMean} to ` +
-    `${signed(STDPN.s3HighWindowMean)} at ${STDPN.highMean}. But the window itself, S1, is falsified. At our ` +
-    `pre-registered initial mean of ${STDPN.s1Mean}, at ${STDPN.s1Hz} hertz, both the causal and ` +
-    `the anti-causal band are depression. The peak sits at ${STDPN.peakMs} milliseconds, and the ` +
-    `causal side is only ${asymmetry} above the anti-causal side, so the shape is asymmetric but ` +
-    `${STDPN.windowMax < 0 ? "never turns positive" : "barely turns positive"}. ${caveat}${fig5Sentence}`);
+  const lplRate = SPK.at("lpl", "rate/exc_mean").mean;
+  const rateRatio = Math.round(SPK.at("inhib_off", "rate/exc_mean").mean / lplRate);
+  const s = content(D.SEC_C, "Fig. 5 network reproduces; the STDP window does not",
+    "[1:10] Both spiking experiments use the authors' simulator. First, the Figure 5 network: " +
+    `${SPK.total} pre-registered criteria, all supported in each of the ${SPK.nSeeds} seeds. ` +
+    "LPL's weights prefer the slow signals over their shuffled copies, with a median selectivity " +
+    `of ${f2(SPK.at("lpl", "selectivity/p1_median").mean)} and ` +
+    `${f2(SPK.at("lpl", "selectivity/p2_median").mean)}. Without the Hebbian term the network ` +
+    `falls silent, at ${SPK.at("hebb_off", "rate/exc_mean").mean.toFixed(3)} hertz, and without ` +
+    `inhibition it fires ${rateRatio} times faster, with a lower dimensionality. Backup B5 has ` +
+    "the panels. Second, the STDP protocol from Figure 6: one synapse, pre and post spikes " +
+    "paired at a fixed offset. Frequency dependence, S2, holds: low pairing rates give " +
+    "timing-dependent changes, high rates potentiate both orders. Metaplasticity, S3, holds " +
+    "too: a higher initial mean shifts the window-mean change from " +
+    `${signed(STDPN.s3LowWindowMean)} to ${signed(STDPN.s3HighWindowMean)}. But the window ` +
+    `itself, S1, is falsified. At our pre-registered initial mean of ${STDPN.s1Mean}, both bands ` +
+    `are depression, and the peak sits at ${STDPN.peakMs} milliseconds. ${caveat}`);
   hero(s, path.join(D.STDP, "fig6a_stdp_window.png"), "our Fig 6a STDP window", D.HERO_LEFT);
   hero(s, path.join(D.STDP, "fig6_initial_mean.png"), "our Fig 6 initial-mean dependence", D.HERO_RIGHT);
-  const seeds = STDPN.identical ? `${STDPN.nSeeds} seeds, identical` : `${STDPN.s2Seeds} of ${STDPN.nSeeds} seeds`;
   takeaway(s, [
-    { text: "Window ✗ ", options: { color: D.MISMATCH, bold: true } },
-    { text: `all depression, peak at ${STDPN.peakMs} ms   ·   ` },
-    { text: "Frequency ✓  Metaplasticity ✓ ", options: { color: D.LPL, bold: true } },
-    { text: `(${seeds})` },
+    { text: "Fig. 5 ✓ ", options: { color: D.LPL, bold: true } },
+    { text: `K1–K7 ${SPK.supported}/${SPK.total}, ${SPK.nSeeds} seeds   ·   ` },
+    { text: "Fig. 6 ✓ ", options: { color: D.LPL, bold: true } },
+    { text: "frequency, metaplasticity   ·   " },
+    { text: "✗ ", options: { color: D.MISMATCH, bold: true } },
+    { text: `window, peak ${STDPN.peakMs} ms` },
   ]);
 }
 
@@ -222,17 +249,17 @@ function limitations() {
   const s = content(D.SEC_D, "Evidence is weakest where time and biology enter",
     "[0:45] Where is the evidence weakest? First, in the paper, augmented image pairs stand in " +
     "for time. A video stream would be the stronger test. Second, the swap experiment, our " +
-    "closest link to biology, meets its criteria only post hoc, with the authors' protocol, and " +
-    "with a smaller drop than the paper's. Third, our LPL dimensionality disagrees with the " +
-    "published figure, though it matches the output saved in the authors' notebook. Fourth, the " +
-    "STDP window doesn't reproduce at our pre-registered setting. Beyond that, layer-local LPL " +
+    "closest link to biology, meets its criteria only post hoc, with a smaller drop than the " +
+    "paper's. Third, our LPL dimensionality disagrees with the published figure, though it " +
+    "matches the output saved in the authors' notebook. Fourth, the STDP window doesn't " +
+    "reproduce, and the Figure 5 cutoffs are our own. Beyond that, layer-local LPL " +
     `sits ${(Number(PAPER.endToEnd) - Number(PAPER.lpl)).toFixed(0)} points below end-to-end ` +
     "training, and decorrelation needs a whole layer's covariance, so it isn't synapse-local.");
   statements(s, [
     "Augmentations stand in for time: no video test.",
     "Swap: post hoc only, smaller than the paper's.",
     `Dimensionality: LPL ${N.prLpl.mean.toFixed(0)}, paper ≈ ${PAPER.dimLpl}.`,
-    `STDP window not reproduced; Fig. 5 ${fig5Running ? "running" : "not analysed"}.`,
+    "STDP window not reproduced; Fig. 5 cutoffs are our own.",
   ], { x: 0.6, y: 1.8, w: 12.1, h: 4.8 }, 24);
 }
 
@@ -241,18 +268,19 @@ function takeaways() {
     "[1:00] Three takeaways, one per term. The predictive term makes neurons slow, and that's " +
     "what makes them invariant: without it, readout falls below pixels. The Hebbian term, scaled " +
     "by one over the variance, prevents complete collapse. And decorrelation prevents " +
-    "dimensional collapse. Together, applied layer by layer with no backprop between layers, they " +
+    "dimensional collapse. Together, applied layer by layer without backprop, they " +
     `learn features that a linear readout classifies at about ${Math.round(100 * N.lpl.mean)} ` +
-    "percent on CIFAR-10. Our reproduction confirms the paper's readout numbers and ablations " +
-    `closely, ${pct(N.lpl.mean)} against ${PAPER.lpl}, and the single-neuron results fully. The ` +
-    "spiking synapse does reproduce the frequency and metaplasticity effects. It doesn't confirm " +
-    "the dimensionality ordering, or the STDP window. The swap experiment failed as we " +
-    "pre-registered it, and meets its criteria post hoc with the authors' own protocol, on " +
-    "CIFAR-10 and on STL-10. Thank you, we're happy to take questions.");
+    "percent on CIFAR-10. Our reproduction confirms the paper's readout numbers and ablations, " +
+    `${pct(N.lpl.mean)} against ${PAPER.lpl}, and the single-neuron results fully. The spiking ` +
+    `network passes all ${SPK.total} of its criteria, and the synapse reproduces the frequency ` +
+    "and metaplasticity effects. It doesn't confirm the dimensionality ordering, or the STDP " +
+    "window. The swap experiment failed as we pre-registered it, and meets its criteria post " +
+    "hoc with the authors' protocol, on CIFAR-10 and on STL-10. Thank you, we're happy to take " +
+    "questions.");
   hero(s, path.join(D.ASSETS, "schematics", "lpl_rule_takeaways.png"), "takeaways schematic");
   takeaway(s, [
     { text: "Reproduced: ", options: { color: D.LPL, bold: true } },
-    { text: `single neuron, readout (${pct(N.lpl.mean)} % vs ${PAPER.lpl} %), ablations   ·   ` },
+    { text: `single neuron, readout (${pct(N.lpl.mean)} vs ${PAPER.lpl} %), ablations, Fig. 5   ·   ` },
     { text: "Not: ", options: { color: D.MISMATCH, bold: true } },
     { text: "dimensionality, STDP window" },
   ]);
@@ -344,8 +372,59 @@ function backupStdp() {
   addFitted(s, path.join(D.STDP, "ed7_sigma2_windows.png"), { x: 5.1, y: 1.3, w: 7.9, h: 5.4 }, "our ED 7 windows");
 }
 
+const range = (a, digits = 2) => `${a.min.toFixed(digits)}–${a.max.toFixed(digits)}`;
+
+// Pre-registered cutoffs (reproduction-plan.md §2.4) beside the measured min–max over seeds.
+function spikingCriteriaRows() {
+  const a = SPK.at;
+  const ablatedMax = Math.max(...["pred_off", "hebb_off", "inhib_fixed"].flatMap((c) =>
+    ["p1", "p2"].map((p) => a(c, `selectivity/${p}_median`).max)));
+  const activeRates = ["lpl", "pred_off", "inhib_fixed"].map((c) => a(c, "rate/exc_mean"));
+  const controlMax = Math.max(a("lpl", "r2/p1_control").max, a("lpl", "r2/p2_control").max);
+  const pr = (c) => a(c, "participation_ratio").mean.toFixed(1);
+  return [
+    ["K1", "LPL selectivity ≥ 0.2, P1 and P2",
+      `P1 ${range(a("lpl", "selectivity/p1_median"))}, P2 ${range(a("lpl", "selectivity/p2_median"))}`],
+    ["K2", "Pred. off, Hebb. off, Inhib. fixed ≤ ½ LPL's", `all six at most ${f2(ablatedMax)}`],
+    ["K3", "Hebb. off < 1 Hz; the others 1–50 Hz",
+      `Hebb. off ≤ ${a("hebb_off", "rate/exc_mean").max.toFixed(3)} Hz; others ` +
+      `${Math.min(...activeRates.map((r) => r.min)).toFixed(1)}–${Math.max(...activeRates.map((r) => r.max)).toFixed(1)} Hz`],
+    ["K4", "Inhib. off rate ≥ 3 × LPL's",
+      `${range(a("inhib_off", "rate/exc_mean"), 1)} Hz vs LPL ${range(a("lpl", "rate/exc_mean"), 1)} Hz`],
+    ["K5", "PR: Inhib. off ≤ ½ LPL's, Inhib. fixed ≥ ½",
+      `mean PR: LPL ${pr("lpl")}, Inhib. off ${pr("inhib_off")}, Inhib. fixed ${pr("inhib_fixed")}`],
+    ["K6", "LPL R² ≥ 0.3 and ≥ its control's + 0.2",
+      `P1 ≥ ${f2(a("lpl", "r2/p1").min)}, P2 ≥ ${f2(a("lpl", "r2/p2").min)}; controls ≤ ${f2(controlMax)}`],
+    ["K7", "selective fraction: LPL > Inhib. off",
+      `LPL ${range(a("lpl", "selective_fraction"))} vs Inhib. off ${range(a("inhib_off", "selective_fraction"))}`],
+  ];
+}
+
+function backupSpiking() {
+  const s = content(D.SEC_X, `B5 · Fig. 5 network: K1–K7 hold in all ${SPK.nSeeds} seeds`,
+    "Backup. Our Fig. 5d–h from the 20 runs with the authors' simulator, last 100 s of 100 000 s; " +
+    "bars are means, dots the seeds 123 to 126. The table gives each pre-registered cutoff and " +
+    "the range over seeds, read from spiking_aggregates.csv; verdicts from spiking_verdicts.csv. " +
+    "The cutoffs are our reading of a qualitative figure, written before any simulation, and the " +
+    "researcher has not reviewed them. Seed 123, the paper's only seed, sits inside the others' " +
+    "range on selectivity and rates.");
+  addFitted(s, path.join(SPIKING_FIGURES, "spiking_summary.png"), { x: 0.4, y: 1.2, w: 12.53, h: 3.1 },
+    "our Fig 5d-h spiking summary");
+  const verdictOf = Object.fromEntries(SPK.verdicts.map((row) => [row.criterion, row.supported === "True"]));
+  const cell = (text, extra = {}) => tableCell(text, { fontSize: 12, ...extra });
+  const rows = [[cell("ID", TABLE_HEAD), cell("Cutoff, every seed", TABLE_HEAD),
+    cell(`Measured, range over ${SPK.nSeeds} seeds`, TABLE_HEAD), cell("Verdict", TABLE_HEAD)]];
+  for (const [id, cutoff, measured] of spikingCriteriaRows()) {
+    const ok = verdictOf[id];
+    rows.push([cell(id), cell(cutoff), cell(measured),
+      cell(ok ? "supported" : "falsified", { bold: true, color: ok ? D.LPL : D.MISMATCH })]);
+  }
+  s.addTable(zebra(rows), { x: 0.6, y: 4.45, w: 12.1, colW: [0.6, 4.4, 5.6, 1.5], border: GRID,
+    rowH: 0.3, valign: "middle" });
+}
+
 function backupTraining() {
-  const s = content(D.SEC_X, "B5 · Training curves: LPL is still rising slowly at epoch 800",
+  const s = content(D.SEC_X, "B6 · Training curves: LPL is still rising slowly at epoch 800",
     // Epoch-level values are in results.md §2.6; they are not in a recorded CSV, so not quoted here.
     "Backup. Block-8 readout during training, on the validation split only. Supervised rises " +
     "fastest and keeps improving slowly to the end. LPL climbs through the whole run and is " +
@@ -355,7 +434,7 @@ function backupTraining() {
 }
 
 function backupDifferences() {
-  const s = content(D.SEC_X, "B6 · Where text and code differ, we followed the code",
+  const s = content(D.SEC_X, "B7 · Where text and code differ, we followed the code",
     "Backup. The differences between the methods section and the official code that matter, " +
     "and which one we followed. The published numbers come from the code, so we followed the " +
     "code, except where it scores the test set during training. The last row is the swap " +
@@ -375,7 +454,7 @@ function backupDifferences() {
 }
 
 function backupCompute() {
-  const s = content(D.SEC_X, "B7 · Nothing was tuned: every hyperparameter is the paper's code value",
+  const s = content(D.SEC_X, "B8 · Nothing was tuned: every hyperparameter is the paper's code value",
     "Backup. Setup, splits and compute. Hyperparameters are the paper's code values; nothing was " +
     "tuned. Every reported readout comes from the one completed test evaluation, at the end. An " +
     "earlier CPU evaluation was aborted after scoring six checkpoints; it is kept in " +
@@ -415,7 +494,8 @@ module.exports = {
   addResultSlides() {
     for (const make of [whatWeReproduced, mySingleNeuron, mySingleNeuronCollapse, myReadout,
       collapse, mySwap, mySpikingStdp, limitations, takeaways, backupCrossover, backupTestTable,
-      backupSwapTable, backupStdp, backupTraining, backupDifferences, backupCompute, references]) {
+      backupSwapTable, backupStdp, backupSpiking, backupTraining, backupDifferences, backupCompute,
+      references]) {
       make();
     }
   },

@@ -7,7 +7,7 @@ in deep sensory networks", *Nature Neuroscience* 26, 1906–1915.
 paper, my own simulation results), then 10 minutes of questions.
 **Presenters:** Hatem Saadallah and Nour Jennane.
 **Plan:** 21 main slides in 20:00 (as built after the 2026-12-09 redesign; the original plan
-below had 18), plus 8 backup slides kept for the Q&A (B1–B7 and references, not timed).
+below had 18), plus 9 backup slides kept for the Q&A (B1–B8 and references, not timed).
 
 Sources for every slide's content:
 - paper facts and target numbers: `research/papers/halvagal-zenke-2023-notes.md` (r0002 notes, cited
@@ -47,7 +47,7 @@ assertion title, one hero figure, one takeaway line of 20 pt. Changes:
   The build prints each main slide's figure share and spoken pace.
 - Tables left the main slides: the test table (old 19) is backup B2, the swap table and its
   caption (old 20) are B3, the setup table of "what I reproduced" (old 14) is now four lines
-  of 24 pt, with its detail in B7.
+  of 24 pt, with its detail in B8 (B7 before the spiking update below).
 - Paper slide 13 (paper Fig. 6a beside a "not in this talk" card) was removed. Our own STDP
   result is a new slide 19: our Fig. 6a window and initial-mean panel side by side, with the
   verdicts read from `stdp_verdicts.csv` (S2 and S3 supported, S1 falsified) and the Fig. 5
@@ -58,7 +58,7 @@ assertion title, one hero figure, one takeaway line of 20 pt. Changes:
   `#FB923C`, Decorr. `#34D399`, LPL `#F472B6`, mismatch / falsified `#F87171`); every figure sits
   on a tight white mat; backup tables have a `#1E293B` header and alternating row fills.
   Slide 13's and 20's on-screen text was cut below 40 words; slide 17's title no longer groups
-  Pred. off with the collapses; slides 13 and B7 say that readouts come from the completed
+  Pred. off with the collapses; slides 13 and B8 (then B7) say that readouts come from the completed
   test evaluation, with the aborted CPU evaluation's six scores excluded.
 - Every number of ours is read at build time from a recorded file; the paper's values are in
   one `PAPER` constant in `build_deck.js`. The build refuses to run if the STDP verdicts, the
@@ -67,20 +67,41 @@ assertion title, one hero figure, one takeaway line of 20 pt. Changes:
   and the swap slide (0:40 → 0:50). Notes were rewritten for about 128 words per minute;
   `build_deck.js` refuses notes outside 105–150 wpm.
 
+**Spiking update (2026-12-09, later): Fig. 5 finished, 20 of 20 runs, K1–K7 7 of 7
+supported in 4 of 4 seeds** (`results.md` §4). Still 21 main slides and 20:00, and no slide
+time changed. The Fig. 5 numbers are read at build time from
+`spiking/figures/spiking_verdicts.csv` and `spiking_aggregates.csv`. The build refuses to run
+if a run is missing or a K criterion is no longer supported.
+- Slide 13 lists five experiments (Fig. 5 row added). Its status line now gives the runs and
+  the K1–K7 count.
+- Slide 19 is retitled "Fig. 5 network reproduces; the STDP window does not". Its notes open
+  with the Fig. 5 verdicts (selectivity, the silent Hebb. off network, the Inhib. off rate
+  ratio), then the STDP verdicts as before. The figures are still our Fig. 6a and the
+  initial-mean panel, because the wide Fig. 5 summary would crowd a main slide.
+- Slide 20: "Fig. 5 running" became "Fig. 5 cutoffs are our own".
+- Slide 21: the spiking network is listed among what reproduces.
+- New backup B5: `spiking_summary.png` with a K1–K7 table (cutoff, range over seeds,
+  verdict). The old B5–B7 are now B6–B8.
+- Spoken pace of the changed notes, counted by hand (word count after the time tag):
+  - slide 13: 99 words in 0:45, 132 wpm;
+  - slide 19: 156 words in 1:10, 134 wpm;
+  - slide 20: 100 words in 0:45, 133 wpm;
+  - slide 21: 136 words in 1:00, 136 wpm.
+
 Mapping from this outline to the deck:
 
 | Outline | Deck | | Outline | Deck |
 |---|---|---|---|---|
-| 1 title | 1 | | 12 what I reproduced | 13 (details in B7) |
+| 1 title | 1 | | 12 what I reproduced | 13 (details in B8) |
 | 2 ventral stream | 2 | | 13 my Fig. 2 | 14 (2b) + 15 (2c) |
 | 3 slowness + swap | 3 + 4 | | 14 my readout | 16 |
 | 4 Hebbian / BCM | 5 | | 15 collapse | 17 |
 | 5 SSL collapse | 6 | | 16 test table | backup B2 |
 | 6 LPL rule | 7 | | (not in outline) my swap experiment | 18 (table in B3) |
-| 7 mapping + layer-local | 8 + 9 | | (not in outline) my STDP (Fig. 6) | 19 (more in B4) |
+| 7 mapping + layer-local | 8 + 9 | | (not in outline) my spiking network (Fig. 5) and STDP (Fig. 6) | 19 (more in B4, B5) |
 | 8–10 paper results | 10–12 | | 17 limitations | 20 |
 | 11 spiking (paper) | removed; see 19 | | 18 takeaways | 21 |
-| | | | B1–B7, refs | 22–29 |
+| | | | B1–B8, refs | 22–30 |
 
 **Checkpoints in the built deck** (from the speaker-note time tags; `build_deck.js` refuses to
 build unless the main-slide tags add up to exactly 20:00). These replace the outline-numbered
@@ -98,9 +119,9 @@ Per-slide times: 1 0:20 · 2 1:00 · 3 0:40 · 4 0:35 · 5 1:15 · 6 1:10 · 7 1
 18 0:50 · 19 1:10 · 20 0:45 · 21 1:00 (total 20:00).
 
 Backups in the deck: B1 crossover (ED Fig. 8, deck 22), B2 test-set table (deck 23), B3 swap
-runs table (deck 24), B4 STDP frequency and σ² windows (deck 25), B5 training curves (deck 26),
-B6 paper-vs-code differences (deck 27), B7 setup, compute and hyperparameters (deck 28),
-references (deck 29).
+runs table (deck 24), B4 STDP frequency and σ² windows (deck 25), B5 Fig. 5 spiking summary and
+K1–K7 table (deck 26), B6 training curves (deck 27), B7 paper-vs-code differences (deck 28),
+B8 setup, compute and hyperparameters (deck 29), references (deck 30).
 
 Q&A preparation: `presentation/qa-prep.md`.
 
@@ -255,9 +276,10 @@ slide (chosen and drawn in r0019). "My figure" visuals are produced by r0015 / r
 **Slide 11. Paper result 4, in brief: spiking networks (0:30)**
 - Message: the same rule works in a spiking network with inhibitory plasticity providing the
   decorrelation, and it produces an STDP window.
-- Content: 100 excitatory + 25 inhibitory LIF neurons; Hebb. off collapses activity. Not in
-  the talk: a reproduction with the Auryn code the authors released is in progress; it was
-  first left out for lack of time. Source: notes §4.
+- Content: 100 excitatory + 25 inhibitory LIF neurons; Hebb. off collapses activity. This
+  paper slide was removed in the redesign. Our reproduction with the authors' Auryn code
+  (20 runs, K1–K7 7 of 7 supported in 4 of 4 seeds, `results.md` §4) and the STDP protocols
+  (`results.md` §5) are on deck slide 19, with backups B4 and B5. Source: notes §4.
 - Visual: one paper panel from Fig. 5 or 6 (r0019 picks which).
 
 ### Section C. My simulations (6:00)
@@ -275,7 +297,7 @@ slide (chosen and drawn in r0019). "My figure" visuals are produced by r0015 / r
   - the swap experiment, added later, on a bias-free CIFAR-10 network, 4 seeds, and post hoc
     on bias-free STL-10 networks, 4 seeds;
   - the main deviations (the stop-gradient choice, CIFAR-10 instead of STL-10 for the
-    pre-registered swap experiment), with the final list in `results.md` §4.
+    pre-registered swap experiment), with the final list in `results.md` §6.
 - Visual: a compact table of conditions × seeds × budget.
 
 **Slide 13. My single-neuron results (1:30)**
@@ -322,9 +344,10 @@ slide (chosen and drawn in r0019). "My figure" visuals are produced by r0015 / r
     (notes, discrepancies 2 and 7);
   - mine: readout on CIFAR-10 only; the swap experiment fails as pre-registered and meets its
     criteria only post hoc, with the authors' notebook protocol, on CIFAR-10 and on STL-10,
-    with a smaller drop than the paper's in both; no spiking results yet; my LPL
-    dimensionality disagrees with the published figure but matches the output saved in the
-    authors' notebook; every other deviation in `results.md` §4.
+    with a smaller drop than the paper's in both; the STDP window (S1) is falsified at the
+    pre-registered setting, and the Fig. 5 cutoffs K1–K7 are the agent's, not reviewed by
+    the researcher; my LPL dimensionality disagrees with the published figure but matches the
+    output saved in the authors' notebook; every other deviation in `results.md` §6.
 - Visual: none (two short columns: "paper" and "my reproduction").
 
 **Slide 18. Takeaways, then questions (1:00)**

@@ -1,7 +1,8 @@
 # Results: reproduction of Halvagal & Zenke (2023), LPL
 
-Card r0017, updated 2026-12-06 for **n = 4 seeds**, as the paper, and 2026-12-07 for the
-STL-10 swap run (§3.6). Every hypothesis below was
+Card r0017, updated 2026-12-06 for **n = 4 seeds**, as the paper, 2026-12-07 for the
+STL-10 swap run (§3.6), and 2026-12-09 for the spiking network (§4) and the STDP protocols
+(§5). Every hypothesis below was
 fixed before any run, with its cutoffs, in `reproduction-plan.md` §2 (approved by the
 researcher on 2026-11-28). Each number names its file. Conv-net numbers are **mean ± s.e.m.
 over 4 seeds**, as the paper's Table 1, with s.d. and min–max where it matters. A difference is
@@ -44,6 +45,19 @@ on the paper's ED Fig. 9b values, and LPL's activity per layer matches ED Fig. 9
   paper's ≈ 0.3.
 - Both notebook-protocol results were obtained after seeing the pre-registered failure and
   are labelled post hoc throughout. They do not change the pre-registered verdicts.
+
+**Spiking network (Fig. 5c–h), added 2026-12-09 (§4).**
+- **7 of 7 pre-registered criteria (K1–K7) supported in 4 of 4 seeds** (123–126), 20 of 20
+  runs (5 conditions × 4 seeds) with the authors' Auryn simulator
+  (`spiking/figures/spiking_verdicts.csv`). The cutoffs are the agent's and were not reviewed
+  by the researcher.
+
+**STDP induction protocols (Fig. 6, ED Fig. 7), added 2026-12-09 (§5).**
+- **S2 (frequency dependence) and S3 (metaplasticity) supported in 3 of 3 seeds; S1 (causal
+  window) falsified** at the pre-registered initial mean of 20: both bands are depression
+  (causal −0.0337, anti-causal −0.5673), the peak is at +12.63 ms, and the causal band is only
+  0.53 above the anti-causal one (`stdp_verdicts.csv`). The three seeds give identical curves,
+  so this is one result, not three.
 
 ---
 
@@ -421,7 +435,7 @@ four stage-1 networks as §3.1 (`swap-pretrain-s01`, `-s23`). Aggregates, verdic
 6. Stage 3 is repeated with the predictive term off, which the notebook does not have.
 7. W1–W4 use selectivity relative to exposure 0; the notebook plots the raw value.
 8. The positive control (§3.2) exists for the `methods` protocol only.
-9. Stage 1 as in §2 and §4: torchvision blur instead of cv2.
+9. Stage 1 as in §2 and §6: torchvision blur instead of cv2.
 
 ### 3.6 The authors' notebook protocol on STL-10 (post hoc; plan §4.6, run 2)
 
@@ -560,7 +574,131 @@ Mean ± s.e.m. over 4 seeds at exposure 400; the cosine is W5 (X1 / X2 against t
 - Which of the protocol differences in the table of §3.5 carries the effect was not isolated;
   they were changed together.
 
-## 4. Deviations from the plan and the paper
+## 4. Spiking network (Fig. 5c–h)
+
+**Setup** (`reproduction-plan.md` §1.5, criteria §2.4, deviations D-K1 to D-K7 in §4.5). The
+authors' `sim_lpl_spiking.cpp` and `LPLConnection` (official commit `0210f55`), unchanged,
+built against Auryn `36b3c197`: 100 excitatory and 25 inhibitory LIF neurons, 500 Poisson
+inputs in five groups (P0 constant, slow signals P1 and P2, and their time-shuffled controls),
+100 000 s of simulated time, analysed on the last 100 s. Five conditions (LPL, Pred. off,
+Hebb. off, Inhib. off, Inhib. fixed) × four seeds (123, the paper's only seed, and 124–126;
+D-K2) = 20 runs, `spiking/runs/<condition>-s<seed>/`, all exit 0. Deviations, in short:
+- D-K1: the code's rule is followed where it differs from Methods eq. (18).
+- D-K3, D-K6, D-K7: toolchain. Boost 1.74, a two-line MPI fix in Auryn's `SyncBuffer.cpp`
+  (error paths only), Intel MPI instead of OpenMPI 5, one process per run.
+- D-K4: figures are redrawn with this project's code, not the authors' notebook.
+- D-K5: the excitatory → inhibitory connectivity is drawn once with NumPy seed 0 (the authors'
+  script has no seed) and shared by all 20 runs, as are the input signals. The seeds vary the
+  simulator's randomness only.
+
+**The cutoffs K1–K7 were written by the agent on 2026-12-06, before Auryn was built and before
+any simulation, as a reading of the paper's qualitative claims (it gives no numbers for these
+panels). The researcher has not reviewed them.**
+
+Verdicts (`spiking/figures/spiking_verdicts.csv`; lists are seeds 123, 124, 125, 126):
+
+| ID | Criterion (plan §2.4), every seed | Measured | Verdict |
+|---|---|---|---|
+| K1 | LPL selectivity ≥ 0.2 for P1 and for P2 | P1 0.301, 0.272, 0.382, 0.680; P2 0.982, 0.994, 0.974, 0.987 | **supported** |
+| K2 | Pred. off, Hebb. off, Inhib. fixed: P1 and P2 selectivity each ≤ half of LPL's | all six medians between −0.270 and +0.053 | **supported** |
+| K3 | Hebb. off < 1 Hz; LPL, Pred. off, Inhib. fixed within 1–50 Hz | Hebb. off 0.006–0.008 Hz; LPL 5.30–5.85; Pred. off 9.14–9.68; Inhib. fixed 8.99–10.33 Hz | **supported** |
+| K4 | Inhib. off rate ≥ 3 × LPL's | 35.10, 31.74, 33.69, 36.11 Hz against LPL 5.77, 5.52, 5.30, 5.85 | **supported** |
+| K5 | PR(Inhib. off) ≤ 0.5 × PR(LPL) and PR(Inhib. fixed) ≥ 0.5 × PR(LPL) | LPL 29.3, 29.5, 36.3, 33.8; Inhib. off 7.8, 6.5, 7.5, 8.2; Inhib. fixed 40.1, 35.6, 32.9, 36.4 | **supported** |
+| K6 | LPL R²(P1), R²(P2) each ≥ 0.3 and ≥ its control's + 0.2 | P1 0.793–0.808 (controls −0.0005–0.068); P2 0.799–0.844 (controls 0.025–0.048) | **supported** |
+| K7 | fraction with \|relative selectivity\| > 0.5: LPL > Inhib. off | LPL 0.75, 0.79, 0.88, 0.83; Inhib. off 0.59, 0.66, 0.68, 0.61 | **supported** |
+
+**Margins.** I worked these out by hand from `spiking_per_seed.csv` for this document; they
+are not in a figures CSV.
+- K1 is the closest to its cutoff: P1 selectivity in seed 124 is 0.272, against 0.2.
+- K7's smallest margin is 0.13 (seed 124, 0.79 against 0.66).
+- Every other criterion has a wide margin:
+  - K4: Inhib. off fires 5.7–6.4 times LPL's rate, against a cutoff of 3.
+  - K5: Inhib. off's PR is 0.21–0.27 of LPL's, against ≤ 0.5.
+  - K6: each signal's R² is at least 0.73 above its control's, against a margin of 0.2.
+
+**Aggregates** (`spiking/figures/spiking_aggregates.csv`, mean ± s.d. over 4 seeds; rate in
+Hz; selectivity is the median over the 100 excitatory neurons):
+
+| Condition | Sel. P1 | Sel. P2 | Exc. rate | Inh. rate | PR | R² P1 / P2 | Selective fraction |
+|---|---|---|---|---|---|---|---|
+| LPL | 0.41 ± 0.19 | 0.98 ± 0.01 | 5.61 ± 0.25 | 18.40 ± 1.54 | 32.2 ± 3.4 | 0.80 / 0.83 | 0.81 ± 0.06 |
+| Pred. off | −0.01 ± 0.02 | −0.01 ± 0.05 | 9.44 ± 0.25 | 39.87 ± 1.78 | 84.0 ± 3.0 | 0.35 / 0.46 | 0.02 ± 0.01 |
+| Hebb. off | −0.17 ± 0.01 | −0.24 ± 0.02 | 0.008 ± 0.001 | 0.00 | 25.6 ± 4.1 | −0.03 / −0.01 | 0.003 ± 0.005 |
+| Inhib. off | 0.59 ± 0.12 | 0.90 ± 0.06 | 34.16 ± 1.89 | – (no inh. neurons) | 7.5 ± 0.7 | 0.70 / 0.80 | 0.64 ± 0.04 |
+| Inhib. fixed | −0.03 ± 0.03 | −0.01 ± 0.05 | 9.41 ± 0.62 | 37.97 ± 1.76 | 36.2 ± 3.0 | 0.46 / 0.54 | 0.185 ± 0.045 |
+
+**Not pre-registered, descriptive:**
+- **Inhib. off keeps selectivity.** Without inhibition, the weights still prefer the signals
+  (P1 0.59, P2 0.90). What it loses is dimensionality (PR 7.5) and the split of neurons between
+  P1 and P2 (K5, K7, and the right panel of the figure). K2 does not cover this condition.
+- **Pred. off has the highest dimensionality** (84.0 against LPL's 32.2), but selectivity
+  near zero. Its readout of the signals (R² 0.35 / 0.46 for P1 / P2) is on average only
+  0.17 / 0.30 above that of their controls, which are themselves 0.18 / 0.16. Like the conv net (§2.5), high
+  dimensionality without the predictive term carries little signal.
+- **Hebb. off** is silent: 0.008 Hz excitatory, 0 Hz inhibitory. Its PR of 25.6 is computed
+  on a few spikes in 100 s and should not be read as a dimensionality.
+- **Inhibitory rates** (plan §2.4, descriptive):
+  - LPL 18.4 Hz (16.8–20.5);
+  - Pred. off 39.9 Hz and Inhib. fixed 38.0 Hz, about twice LPL's;
+  - Hebb. off 0 in every seed.
+- **Seed 123 (the paper's seed) against seeds 124–126** (`spiking_per_seed.csv`, LPL). Seed
+  123 lies inside the range of the other three on selectivity and firing rates. It is the
+  lowest of the four on PR, R² P1 and selective fraction, narrowly for the first two:
+  - selectivity P1 0.301 (others 0.272–0.680);
+  - selectivity P2 0.982 (others 0.974–0.994);
+  - excitatory rate 5.77 Hz (others 5.30–5.85);
+  - inhibitory rate 18.02 Hz (others 16.84–20.52);
+  - PR 29.3 (others 29.5–36.3);
+  - R² P1 0.793 (others 0.798–0.808);
+  - selective fraction 0.75 (others 0.79–0.88), the lowest of the four.
+
+  P1 selectivity varies most between seeds (0.27–0.68, s.d. 0.19). Seed 126 is the high one,
+  so a single-seed P1 value, like the paper's, is uncertain at about this size.
+
+![Spiking network summary](spiking/figures/spiking_summary.png)
+
+## 5. STDP induction protocols (Fig. 6, ED Fig. 7)
+
+**Setup** (`reproduction-plan.md` §1.7, criteria §2.6, deviations D-P1 to D-P5 in §4.7). The
+authors' `sim_lpl_stdp_protocol.cpp` and `mk_spikes.py` (official `0210f55`) run unchanged.
+One voltage-clamped LIF neuron receives 100 inputs, each paired with the postsynaptic spike at
+a fixed offset Δt = t_post − t_pre, 100 times at frequency ρ. The grids are `frequency`
+(ρ 0.1–50 Hz, initial mean 0 / 20 / 50) and `long` (10 Hz, ±50 ms, seven initial means ×
+eight initial σ²), seeds 123–125, 240 simulations in run `stdp/runs/stdp-fig6-813941/`.
+Deviations:
+- D-P1: the authors' sweep scripts are re-expressed in `stdp/run.sh`, with the same flags.
+- D-P2: the duplicated mean-20 loop is run once.
+- D-P3: seeds 124 and 125 are added to the authors' 123.
+- D-P4: Δw is relative to the initial weight 0.5. The paper plots ΔW; the signs are the same.
+- D-P5: the simulator ignores `--tau_sigma2`, as it does for the authors.
+
+The cutoffs S1–S3 were written by the agent on 2026-12-08, before any run. The researcher has
+not reviewed them.
+
+Verdicts (`stdp/runs/stdp-fig6-813941/figures/stdp_verdicts.csv`):
+
+| ID | Criterion (plan §2.6), every seed | Measured (each of 123, 124, 125) | Verdict |
+|---|---|---|---|
+| S1 | `long`, 10 Hz, mean 20, σ² 0.1: causal band [+5, +20] ms positive, anti-causal band [−40, −20] ms negative, peak at Δt > 0 | causal **−0.0337**, anti-causal −0.5673, peak at **+12.63 ms** | **falsified** (3 of 3 seeds) |
+| S2 | `frequency`, mean 20: Δw(±10 ms) positive at every ρ ≥ 20 Hz and Δw(−10 ms) negative at every ρ ≤ 1 Hz | every frequency as predicted | **supported** (3 of 3) |
+| S3 | window-mean Δw at initial mean 0 exceeds that at mean 50 by > 0.01 at every ρ | lower change for the higher mean at every ρ | **supported** (3 of 3) |
+
+- **S1 fails on its first part only.** The window is asymmetric in the causal direction. The
+  causal band is 0.53 above the anti-causal one, and the peak is at a positive Δt. But the
+  causal band is still depression (−0.034), so the window never turns positive at this setting.
+  At lower initial means the causal peak is positive (`ed7_sigma2_windows.png`, descriptive
+  S3b). That was seen after the run, and the pre-registered verdict stays.
+- **Three identical seeds.** The verdict rows are identical across seeds 123–125, and the
+  curves in `stdp_curves.csv` match to the last digit (`build_deck.js` checks this at every
+  build). The plan expected the seeds to differ
+  only through the random initial membrane potential (D-P3). Here they do not differ at all,
+  so this is **one result, not three**. Why the seed has no effect has not been found.
+
+![Fig. 6a, STDP window](stdp/runs/stdp-fig6-813941/figures/fig6a_stdp_window.png)
+
+![Fig. 6, initial-mean dependence](stdp/runs/stdp-fig6-813941/figures/fig6_initial_mean.png)
+
+## 6. Deviations from the plan and the paper
 
 All deviations are in `reproduction-plan.md` §4 and the decision log.
 - **Resolved:** 800 epochs (D-C2); **4 seeds** (D-S4, seed 3 added 2026-12-06 after the 3-seed
@@ -581,5 +719,10 @@ All deviations are in `reproduction-plan.md` §4 and the decision log.
   on 2026-12-06 on the CIFAR-10 network (§3; D-S6 updated, D-W1 to D-W3), with a second,
   post-hoc protocol ported from the authors' notebook (plan §4.6; §3.5), run on 2026-12-07
   also on four STL-10 networks (§3.6, with its own list of deviations). The spiking network
-  (Fig. 5c–h; Fig. 6 is out of scope, D-K4) is in progress, using the Auryn code the authors released; it was first left out
-  for lack of time, and nothing from it is reported here yet.
+  (Fig. 5c–h; §4) was first left out for lack of time and was then run with the authors'
+  Auryn code: 20 runs, four seeds instead of the paper's one (D-K1 to D-K7). The STDP
+  protocols of Fig. 6 and ED Fig. 7 (§5) were added on 2026-12-08, with three seeds that turned
+  out identical (D-P1 to D-P5). The cutoffs of both (K1–K7, S1–S3) are the agent's and were not
+  reviewed by the researcher.
+- **Not reported here:** the CIFAR-10 end-to-end and contrastive runs (plan §1.6, E1–E3) and
+  3D Shapes (plan §1.8). Their sections will be added when they are judged.

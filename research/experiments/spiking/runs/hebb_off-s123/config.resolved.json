@@ -1,0 +1,74 @@
+{
+  "seeds": [
+    123,
+    124,
+    125,
+    126
+  ],
+  "simulated_seconds": 100000.0,
+  "sources": {
+    "official_repository": "https://github.com/fmi-basel/latent-predictive-learning",
+    "official_commit": "0210f55d72f1",
+    "auryn_repository": "https://github.com/fzenke/auryn",
+    "auryn_commit": "36b3c197"
+  },
+  "network": {
+    "excitatory": 100,
+    "inhibitory": 25,
+    "sparseness": 0.1,
+    "population_size": 100,
+    "signal_populations": 4,
+    "w_ext": 0.15,
+    "w_ee": 0.0,
+    "w_ei": 0.5,
+    "w_ie": 0.5,
+    "w_ii": 0.4
+  },
+  "plasticity": {
+    "eta": 0.01,
+    "zeta": 0.001,
+    "kappa": 10.0,
+    "tau_mean": 600.0,
+    "tau_sigma2": 30.0,
+    "tau_weight_decay": 1000000000.0,
+    "ampa": 1.0
+  },
+  "conditions": {
+    "lpl": {
+      "hebbian": 1.0,
+      "predictive": 1.0,
+      "inhibition": "plastic"
+    },
+    "pred_off": {
+      "hebbian": 1.0,
+      "predictive": 0.0,
+      "inhibition": "plastic"
+    },
+    "hebb_off": {
+      "hebbian": 0.0,
+      "predictive": 1.0,
+      "inhibition": "plastic"
+    },
+    "inhib_off": {
+      "hebbian": 1.0,
+      "predictive": 1.0,
+      "inhibition": "none"
+    },
+    "inhib_fixed": {
+      "hebbian": 1.0,
+      "predictive": 1.0,
+      "inhibition": "fixed"
+    }
+  },
+  "analysis": {
+    "window_seconds": 100.0,
+    "bin_seconds": 0.025,
+    "lasso_alpha": 0.1,
+    "test_fraction": 0.05,
+    "selective_threshold": 0.5
+  },
+  "smoke": {
+    "simulated_seconds": 30.0,
+    "window_seconds": 10.0
+  }
+}

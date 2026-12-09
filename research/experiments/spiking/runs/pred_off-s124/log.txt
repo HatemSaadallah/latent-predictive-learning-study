@@ -1,0 +1,37 @@
+2026-12-08 11:35:12,290 neuroscience_project.envinfo: recorded environment in /home/<student-id>/lpl-repro/code-aa0e637/research/experiments/spiking/runs/pred_off-s124/env.json (torch 2.14.1+cu126)
+2026-12-08 11:35:12,625 __main__: running /mnt/beegfsstudents/home/<student-id>/spiking-intel/lpl/spiking_simulations/sim_lpl_spiking --quiet --seed 124 --simtime 100000 --dir /home/<student-id>/lpl-repro/code-aa0e637/research/experiments/spiking/runs/pred_off-s124/sim --sparseness 0.1 --ampa 1 --ne 100 --ni 25 --wext 0.15 --wee 0 --wei 0.5 --wii 0.4 --wie 0.5 --psize 100 --plen 4 --tau_mean 600 --tau_sigma2 30 --phi 0 --lambda 1 --zeta 0.001 --kappa 10 --eta 0.01 --tau_weight_decay 1e+09 --ieplastic
+seed set to 124.
+eta set to 0.01.
+zeta set to 0.001.
+kappa set to 10.
+sparseness set to 0.1.
+tau_mean set to 600.
+tau_sigma2 set to 30.
+tau_weight_decay set to 1e+09.
+lambda set to 1.
+phi set to 0.
+simtime set to 100000.
+dir set to /home/<student-id>/lpl-repro/code-aa0e637/research/experiments/spiking/runs/pred_off-s124/sim.
+wext set to 0.15.
+wee set to 0.
+wei set to 0.5.
+wie set to 0.5.
+wii set to 0.4.
+ampa set to 1.
+ne set to 100.
+ni set to 25.
+psize set to 100.
+plen set to 4.
+ieplastic on 
+MPI startup(): PMI server not found. Please set I_MPI_PMI_LIBRARY variable if it is not a singleton case.
+( 0) Setting up neuron groups ...
+( 0) Activating inhom Poisson group input ... 
+( 0) Setting up E connections ...
+( 0) Setting up monitors ...
+(!!) on rank 0: SparseConnection (Connection.cpp): Wasteful fill level (0.524752)! Make sure everything is in order!
+( 0) Priming ...
+( 0) Simulating ...
+( 0) Saving neurons state ...
+( 0) Saving weight matrix ...
+( 0) Freeing ...
+2026-12-08 21:35:48,825 __main__: pred_off seed 124: {'rate/exc_mean': 9.136699999999998, 'rate/exc_max': 21.98, 'selective_fraction': 0.02, 'relative_selectivity/median': 0.038518397063649346, 'rate/inh': 39.1312, 'participation_ratio': 81.92614361102429, 'weight/p0_mean': 0.0968523612727, 'r2/p0': 0.010050904941216632, 'weight/p1_mean': 0.08881046978199997, 'r2/p1': 0.3238335429088305, 'weight/p1_control_mean': 0.0935088912007, 'r2/p1_control': 0.11484334184402911, 'weight/p2_mean': 0.09569551924660002, 'r2/p2': 0.4404381387465437, 'weight/p2_control_mean': 0.09082560052739998, 'r2/p2_control': 0.1706579024966428, 'selectivity/p1_median': -0.04173914148785961, 'selectivity/p2_median': 0.052630754956190906}

@@ -1,0 +1,14 @@
+   Building neuroscience-project @ file:///mnt/beegfsstudents/home/<user>/lpl-repro/code-c438e63
+      Built neuroscience-project @ file:///mnt/beegfsstudents/home/<user>/lpl-repro/code-c438e63
+Uninstalled 1 package in 120ms
+Installed 1 package in 301ms
+2026-12-09 14:37:03,366 neuroscience_project.envinfo: recorded environment in /home/<user>/lpl-repro/code-c438e63/research/experiments/mnist/runs/mnist-s4-815120/env.json (torch 2.14.1+cu126)
+2026-12-09 14:37:16,292 __main__: seed 0 done
+2026-12-09 14:37:28,593 __main__: seed 1 done
+2026-12-09 14:37:41,206 __main__: seed 2 done
+2026-12-09 14:37:52,966 __main__: seed 3 done
+2026-12-09 14:37:52,996 __main__: results in /home/<user>/lpl-repro/code-c438e63/research/experiments/mnist/runs/mnist-s4-815120/results.npz
+2026-12-09 14:38:34,768 __main__: M1 supported: every seed and sequence
+2026-12-09 14:38:34,768 __main__: M2a supported: location shift 0.001, digit shift 0.001, same preferred feature: True
+2026-12-09 14:38:34,768 __main__: M2b supported: location shift 0.000, digit shift 0.000, same preferred feature: True
+2026-12-09 14:38:37,564 __main__: figures: /home/<user>/lpl-repro/code-c438e63/research/experiments/mnist/runs/mnist-s4-815120/figures/selectivity.svg, /home/<user>/lpl-repro/code-c438e63/research/experiments/mnist/runs/mnist-s4-815120/figures/selectivity.png, /home/<user>/lpl-repro/code-c438e63/research/experiments/mnist/runs/mnist-s4-815120/figures/weights.svg, /home/<user>/lpl-repro/code-c438e63/research/experiments/mnist/runs/mnist-s4-815120/figures/weights.png

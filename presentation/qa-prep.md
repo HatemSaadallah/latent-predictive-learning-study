@@ -255,10 +255,23 @@ split. The two numbers are not the same measurement, so I claim neither agreemen
   validation split, not the test loader; four networks instead of one; different random
   streams; W1–W4 use selectivity relative to exposure 0, where the notebook plots raw values.
 
-**Q: Does it work with spikes?** (slide 19, backup B4; `stdp/runs/stdp-fig6-813941/figures/`)
+**Q: Does it work with spikes?** (slide 19, backups B4 and B5; `results.md` §4–§5)
 - The paper shows a spiking implementation that learns predictive features (Fig. 5) and gives
-  an STDP window (Fig. 6). We ran both with the authors' released Auryn code.
-- Fig. 6 STDP protocol, done, three pre-registered criteria (`stdp_verdicts.csv`):
+  an STDP window (Fig. 6). We ran both with the authors' released Auryn code, unchanged.
+- **Fig. 5 network: all 7 pre-registered criteria (K1–K7) are supported in each of the 4
+  seeds** (123–126; 20 of 20 runs; `spiking/figures/spiking_verdicts.csv`). Means over 4 seeds
+  from `spiking_aggregates.csv`:
+  - LPL's weights prefer the slow signals over their shuffled copies: median selectivity 0.41
+    for P1 and 0.98 for P2 (cutoff ≥ 0.2, lowest seed 0.27 for P1).
+  - Removing the predictive term, the Hebbian term or inhibitory plasticity takes that
+    selectivity to about zero or below (all six medians between −0.27 and +0.05).
+  - Hebb. off is silent at 0.008 Hz. LPL fires at 5.6 Hz; Inhib. off at 34.2 Hz, about six
+    times LPL's.
+  - Without inhibition, dimensionality drops to a PR of 7.5, against LPL's 32.2. Fixed
+    inhibition keeps it, at 36.2.
+  - P1 and P2 can be read out from the activity (R² 0.80 and 0.83), their controls cannot
+    (0.03 and 0.04).
+- Fig. 6 STDP protocol, three pre-registered criteria (`stdp/runs/stdp-fig6-813941/figures/stdp_verdicts.csv`):
   - S2, frequency dependence: **supported**. Low pairing rates give timing-dependent changes,
     high rates potentiate both orders, as in the paper.
   - S3, metaplasticity: **supported**. A higher initial mean gives a lower signed window-mean
@@ -269,7 +282,36 @@ split. The two numbers are not the same measurement, so I claim neither agreemen
     positive (backup B4), but we keep the pre-registered verdict.
   - The 3 seeds give bit-identical curves, so this is one result, not three; we have not yet
     found out why.
-- Fig. 5 network: 14 of 20 runs done when the deck was built; not analysed, not in the talk.
+
+**Q: All seven Fig. 5 criteria passed. Were the cutoffs too easy?**
+- The paper gives no numbers for these panels. The cutoffs are our reading of its qualitative
+  claims, written on 2026-12-06 before Auryn was built and before any simulation. The
+  researcher has not reviewed them, and I say so on slide 20.
+- Most pass by a wide margin. These margins were computed by hand from
+  `spiking_per_seed.csv` and are not in a figures CSV:
+  - Inhib. off fires 5.7–6.4 times LPL's rate, against a cutoff of 3;
+  - its PR is 0.21–0.27 of LPL's, against ≤ 0.5;
+  - the signals' R² is at least 0.73 above their controls', against + 0.2.
+- Two are closer:
+  - K1: P1 selectivity is 0.27 in seed 124, against 0.2.
+  - K7: the fraction of P1- or P2-selective neurons is 0.79 for LPL against 0.66 without
+    inhibition in that seed, a margin of 0.13.
+
+**Q: Does the paper's seed 123 look like the others?**
+On selectivity and firing rates it is inside the range of seeds 124–126. It is the lowest of
+the four on PR (29.3 against 29.5–36.3), R² for P1 (0.793 against 0.798–0.808) and the
+selective fraction (0.75 against 0.79–0.88). P1 selectivity varies most between seeds (0.27 to
+0.68, with seed 126 the high one), so a single-seed value like the paper's is uncertain at
+about that size (`spiking_per_seed.csv`).
+
+**Q: Anything in Fig. 5 you did not expect?** (descriptive, not pre-registered)
+- Without inhibition the weights stay selective (P1 0.59, P2 0.90). What that network loses is
+  dimensionality and the split of neurons between P1 and P2.
+- Without the predictive term the PR is highest of all, 84.0, yet selectivity is about zero.
+  This is the same lesson as the conv net: high dimensionality without the predictive term
+  carries little signal.
+- Inhibitory neurons fire at 18.4 Hz with LPL, and about twice that with Pred. off (39.9) or
+  fixed inhibition (38.0).
 
 ## 4. If something goes wrong on Zoom
 
@@ -277,4 +319,5 @@ split. The two numbers are not the same measurement, so I claim neither agreemen
 - Running long: shorten slides 5, 6, 11 and 10, in that order, per `outline.md` §4; never cut
   slides 13–19 (our results).
 - Asked for a number not on the slides: `research/experiments/results.md` §2.1–2.3 and
-  `convnet/figures/convnet_aggregates.csv`.
+  `convnet/figures/convnet_aggregates.csv`; for the spiking network §4 and
+  `spiking/figures/spiking_aggregates.csv`; for STDP §5.

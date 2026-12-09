@@ -1,0 +1,13 @@
+criterion,seed,verdict,detail
+S1,123,falsified,"causal -0.0337, anti-causal -0.5673, peak at +12.63 ms"
+S1,124,falsified,"causal -0.0337, anti-causal -0.5673, peak at +12.63 ms"
+S1,125,falsified,"causal -0.0337, anti-causal -0.5673, peak at +12.63 ms"
+S1,all,falsified,"falsified in seeds [123, 124, 125]"
+S2,123,supported,every frequency as predicted
+S2,124,supported,every frequency as predicted
+S2,125,supported,every frequency as predicted
+S2,all,supported,supported in every seed
+S3,123,supported,lower change for the higher mean everywhere
+S3,124,supported,lower change for the higher mean everywhere
+S3,125,supported,lower change for the higher mean everywhere
+S3,all,supported,supported in every seed

@@ -1,0 +1,106 @@
+{
+  "seeds": [
+    123,
+    124,
+    125
+  ],
+  "sources": {
+    "official_repository": "https://github.com/fmi-basel/latent-predictive-learning",
+    "official_commit": "0210f55d72f1",
+    "auryn_repository": "https://github.com/fzenke/auryn",
+    "auryn_commit": "36b3c197"
+  },
+  "simulator": {
+    "prime": 0.0,
+    "simtime": 200.0,
+    "sparseness": 1.0,
+    "wext": 0.5,
+    "wee": 0.0,
+    "psize": 100,
+    "plen": 4,
+    "tau_mean": 600.0,
+    "tau_sigma2": 20.0,
+    "lambda_": 1.0,
+    "eta": 0.005
+  },
+  "pairings": 100,
+  "grids": {
+    "frequency": {
+      "interval_seconds": 0.02,
+      "frequencies_hz": [
+        0.1,
+        1.0,
+        5.0,
+        10.0,
+        20.0,
+        30.0,
+        40.0,
+        50.0
+      ],
+      "initial_means": [
+        0.0,
+        20.0,
+        50.0
+      ],
+      "initial_sigma2s": [
+        0.1
+      ]
+    },
+    "long": {
+      "interval_seconds": 0.05,
+      "frequencies_hz": [
+        10.0
+      ],
+      "initial_means": [
+        0.0,
+        5.0,
+        10.0,
+        12.0,
+        15.0,
+        20.0,
+        30.0
+      ],
+      "initial_sigma2s": [
+        0.0,
+        0.001,
+        0.005,
+        0.01,
+        0.1,
+        0.2,
+        1.0,
+        100.0
+      ]
+    }
+  },
+  "analysis": {
+    "no_change_tolerance": 0.01,
+    "causal_band_ms": [
+      5.0,
+      20.0
+    ],
+    "anticausal_band_ms": [
+      -40.0,
+      -20.0
+    ],
+    "pair_offset_ms": 10.0,
+    "high_frequency_hz": 20.0,
+    "low_frequency_hz": 1.0,
+    "s1": {
+      "grid": "long",
+      "frequency_hz": 10.0,
+      "initial_mean": 20.0,
+      "initial_sigma2": 0.1
+    },
+    "s2": {
+      "grid": "frequency",
+      "initial_mean": 20.0,
+      "initial_sigma2": 0.1
+    },
+    "s3": {
+      "grid": "frequency",
+      "low_mean": 0.0,
+      "high_mean": 50.0,
+      "initial_sigma2": 0.1
+    }
+  }
+}

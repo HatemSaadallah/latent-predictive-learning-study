@@ -1,0 +1,162 @@
+make: Entering directory '/mnt/beegfsstudents/home/<student-id>/spiking-intel/lpl/spiking_simulations'
+mpicxx -ansi -Wall -pipe -pedantic -O3 -DNDEBUG -ffast-math -funsafe-math-optimizations -march=native -mtune=native -I/home/<student-id>/spiking-intel/boost/include -I/home/<student-id>/spiking-intel/auryn/src -I/home/<student-id>/spiking-intel/auryn/dev/src -I.. -c sim_lpl_stdp_protocol.cpp
+In file included from /home/<student-id>/spiking-intel/boost/include/boost/mpi/config.hpp:22,
+                 from /home/<student-id>/spiking-intel/boost/include/boost/mpi/allocator.hpp:15,
+                 from /home/<student-id>/spiking-intel/boost/include/boost/mpi.hpp:22,
+                 from /home/<student-id>/spiking-intel/auryn/src/auryn/auryn_definitions.h:121,
+                 from /home/<student-id>/spiking-intel/auryn/src/auryn/auryn_global.h:30,
+                 from /home/<student-id>/spiking-intel/auryn/src/auryn.h:43,
+                 from sim_lpl_stdp_protocol.cpp:22:
+/software/oneapi/2023/mpi/2021.8.0/include/mpi.h:646:14: warning: ISO C++ 1998 does not support ‘long long’ [-Wlong-long]
+  646 | typedef long long MPI_Count;
+      |              ^~~~
+/software/oneapi/2023/mpi/2021.8.0/include/mpi.h:663:14: warning: ISO C++ 1998 does not support ‘long long’ [-Wlong-long]
+  663 | typedef long long MPI_Offset;
+      |              ^~~~
+In file included from /home/<student-id>/spiking-intel/boost/include/boost/mpi/communicator.hpp:22,
+                 from /home/<student-id>/spiking-intel/boost/include/boost/mpi/collectives.hpp:21,
+                 from /home/<student-id>/spiking-intel/boost/include/boost/mpi.hpp:23,
+                 from /home/<student-id>/spiking-intel/auryn/src/auryn/auryn_definitions.h:121,
+                 from /home/<student-id>/spiking-intel/auryn/src/auryn/auryn_global.h:30,
+                 from /home/<student-id>/spiking-intel/auryn/src/auryn.h:43,
+                 from sim_lpl_stdp_protocol.cpp:22:
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:290:25: warning: ISO C++ 1998 does not support ‘long long’ [-Wlong-long]
+  290 | BOOST_MPI_DATATYPE(long long, MPI_LONG_LONG_INT, builtin);
+      |                         ^~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:201:19: note: in definition of macro ‘BOOST_MPI_DATATYPE’
+  201 | get_mpi_datatype< CppType >(const CppType&) { return MPIType; }         \
+      |                   ^~~~~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:290:25: warning: ISO C++ 1998 does not support ‘long long’ [-Wlong-long]
+  290 | BOOST_MPI_DATATYPE(long long, MPI_LONG_LONG_INT, builtin);
+      |                         ^~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:201:35: note: in definition of macro ‘BOOST_MPI_DATATYPE’
+  201 | get_mpi_datatype< CppType >(const CppType&) { return MPIType; }         \
+      |                                   ^~~~~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:290:25: warning: ISO C++ 1998 does not support ‘long long’ [-Wlong-long]
+  290 | BOOST_MPI_DATATYPE(long long, MPI_LONG_LONG_INT, builtin);
+      |                         ^~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:204:57: note: in definition of macro ‘BOOST_MPI_DATATYPE’
+  204 |  struct BOOST_JOIN(is_mpi_,BOOST_JOIN(Kind,_datatype))< CppType >       \
+      |                                                         ^~~~~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:304:34: warning: ISO C++ 1998 does not support ‘long long’ [-Wlong-long]
+  304 | BOOST_MPI_DATATYPE(unsigned long long, MPI_UNSIGNED_LONG_LONG, builtin);
+      |                                  ^~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:201:19: note: in definition of macro ‘BOOST_MPI_DATATYPE’
+  201 | get_mpi_datatype< CppType >(const CppType&) { return MPIType; }         \
+      |                   ^~~~~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:304:34: warning: ISO C++ 1998 does not support ‘long long’ [-Wlong-long]
+  304 | BOOST_MPI_DATATYPE(unsigned long long, MPI_UNSIGNED_LONG_LONG, builtin);
+      |                                  ^~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:201:35: note: in definition of macro ‘BOOST_MPI_DATATYPE’
+  201 | get_mpi_datatype< CppType >(const CppType&) { return MPIType; }         \
+      |                                   ^~~~~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:304:34: warning: ISO C++ 1998 does not support ‘long long’ [-Wlong-long]
+  304 | BOOST_MPI_DATATYPE(unsigned long long, MPI_UNSIGNED_LONG_LONG, builtin);
+      |                                  ^~~~
+/home/<student-id>/spiking-intel/boost/include/boost/mpi/datatype.hpp:204:57: note: in definition of macro ‘BOOST_MPI_DATATYPE’
+  204 |  struct BOOST_JOIN(is_mpi_,BOOST_JOIN(Kind,_datatype))< CppType >       \
+      |                                                         ^~~~~~~
+sim_lpl_stdp_protocol.cpp: In function ‘int main(int, char**)’:
+sim_lpl_stdp_protocol.cpp:36:16: warning: variable ‘w_ee’ set but not used [-Wunused-but-set-variable]
+   36 |         double w_ee = w;
+      |                ^~~~
+sim_lpl_stdp_protocol.cpp:37:16: warning: variable ‘w_ei’ set but not used [-Wunused-but-set-variable]
+   37 |         double w_ei = w;
+      |                ^~~~
+sim_lpl_stdp_protocol.cpp:40:16: warning: variable ‘w_ie’ set but not used [-Wunused-but-set-variable]
+   40 |         double w_ie = gamma;
+      |                ^~~~
+sim_lpl_stdp_protocol.cpp:41:16: warning: variable ‘w_ii’ set but not used [-Wunused-but-set-variable]
+   41 |         double w_ii = gamma;
+      |                ^~~~
+sim_lpl_stdp_protocol.cpp:44:18: warning: variable ‘ni’ set but not used [-Wunused-but-set-variable]
+   44 |         NeuronID ni = ne/4;
+      |                  ^~
+sim_lpl_stdp_protocol.cpp:57:16: warning: variable ‘stimtime’ set but not used [-Wunused-but-set-variable]
+   57 |         double stimtime = simtime;
+      |                ^~~~~~~~
+sim_lpl_stdp_protocol.cpp:58:16: warning: unused variable ‘wmat_interval’ [-Wunused-variable]
+   58 |         double wmat_interval = 600.;
+      |                ^~~~~~~~~~~~~
+sim_lpl_stdp_protocol.cpp:61:16: warning: variable ‘wstim’ set but not used [-Wunused-but-set-variable]
+   61 |         double wstim = 0.1;
+      |                ^~~~~
+sim_lpl_stdp_protocol.cpp:64:18: warning: variable ‘plen’ set but not used [-Wunused-but-set-variable]
+   64 |         NeuronID plen = 3;
+      |                  ^~~~
+sim_lpl_stdp_protocol.cpp:68:16: warning: variable ‘stimfreq’ set but not used [-Wunused-but-set-variable]
+   68 |         double stimfreq = 2;
+      |                ^~~~~~~~
+sim_lpl_stdp_protocol.cpp:72:16: warning: unused variable ‘ampl’ [-Wunused-variable]
+   72 |         double ampl = 1.0;
+      |                ^~~~
+sim_lpl_stdp_protocol.cpp:74:14: warning: variable ‘ei_plastic’ set but not used [-Wunused-but-set-variable]
+   74 |         bool ei_plastic = false;
+      |              ^~~~~~~~~~
+sim_lpl_stdp_protocol.cpp:76:16: warning: unused variable ‘bg_rate’ [-Wunused-variable]
+   76 |         double bg_rate = 2;
+      |                ^~~~~~~
+sim_lpl_stdp_protocol.cpp:81:16: warning: unused variable ‘onperiod’ [-Wunused-variable]
+   81 |         double onperiod = 2;
+      |                ^~~~~~~~
+sim_lpl_stdp_protocol.cpp:82:16: warning: unused variable ‘offperiod’ [-Wunused-variable]
+   82 |         double offperiod = 30;
+      |                ^~~~~~~~~
+sim_lpl_stdp_protocol.cpp:83:16: warning: unused variable ‘scale’ [-Wunused-variable]
+   83 |         double scale = 1;
+      |                ^~~~~
+sim_lpl_stdp_protocol.cpp:85:16: warning: variable ‘tau_sigma2’ set but not used [-Wunused-but-set-variable]
+   85 |         double tau_sigma2 = 300.;
+      |                ^~~~~~~~~~
+sim_lpl_stdp_protocol.cpp:87:13: warning: unused variable ‘n_strengthen’ [-Wunused-variable]
+   87 |         int n_strengthen = 0;
+      |             ^~~~~~~~~~~~
+sim_lpl_stdp_protocol.cpp:94:14: warning: unused variable ‘strbuf’ [-Wunused-variable]
+   94 |         char strbuf [255];
+      |              ^~~~~~
+sim_lpl_stdp_protocol.cpp:429:30: warning: unused variable ‘smon_input’ [-Wunused-variable]
+  429 |         BinarySpikeMonitor * smon_input = new BinarySpikeMonitor( input_group, sys->fn("input_group","spk") );
+      |                              ^~~~~~~~~~
+sim_lpl_stdp_protocol.cpp:447:24: warning: unused variable ‘smon’ [-Wunused-variable]
+  447 |         StateMonitor * smon = new StateMonitor( con_lpl->tr_post_sigma2, 0, sys->fn("con_lpl","sig2"), 0.1 );
+      |                        ^~~~
+sim_lpl_stdp_protocol.cpp:455:30: warning: unused variable ‘smon_e’ [-Wunused-variable]
+  455 |         BinarySpikeMonitor * smon_e = new BinarySpikeMonitor( neurons_e, sys->fn("exc","spk"), 2500);
+      |                              ^~~~~~
+sim_lpl_stdp_protocol.cpp:456:33: warning: unused variable ‘pmon_e’ [-Wunused-variable]
+  456 |         PopulationRateMonitor * pmon_e = new PopulationRateMonitor( neurons_e, sys->fn("exc","prate"), 0.25 );
+      |                                 ^~~~~~
+mpicxx -ansi -Wall -pipe -pedantic -O3 -DNDEBUG -ffast-math -funsafe-math-optimizations -march=native -mtune=native -I/home/<student-id>/spiking-intel/boost/include -I/home/<student-id>/spiking-intel/auryn/src -I/home/<student-id>/spiking-intel/auryn/dev/src -I.. LPLConnection.o sim_lpl_stdp_protocol.o /home/<student-id>/spiking-intel/auryn/build/release/src/libauryn.a -L/home/<student-id>/spiking-intel/boost/lib -lboost_program_options -lboost_serialization -lboost_mpi -lboost_system -lboost_filesystem -Wl,--allow-shlib-undefined -o sim_lpl_stdp_protocol
+make: Leaving directory '/mnt/beegfsstudents/home/<student-id>/spiking-intel/lpl/spiking_simulations'
+2026-12-08 22:28:19,006 neuroscience_project.envinfo: recorded environment in /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/env.json (torch 2.14.1+cu126)
+2026-12-08 22:28:19,202 __main__: 240 simulations listed in /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/runs.tsv
+/mnt/beegfsstudents/home/<student-id>/lpl-repro/code-32b05b0/src/neuroscience_project/lpl/stdp_measure.py:63: DeprecationWarning: The default value for `spmatrix` is changing to `False` in v1.20.
+             That means the default return type will be a sparse array.
+             Unless you use * instead of @, ** for matrix power, or you depend
+             on 2D shapes from e.g. `A.sum(axis=0)` it may not matter to you.
+             See the spmatrix to sparray migration guide for details.
+             https://docs.scipy.org/doc/scipy/reference/sparse.migration_to_sparray.html
+             
+  matrix = csr_matrix(mmread(path)).toarray()
+2026-12-08 22:33:22,309 __main__: S1 seed 123: falsified (causal -0.0337, anti-causal -0.5673, peak at +12.63 ms)
+2026-12-08 22:33:22,309 __main__: S1 seed 124: falsified (causal -0.0337, anti-causal -0.5673, peak at +12.63 ms)
+2026-12-08 22:33:22,309 __main__: S1 seed 125: falsified (causal -0.0337, anti-causal -0.5673, peak at +12.63 ms)
+2026-12-08 22:33:22,309 __main__: S1 seed all: falsified (falsified in seeds [123, 124, 125])
+2026-12-08 22:33:22,310 __main__: S2 seed 123: supported (every frequency as predicted)
+2026-12-08 22:33:22,310 __main__: S2 seed 124: supported (every frequency as predicted)
+2026-12-08 22:33:22,310 __main__: S2 seed 125: supported (every frequency as predicted)
+2026-12-08 22:33:22,310 __main__: S2 seed all: supported (supported in every seed)
+2026-12-08 22:33:22,310 __main__: S3 seed 123: supported (lower change for the higher mean everywhere)
+2026-12-08 22:33:22,310 __main__: S3 seed 124: supported (lower change for the higher mean everywhere)
+2026-12-08 22:33:22,310 __main__: S3 seed 125: supported (lower change for the higher mean everywhere)
+2026-12-08 22:33:22,310 __main__: S3 seed all: supported (supported in every seed)
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/stdp_curves.csv
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/stdp_verdicts.csv
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/fig6a_stdp_window.svg
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/fig6a_stdp_window.png
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/fig6_frequency.svg
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/fig6_frequency.png
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/fig6_initial_mean.svg
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/fig6_initial_mean.png
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/ed7_sigma2_windows.svg
+2026-12-08 22:34:33,465 __main__: wrote /home/<student-id>/lpl-repro/code-32b05b0/research/experiments/stdp/runs/stdp-fig6-813941/figures/ed7_sigma2_windows.png

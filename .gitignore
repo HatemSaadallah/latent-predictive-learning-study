@@ -11,4 +11,5 @@ models/
 research/experiments/convnet/runs/*/checkpoints/
 research/experiments/swap/runs/*/checkpoints/
 research/experiments/spiking/runs/*/sim/
+research/experiments/stdp/runs/*/outputs/
 node_modules/

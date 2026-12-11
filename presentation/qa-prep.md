@@ -44,8 +44,9 @@ accuracy or which ablation fails how.
     for a reason other than dimensional collapse. Our data support that: its PR is 23, far
     from the 1.0 of Decorr. off, while its augmentation invariance is near zero (0.02 vs
     LPL's 0.59). So Pred. off fails for lack of invariance, not collapse, as the paper says.
-    What does not reproduce is the ordering between LPL and Pred. off, and we say so on
-    slides 17 and 21 and in backup B6. In the exploratory STL-10 runs (backup B7, modified
+    What does not reproduce is the ordering between LPL and Pred. off, and we say so in
+    slide 17's notes and footer, on slide 21 and in backup B6 (slide 17's figure itself shows
+    the VICReg readout, not dimensionality). In the exploratory STL-10 runs (backup B7, modified
     protocol) the paper's ordering does hold (Pred. off PR 165 against LPL's 37).
 
 **Q: Did you compare the two failures with the authors' own code?**
@@ -368,7 +369,7 @@ Partly, and we report the miss. It is exploratory: 78 epochs (the notebook train
   by the code that ran. The hue-only number covers three factors and was computed after the
   fact, so it describes the result but does not judge D3.
 
-**Q: And MNIST?** (backup B9, exploratory; `results.md` §6)
+**Q: And MNIST?** (backup B9, sound, as in `README.md`; `results.md` §6)
 M1, M2a and M2b are all supported, over 4 seeds. One linear neuron sees a 5 or a 6 in one of
 two corners:
 - When the corner is held constant over time, LPL's location selectivity is about 0.48 and

@@ -14,7 +14,8 @@ paper, our own simulation results), then 10 minutes of questions.
 critique was that eight slides carried ten workstreams, leaving slides 13–20 under a minute
 each. The results section now covers four core pillars of the paper (single neuron; CIFAR-10
 VGG-11 against Table 1; IT swap; spiking network + STDP), plus our STDP phase map, with one
-idea per slide. STL-10, 3D Shapes and MNIST moved to backups B7–B9 as exploratory extensions.
+idea per slide. STL-10 and 3D Shapes (exploratory) and MNIST (sound, matching `README.md`)
+moved to backups B7–B9.
 Slides 1–12 are unchanged in content and timing (one sentence of slide 11's notes now points
 to slide 16 instead of the backups).
 
@@ -68,15 +69,15 @@ hand (words after the time tag; a number inserted at build time counts as one wo
 | 10 | Paper: single neuron (Fig. 2a–c) | B | 1:15 | 75 | 8:55 | 162 | 130 |
 | 11 | Paper: deep nets (ED Fig. 9b) | B | 1:30 | 90 | 10:25 | 194 | 129 |
 | 12 | Paper: swap (Fig. 4) | B | 0:45 | 45 | 11:10 | 98 | 131 |
-| 13 | Overview: four core pillars | C | 0:35 | 35 | 11:45 | 77 | 132 |
+| 13 | Overview: four core pillars | C | 0:35 | 35 | 11:45 | 78 | 134 |
 | 14 | Pillar 1: our neuron stays selective (Fig. 2b, ED Fig. 8) | C | 1:00 | 60 | 12:45 | 123 | 123 |
 | 15 | Pillar 1: without the Hebbian term it goes silent (Fig. 2c) | C | 0:40 | 40 | 13:25 | 87 | 131 |
 | 16 | Pillar 2: CIFAR-10 Table 1, all four rows within 1.5 points | C | 1:05 | 65 | 14:30 | 136 | 126 |
-| 17 | Pillar 2: dimensionality mismatch; default VICReg scores below LPL | C | 1:15 | 75 | 15:45 | 160 | 128 |
+| 17 | Pillar 2: default layer-local VICReg reads out below LPL (block by block, L8) | C | 1:15 | 75 | 15:45 | 157 | 126 |
 | 18 | Pillar 3: swap fails as planned, works post hoc | C | 1:05 | 65 | 16:50 | 133 | 123 |
 | 19 | Pillar 4: spiking network + STDP | C | 1:10 | 70 | 18:00 | 148 | 127 |
 | 20 | Extension #1: STDP phase map | C | 1:00 | 60 | 19:00 | 132 | 132 |
-| 21 | Takeaways and honest limits | D | 1:00 | 60 | **20:00** | 134 | 134 |
+| 21 | Takeaways and honest limits | D | 1:00 | 60 | **20:00** | 135 | 135 |
 | | **Total** | | **20:00** | **1 200** | | | |
 
 Check: 20 + 60 + 40 + 35 + 70 + 70 + 105 + 35 + 25 + 75 + 90 + 45 = 670 s (slides 1–12);
@@ -117,8 +118,8 @@ where stated), one takeaway line; dark mode, no boxes, plain English, no criteri
 
 13. **Overview: four core pillars (0:35).** Plain-English list: (1) a single neuron, (2) a deep
     network on CIFAR-10 against Table 1, (3) the IT swap experiment, (4) a spiking network and
-    STDP; one line that the exploratory extensions STL-10, 3D Shapes and MNIST are in the
-    backups. No table, no criterion IDs.
+    STDP; one line: "In backup: MNIST (sound); STL-10 and 3D Shapes (exploratory)." No table,
+    no criterion IDs.
 14. **Pillar 1, single neuron (1:00).** Our Fig. 2b (`toy/figures/fig2b_selectivity_vs_noise.png`):
     LPL χ ≥ 0.70 at every σ_y (paper ≈ 0.73); Hebbian-only rules flip near σ_y ≈ 1. ED Fig. 8
     reproduces too (B1).
@@ -128,12 +129,15 @@ where stated), one takeaway line; dark mode, no boxes, plain English, no criteri
     points. Right: a four-row table, ours vs paper (`e2e_contrastive_summary.csv`, n = 4):
     layer-local LPL 59.7 vs 59.4; end-to-end LPL 69.9 vs 70.4; layer-local contrastive 66.0 vs
     67.4; end-to-end supervised 87.1 vs 87.1. The build checks every row is within 1.5 points.
-17. **Pillar 2, two findings (1:15).** Hero: `table_s2/figures/vicreg_vs_lpl.png`.
-    (a) Dimensionality: our LPL 34.2 vs Pred. off 23.4 (every seed); the authors' notebook shows
-    ≈ 34 and ≈ 23 (our values and order); the published ED Fig. 9c shows ≈ 14.5 and ≈ 27
-    (`results.md` §2.5). (b) Extension #2: layer-local VICReg at default coefficients
-    (25, 25, 1) scores 54.5 % vs matched LPL 60.2 % (seeds 0–2, same 10k validation probe),
-    +5.65 pp, every seed; untuned, n = 3.
+17. **Pillar 2, VICReg vs LPL (1:15).** Title: "Default layer-local VICReg reads out below
+    LPL, block by block and at L8", matching the hero `table_s2/figures/vicreg_vs_lpl.png`
+    (A: readout by block; B: final block L8). Extension #2: layer-local VICReg at default
+    coefficients (25, 25, 1) scores 54.5 % vs matched LPL 60.2 % (seeds 0–2, same 10k
+    validation probe), +5.65 pp, every seed; untuned, n = 3. The figure has no dimensionality
+    panel, so the dimensionality mismatch is in the spoken notes and the footer only, pointing
+    to B6: our LPL 34.2 vs Pred. off 23.4 (every seed); the authors' notebook shows ≈ 34 and
+    ≈ 23; the published ED Fig. 9c shows ≈ 14.5 and ≈ 27 (`results.md` §2.5). Footer kept
+    short, units joined to numbers by non-breaking spaces so "pp" cannot wrap alone.
 18. **Pillar 3, IT swap (1:05).** Hero: STL-10 notebook-protocol swap figure. The run fixed in
     advance failed (1.10 vs paper ≈ 0.3); the authors' notebook protocol, post hoc, meets every
     criterion in every seed (0.67 CIFAR-10, 0.55 STL-10), with a drop about half the paper's
@@ -151,8 +155,8 @@ where stated), one takeaway line; dark mode, no boxes, plain English, no criteri
 
 21. **Takeaways and honest limits (1:00).** Reproduced cleanly: single neuron, Table 1, spiking
     network. Diverged: dimensionality (notebook vs published figure), the STDP window at the
-    default setting, the swap effect (post hoc protocol, about half the size). One line: the
-    exploratory STL-10, 3D Shapes and MNIST studies are in the backups. Augmentations still
+    default setting, the swap effect (post hoc protocol, about half the size). One line: in the
+    backups, MNIST (sound); STL-10 and 3D Shapes (exploratory). Augmentations still
     stand in for time. Questions.
 
 ### Backup slides (Q&A only, not timed)
@@ -166,8 +170,8 @@ where stated), one takeaway line; dark mode, no boxes, plain English, no criteri
 | B5 | Fig. 5 network | `spiking_summary.png` + per-criterion table; cutoffs reviewed and adopted 2026-12-11 |
 | B6 | CIFAR-10 collapse diagnostics | `collapse_diagnostics.png`; the two failed collapse criteria |
 | B7 | STL-10, exploratory, modified protocol | `stl10/figures/stl10_summary.png` + table; batch 256, 100k unlabelled images, 4k-image probe, 400 epochs, 3 seeds |
-| B8 | 3D Shapes, exploratory | `edfig4c.png` (with Pixels bar) + `edfig5c.png`; val / test table: shape readout LPL 91.8 / 91.3 % vs Pixels 98.5 / 98.1 %; hue-only ρ LPL 0.973 / 0.974 vs Pred. off 0.067 / 0.039, Pixels 0.010 / 0.006; 78 epochs; shape cutoff falsified; six-factor topology test unjudged |
-| B9 | MNIST toy digits, exploratory | `mnist-s4-815120/figures/selectivity.png` |
+| B8 | 3D Shapes, exploratory | `edfig4c.png` (with Pixels bar) + `edfig5c.png`; val / test table: shape readout LPL 91.8 / 91.3 % vs Pixels 98.5 / 98.1 %; hue-only ρ (post hoc) LPL 0.973 / 0.974 vs Pred. off 0.067 / 0.039, Pixels 0.010 / 0.006; 78 epochs; shape cutoff falsified; six-factor topology test unjudged |
+| B9 | MNIST toy digits, sound | `mnist-s4-815120/figures/selectivity.png` |
 | B10 | Extension #2 details | per-seed VICReg vs LPL on the 10k probe; first harness (40k-image probe) 55.56 %, superseded; "VICReg at default coefficients (25, 25, 1) scores lower", n = 3, untuned |
 | B11 | Training curves | `training_curves.png` |
 | B12 | Paper vs code differences | table |

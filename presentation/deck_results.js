@@ -342,9 +342,9 @@ function pillars() {
     "[0:35] Here's the plan for our results. We rebuilt four core pieces of the paper, each " +
     "with pass or fail criteria written before running. One, the single neuron. Two, the deep " +
     "network on CIFAR-10, against Table 1. Three, the swap experiment, the link to monkey IT. " +
-    "Four, the spiking network and its STDP protocols. We also ran three smaller exploratory " +
-    "studies, STL-10, 3D Shapes and MNIST; they are in the backup slides. Only ImageNet was out " +
-    "of reach.");
+    "Four, the spiking network and its STDP protocols. We also ran three smaller studies, in " +
+    "backup: MNIST, which is sound, and the exploratory STL-10 and 3D Shapes. Only ImageNet was " +
+    "out of reach.");
   const pillar = (number, name, detail) => [
     { text: `${number}   `, options: { color: D.LPL, bold: true } },
     { text: name, options: { color: D.INK, bold: true } },
@@ -357,7 +357,7 @@ function pillars() {
     ...pillar(4, "A spiking network and STDP", "the authors' simulator (Figs 5–6)"),
   ], { x: 0.9, y: 1.7, w: 11.6, h: 3.6, fontFace: D.BODY, fontSize: 28, margin: 0,
     valign: "top", paraSpaceAfter: 22, isTextBox: true });
-  statements(s, ["Exploratory extensions, in the backup slides: STL-10, 3D Shapes, MNIST."],
+  statements(s, ["In backup: MNIST (sound); STL-10 and 3D Shapes (exploratory)."],
     { x: 0.9, y: 5.7, w: 11.6, h: 0.5 }, 20);
 }
 
@@ -449,25 +449,26 @@ function myCifarFindings() {
   const vic = VIC10K.vicregPct.toFixed(1);
   const lpl = VIC10K.lplPct.toFixed(1);
   const gap = VIC10K.gapPp.toFixed(2);
-  const s = content(D.SEC_C, "Two CIFAR-10 findings: a dimensionality mismatch, and default VICReg scores below LPL",
-    "[1:15] Two findings from CIFAR-10 that go beyond the table. First, a mismatch. The paper's " +
-    "Extended Data Figure 9c says LPL's last layer has a dimensionality of about " +
-    `${PAPER.dimLpl}, lower than the network without the predictive term, at about ` +
-    `${PAPER_MORE.dimPred}. We measure ${prLpl} for LPL and ${prPred} without the predictive ` +
-    "term: the opposite order, in every seed. We then opened the authors' own notebook. Its saved " +
-    `output shows about ${NOTEBOOK_PR.lpl} and ${NOTEBOOK_PR.pred}, our values and our order. So ` +
-    "we reproduce the released code, but not the published panel, and we can't tell how that " +
-    "panel was made. Second, our own extension, in the figure. We swapped LPL's loss for VICReg, " +
-    "its closest machine-learning cousin, under the same layer-local constraint. At VICReg's " +
-    `default coefficients, it scores ${vic} percent, against ${lpl} for LPL on the same three ` +
-    `seeds and the same 10,000-image probe, a gap of ${gap} points, and every seed agrees. VICReg was not ` +
-    "tuned, so this is about this setting only.");
+  const s = content(D.SEC_C, "Default layer-local VICReg reads out below LPL, block by block and at L8",
+    "[1:15] Beyond the table, our own extension on CIFAR-10, in the figure. We swapped LPL's " +
+    "loss for VICReg, its closest machine-learning cousin, under the same layer-local " +
+    "constraint, and read out every block with a linear probe. On the left, the readout " +
+    "curves; on the right, block 8. At VICReg's default coefficients, it scores " +
+    `${vic} percent at block 8, against ${lpl} for LPL on the same three seeds and the same ` +
+    `10,000-image probe, a gap of ${gap} points, and every seed agrees. VICReg was not tuned, ` +
+    "so this is about this setting only. One mismatch to flag, shown in backup B6. The paper's " +
+    "Extended Data Figure 9c gives LPL's last layer a dimensionality of about " +
+    `${PAPER.dimLpl}, below the network without the predictive term, at about ` +
+    `${PAPER_MORE.dimPred}. We measure ${prLpl} and ${prPred}: the opposite order, in every ` +
+    `seed. The authors' own notebook shows about ${NOTEBOOK_PR.lpl} and ${NOTEBOOK_PR.pred}, ` +
+    "as we do. So we reproduce the released code, not the published panel.");
   hero(s, VIC_FIGURE, "VICReg against LPL, CIFAR-10");
+  // Non-breaking spaces keep each unit on the line of its number.
   takeaway(s, [
-    { text: "Dimensionality: ", options: { color: D.MISMATCH, bold: true } },
-    { text: `ours ${prLpl}, notebook ≈ ${NOTEBOOK_PR.lpl}, paper ≈ ${PAPER.dimLpl}   ·   ` },
     { text: "VICReg (25, 25, 1): ", options: { color: D.LPL, bold: true } },
-    { text: `${vic} % vs LPL ${lpl} %, +${gap} pp` },
+    { text: `${vic} % vs LPL ${lpl} %, +${gap} pp   ·   ` },
+    { text: "Dimensionality (B6): ", options: { color: D.MISMATCH, bold: true } },
+    { text: `ours ${prLpl}, paper ≈ ${PAPER.dimLpl}` },
   ]);
 }
 
@@ -554,8 +555,8 @@ function takeaways() {
     "diverged, and we've shown you each: the dimensionality of LPL's last layer matches the " +
     "authors' notebook but not their published figure. The STDP window fails at the default " +
     "setting, which our phase map explains only after the fact. And the swap effect appears only " +
-    "with the authors' protocol, post hoc, at about half the size. Three smaller exploratory " +
-    "studies, STL-10, 3D Shapes and MNIST, are in the backup slides, with their own caveats. " +
+    "with the authors' protocol, post hoc, at about half the size. Three smaller studies are in " +
+    "backup, with their own caveats: MNIST is sound; STL-10 and 3D Shapes are exploratory. " +
     "Augmentations still stand in for time. Thank you; we're happy to take questions.");
   hero(s, path.join(D.ASSETS, "schematics", "lpl_rule_takeaways.png"), "takeaways schematic");
   takeaway(s, [
@@ -563,8 +564,8 @@ function takeaways() {
     { text: "single neuron, Table 1, spiking network   ·   " },
     { text: "Diverged: ", options: { color: D.MISMATCH, bold: true } },
     { text: "dimensionality, STDP window, swap   ·   " },
-    { text: "Exploratory, in backup: ", options: { color: D.MUTED, bold: true } },
-    { text: "STL-10, 3D Shapes, MNIST" },
+    { text: "Backup: ", options: { color: D.MUTED, bold: true } },
+    { text: "MNIST (sound); STL-10, 3D Shapes (exploratory)" },
   ]);
 }
 
@@ -821,8 +822,8 @@ function backupShapes() {
 }
 
 function backupMnist() {
-  const s = content(D.SEC_X, "B9 · MNIST toy digits, exploratory: LPL follows whichever feature is slow",
-    "Backup, exploratory, a qualitative match to the paper's Supplementary Note S4, which states " +
+  const s = content(D.SEC_X, "B9 · MNIST toy digits, sound: LPL follows whichever feature is slow",
+    "Backup, sound: a qualitative match to the paper's Supplementary Note S4, which states " +
     "no numbers. One linear neuron on 56 × 56 canvases holding a 5 or a 6 in one of two " +
     "quadrants; in one sequence the quadrant is slow, in the other the digit. LPL becomes " +
     "selective for whichever feature is slow, although every single frame has the same " +

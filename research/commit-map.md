@@ -32,3 +32,19 @@ unchanged. Commit IDs changed. Run logs, `GIT_REVISION` files, HPC snapshot fold
 | `eca72c5` | `4bb0c6a` | Finish substep: CIFAR-10 split and augmentation pipeline |
 | `fb2550f` | `0513385` | Swap: pre-registered results (W1/W4 falsified), figure and verdicts; post-hoc dense-stage diagnostic |
 | `fcaafb5` | `89b7f9e` | Slurm job: stud QoS, 6 CPUs so two jobs fit the per-user limit |
+
+# History rewrite of 2026-12-11 (`37e57a7..HEAD`)
+
+**Why.** Sixteen `shapes3d/runs/*/metrics.jsonl` files, added after `37e57a7`, recorded
+checkpoint paths under an HPC home directory that contains a 7-digit student ID. Scrubbing
+them at HEAD alone would have left the ID in earlier commits, so every commit after `37e57a7`
+was rewritten and folded into one commit carrying the scrubbed files.
+
+**What stayed intact.** Every commit up to and including `37e57a7` is unchanged, so the
+commits that froze pre-registered criteria keep their IDs: `d9533bd`, `78f619b`, `c484727`,
+`32b05b0`, `ed2d119` and `37e57a7`.
+
+**What changed.** The four commits after `37e57a7` (3D Shapes runs, Extension #2 results,
+STL-10 Fig. 3, 3D Shapes test-split figures) no longer exist; their content is in the commit
+that follows `37e57a7`. The decision log cites those steps by run record instead of commit ID.
+The `.rlab/` workflow folder was removed at HEAD.

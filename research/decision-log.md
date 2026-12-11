@@ -348,6 +348,11 @@ Everything that shaped this project, newest at the bottom. Early entries were wr
 
 ## 2026-12-08
 
+> **Note:** the entries for 8–10 December were backfilled on 11 December 2026 from run records
+> and timestamps. Commits made after `37e57a7` were folded into one commit by the 11 December
+> history rewrite (`research/commit-map.md`), so work after `37e57a7` is cited by run record,
+> not commit ID.
+
 - researchers: scope expanded beyond the first plan to the STDP protocols (Fig. 6, ED Fig. 7)
   and the CIFAR-10 end-to-end LPL, end-to-end supervised and layer-local contrastive conditions
   (Table 1). Protocols, criteria (S1–S3, E1–E3) and deviations written into the plan and
@@ -369,16 +374,18 @@ Everything that shaped this project, newest at the bottom. Early entries were wr
 - STDP run (`c438e63`): S2 and S3 supported, S1 (causal window) falsified at the planned
   initial mean of 20; the three seeds are identical, so it counts as one run. Spiking network
   20 of 20 runs, K1–K7 met in 4 of 4 seeds; CIFAR-10 end-to-end runs and test evaluation
-  (`77cc940`); 3D Shapes 16 of 16 runs and contrastive test evaluation (`cd6ac79`).
+  (`77cc940`); 3D Shapes 16 of 16 runs and contrastive test evaluation.
 
 ## 2026-12-10
 
-- Extension #2 results (`0e78abc`): layer-local VICReg, 3 seeds, scored first on the test set
-  as in §2 (block 8, 55.56 %).
+- Extension #2 results: layer-local VICReg, 3 seeds. The initial harness fitted the probe on
+  the 40,000 training images (55.56% at L8), which differed from §2's 10,000-image validation
+  probe; corrected on 11 December by re-scoring with the 10,000-image validation probe
+  (54.54%).
 
 ## 2026-12-11
 
-- STL-10 Fig. 3: 21 of 21 runs at 400 epochs, L1–L4 supported in every seed (`51c23a7`).
+- STL-10 Fig. 3: 21 of 21 runs at 400 epochs, L1–L4 supported in every seed.
 - Extension #2 re-scored on the authoritative 10k-validation probe, so VICReg and LPL are
   compared on the same probe split and seeds: block 8 VICReg 54.54 ± 0.19 % against LPL
   60.18 ± 0.27 % on seeds 0–2 (gap 5.65 ± 0.46 pp; 5.13 pp against all four LPL seeds)
@@ -387,10 +394,11 @@ Everything that shaped this project, newest at the bottom. Early entries were wr
 - 3D Shapes: hue-only D3 Spearman ρ computed post hoc, on validation and
   on the held-out test split (`shapes3d/figures/shapes3d_summary.csv`): LPL 0.973 / 0.974,
   Pred. off 0.067 / 0.039, pixels 0.010 / 0.006. The original six-factor D3 stays unjudged.
-  Test-split figures added (`c980c1e`).
+  Test-split figures added.
 - researchers: reviewed and adopted every criterion, cutoff and listed deviation, including
   the cutoffs earlier marked as the agents' and not yet reviewed (swap W1–W5, spiking K1–K7,
   STDP S1–S3, and the later workstreams).
 - Repository clean-up: HPC user IDs scrubbed from the 3D Shapes checkpoint paths in all 16 run
-  records; the `.rlab/` workflow folder is removed from the repository after this documentation
-  pass.
+  records; the `.rlab/` workflow folder is removed from the repository at HEAD. The history
+  after `37e57a7` was rewritten to drop those paths from every earlier commit
+  (`research/commit-map.md`).

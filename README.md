@@ -41,7 +41,8 @@ linear-probe accuracy at the last block.
 
 **Strength:** *Strong* = paper's protocol and budget, ≥ 4 seeds,
 headline numbers match the paper; failures are listed. *Sound* =
-holds, but with a protocol change, a post-hoc step or one deterministic run. *Exploratory* =
+holds, but with a protocol change, a post-hoc step, one deterministic run, or a qualitative
+match to the paper's figures with no published numbers to compare. *Exploratory* =
 reduced budget or modified protocol; read as indicative, not as a reproduction.
 
 | Workstream | Paper figure / table | Strength | Paper vs. ours | Main caveat / direction |
@@ -50,11 +51,11 @@ reduced budget or modified protocol; read as indicative, not as a reproduction.
 | CIFAR-10 layer-local VGG-11, 4 seeds | Table 1, ED Fig. 9 | Strong | LPL **59.7 ± 0.6 %** (59.4); supervised layer-local 82.0 % (81.7); pixels 35.9 % (35.9); ablations collapse as in ED Fig. 9a–b | 2 of our 9 criteria fail: Hebb. off keeps 6 % of LPL's activity in block 1 (the paper's figure shows about the same), and the dimensionality ordering: participation ratio LPL 34 vs Pred. off 23, while ED Fig. 9c shows ≈ 14.5 vs ≈ 27. The authors' own notebook output shows ≈ 34 vs ≈ 23, as ours |
 | CIFAR-10 end-to-end and contrastive, 4 seeds | Table 1 | Strong | E2E LPL **69.9 ± 0.3 %** (70.4); supervised E2E 87.1 % (87.1); layer-local contrastive 66.0 ± 0.5 % (67.4) | contrastive is 1.4 pp below the paper; it peaks at block 6 (75.0 %), above Table 1's block 8 |
 | IT swap, 4 seeds | Fig. 4 | Sound (post hoc) | swap-position selectivity ≈ 0.3 of its start (paper) vs **1.10 ± 0.07** in the run we planned (it rose); authors' notebook protocol, post hoc: **0.67** (CIFAR-10), **0.55** (STL-10) | our first run followed our reading of the Methods and failed; the notebook protocol passes every criterion in every seed, but the drop is about half the paper's |
-| Spiking network, 20 of 20 runs | Fig. 5c–h | Strong | qualitative claims vs all 7 criteria met in 4 of 4 seeds | closest margin: LPL selectivity 0.27 vs a 0.2 cutoff in one seed |
+| Spiking network, 20 of 20 runs | Fig. 5c–h | Sound | qualitative claims vs all 7 criteria met in 4 of 4 seeds | closest margin: LPL selectivity 0.27 vs a 0.2 cutoff in one seed |
 | STDP protocols, one run | Fig. 6, ED Fig. 7 | Sound | frequency dependence and metaplasticity replicate; causal window at 10 Hz **fails** at the default initial mean of 20 (both bands depress) | the 3 seeds are identical, so this is one deterministic run |
 | Extension #1: STDP phase diagram | – (ours) | Exploratory (post hoc) | initial mean 10–15 gives a biphasic Hebbian window; 20 lies just past the boundary | descriptive only, no verdict |
 | MNIST toy digits, 4 seeds | Supp. S4 | Sound | LPL follows whichever feature is slow (location 0.48, digit 0.42); Pred. off and Oja do not | one linear neuron, a toy |
-| 3D Shapes, 16 of 16 runs | ED Figs 4–5 | **Exploratory** | shape probe ≈ 100 % vs LPL 91.82 % val / 91.33 % test (pixels 98.55 / 98.15 %); hue-only rank correlation ρ LPL 0.973 val / 0.974 test vs Pred. off 0.067 / 0.039, pixels 0.010 / 0.006 | 78 epochs (notebook 400), bf16, batch-64 disentanglement estimator (0.52 vs paper ≈ 0.95); shape criterion falsified; the original six-factor ρ is left unjudged |
+| 3D Shapes, 16 of 16 runs | ED Figs 4–5 | **Exploratory** | shape probe ≈ 100 % vs LPL 91.82 % val / 91.33 % test (pixels 98.55 / 98.15 %); hue-only rank correlation ρ (post hoc) LPL 0.973 val / 0.974 test vs Pred. off 0.067 / 0.039, pixels 0.010 / 0.006 | 78 epochs (notebook 400), bf16, batch-64 disentanglement estimator (0.52 vs paper ≈ 0.95); shape criterion falsified; the original six-factor ρ is left unjudged |
 | STL-10 layer-local, 3 seeds | Fig. 3, Table 1 | **Exploratory** | LPL **64.5 ± 0.2 %** (63.2); supervised layer-local 69.8 % (70.8); the three ablations fail in three different ways, as in Fig. 3 | modified protocol: batch 256 (paper 1,024), 100k unlabeled images, 4,000-image probe (paper 4,500), 400 epochs (paper 800) |
 | Extension #2: layer-local VICReg vs LPL, CIFAR-10, 3 seeds | – (ours) | **Exploratory** | 10k-validation probe, block 8: VICReg **54.54 ± 0.19 %** (peak block 5, 57.12 ± 0.17 %) vs LPL 60.18 ± 0.27 % on the same seeds, a gap of **5.65 ± 0.46 pp** (5.13 pp vs all 4 LPL seeds) | VICReg at default coefficients (25, 25, 1) scores lower under layer-local training; one untuned setting, n = 3 |
 

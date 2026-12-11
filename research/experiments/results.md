@@ -1057,9 +1057,11 @@ objectives under one constraint.
 its final probe on the 40 000 pretraining images (55.56 % at block 8, the `"phase": "test"`
 rows of the training runs' `metrics.jsonl`), while every LPL number in §2 uses a probe fitted
 on the 10 000 validation images. To compare like with like, the three VICReg networks were
-re-scored with `convnet_test`, probe fitted on the identical 10 000-image validation split and
-scored once on the 10 000 test images: `table_s2/runs/test-eval-vicreg-val10k/metrics.jsonl`
-(`probe_fit_split: val_10k`). Everything below uses that record. Aggregates and paired
+re-scored with `uv run python -m neuroscience_project.lpl.table_s2_test`, which loads the
+`vgg11_vicreg_ll` checkpoints and calls `convnet_test.TestScorer` with the probe fitted on the
+identical 10 000-image validation split, scored once on the 10 000 test images. It writes
+`table_s2/runs/test-eval-vicreg-val10k/metrics.jsonl` (`probe_fit_split: "val_10k"`) with
+`env.json` and `log.txt` beside it. Everything below uses that record. Aggregates and paired
 differences: `summary_tables/vicreg_val10k_vs_lpl.csv`, written by
 `uv run python -m neuroscience_project.lpl.results_tables`.
 

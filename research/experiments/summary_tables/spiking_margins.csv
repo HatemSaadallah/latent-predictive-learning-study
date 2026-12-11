@@ -1,0 +1,8 @@
+criterion,measure,operator,cutoff,min,min_seed,max,max_seed,closest_seed,observed_at_closest,reference_at_closest,margin
+K1,P1 selectivity,>=,0.2,0.271965,124,0.680195,126,124,0.271965,,0.071965
+K1,P2 selectivity,>=,0.2,0.974109,125,0.993579,124,125,0.974109,,0.774109
+K4,Inhib. off / LPL excitatory firing rate,>=,3,5.749909,124,6.361065,125,124,31.739500,5.520000,2.749909
+K5,Inhib. off / LPL participation ratio,<=,0.5,0.206598,125,0.266573,123,123,7.808655,29.292770,0.233427
+K6,P1 R² minus shuffled control,>=,0.2,0.730705,124,0.808981,125,124,0.798369,0.067664,0.530705
+K6,P2 R² minus shuffled control,>=,0.2,0.757816,125,0.809256,126,125,0.798505,0.040689,0.557816
+K7,LPL minus Inhib. off selective fraction,>,0,0.130000,124,0.220000,126,124,0.790000,0.660000,0.130000

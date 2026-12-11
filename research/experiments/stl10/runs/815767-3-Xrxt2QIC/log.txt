@@ -1,0 +1,2 @@
+2026-12-10 08:22:51,935 neuroscience_project.envinfo: recorded environment in /mnt/beegfsstudents/home/<user>/lpl-repro/code-37e57a7/research/experiments/stl10/runs/815767-3-Xrxt2QIC/env.json (torch 2.14.1+cu126)
+2026-12-10 08:22:52,175 __main__: Starting pred_off seed 0

@@ -1,0 +1,2 @@
+2026-12-09 20:41:11,732 neuroscience_project.envinfo: recorded environment in /mnt/beegfsstudents/home/<user>/lpl-repro/code-c438e63/research/experiments/shapes3d/runs/815614-9-u1wiW1kO/env.json (torch 2.14.1+cu126)
+2026-12-09 20:41:11,753 __main__: reading 3D Shapes images from data/shapes3d/3dshapes.h5

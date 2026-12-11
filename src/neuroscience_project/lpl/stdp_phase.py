@@ -68,12 +68,14 @@ def mark_cell(ax: Axes, position: tuple[int, int], label: str, line_style: str) 
         edgecolor=NEUTRAL,
     )
     ax.add_patch(frame)
+    # Keep both the callout and its leader in the gap between the cell text rows.
     ax.annotate(
         label,
         xy=(column, row + 0.5),
-        xytext=(0, 34),
+        xytext=(-12, 0),
         textcoords="offset points",
-        ha="center",
+        ha="right",
+        va="center",
         fontsize=9,
         arrowprops={"arrowstyle": "-", "color": NEUTRAL, "linewidth": 1.0},
         bbox={"boxstyle": "round,pad=0.3", "facecolor": "white", "edgecolor": MUTED},
@@ -107,7 +109,7 @@ def plot_regime_map(ax: Axes, cells: list[PhaseCell]) -> None:
     for side in ("left", "bottom"):
         ax.spines[side].set_visible(False)
     marks = [
-        (S1_CELL, "S1 (pre-registered):\nfalsified", "solid"),
+        (S1_CELL, "S1 (pre-registered): falsified", "solid"),
         (HEBBIAN_REFERENCE_CELL, "Fig. 6a-like", "dashed"),
     ]
     for (mean, sigma2), label, line_style in marks:
@@ -168,9 +170,19 @@ def render_figure(cells: list[PhaseCell], out_dir: Path) -> list[Path]:
     fig, (map_ax, slice_ax) = plt.subplots(1, 2, figsize=(16, 7), gridspec_kw=layout)
     plot_regime_map(map_ax, cells)
     plot_slice(slice_ax, cells)
-    handles = [Patch(facecolor=REGIME_COLOURS[regime], edgecolor=MUTED) for regime in Regime]
-    names = [regime.value for regime in Regime]
-    fig.legend(handles, names, loc="lower center", ncol=len(names), frameon=False, fontsize=11)
+    present_regimes = {cell.regime for cell in cells}
+    regimes = [regime for regime in Regime if regime in present_regimes]
+    handles = [Patch(facecolor=REGIME_COLOURS[regime], edgecolor=MUTED) for regime in regimes]
+    names = [regime.value for regime in regimes]
+    fig.legend(
+        handles,
+        names,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.055),
+        ncol=len(names),
+        frameon=False,
+        fontsize=11,
+    )
     fig.text(0.99, 0.01, FIGURE_NOTE, ha="right", va="bottom", fontsize=9, color=MUTED)
     fig.subplots_adjust(left=0.07, right=0.98, top=0.9, bottom=0.2, wspace=0.25)
     return save_figure(fig, out_dir, FIGURE_STEM)

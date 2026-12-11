@@ -1,0 +1,2 @@
+2026-12-11 15:53:55,127 neuroscience_project.envinfo: recorded environment in /mnt/beegfsstudents/home/<user>/lpl-repro/code-37e57a7/research/experiments/stl10/runs/819370-17-U6H6IS3J/env.json (torch 2.14.1+cu126)
+2026-12-11 15:53:55,874 __main__: Starting random_init seed 2

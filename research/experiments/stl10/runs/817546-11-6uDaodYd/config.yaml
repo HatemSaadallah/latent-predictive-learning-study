@@ -1,0 +1,35 @@
+# Halvagal & Zenke (2023), Fig. 3, layer-local conditions.
+# Claims use the single final block-8 test evaluation and the plan's all-seed criteria.
+# L1: LPL exceeds both pixels and random initialization in all seeds, with disjoint ranges.
+# L2: pred_off reduces LPL readout by at least 15 percentage points in each seed.
+# L3a: hebb_off reduces readout by 15 points or activity drops below 1% of LPL.
+# L3b: decorr_off reduces readout by 15 points or participation ratio is at most 3.
+# L4: supervised_ll exceeds LPL in every seed, by at most 10.6 points on average.
+# A claim is falsified if any required threshold fails, including both alternatives for
+# either L3 claim in any one seed.
+# Compared with the published protocol: three seeds, 400 epochs (researcher decision
+# 2026-12-09), batch size 256, and the full 100,000-image unlabeled split. The split and
+# batch differ from the plan's frozen 95k / 4.5k / 0.5k and batch 1,024 (D-L7, blocking). The labeled train split is partitioned into
+# 4,000 probe/supervised training images and 1,000 validation images. Evaluate the
+# separate 8,000-image official test split once per task, after training and probe fitting.
+conditions: [lpl, pred_off, hebb_off, decorr_off, supervised_ll, random_init, pixels]
+seeds: [0, 1, 2]
+dataset: stl10
+data_root: data/stl10
+device: cuda
+num_workers: 4
+epochs: 400
+batch_size: 256
+learning_rate: 1.0e-3
+weight_decay: 1.5e-6
+warmup_epochs: 10
+warmup_start_learning_rate: 0.0
+final_learning_rate: 1.0e-6
+adam_betas: [0.9, 0.999]
+variance_epsilon: 1.0e-4
+eval_every_epochs: 20
+eval_batch_size: 256
+probe_epochs: 20
+probe_batch_size: 512
+probe_learning_rate: 1.0e-3
+conv_bias: true

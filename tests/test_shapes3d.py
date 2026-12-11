@@ -1,3 +1,4 @@
+import csv
 import json
 from collections.abc import Iterator
 from dataclasses import asdict
@@ -6,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+from matplotlib.container import BarContainer
 from torch import Tensor
 
 from neuroscience_project.lpl.convnet import Condition
@@ -20,12 +22,23 @@ from neuroscience_project.lpl.shapes3d_data import (
     split_trajectories,
 )
 from neuroscience_project.lpl.shapes3d_figures import (
+    CosineMatrix,
+    EvaluationRow,
     EvaluationSettings,
     evaluate,
     read_final_rows,
     render_figures,
+    score_figure,
 )
 from neuroscience_project.lpl.shapes3d_run import run_experiment, synthetic_data
+from neuroscience_project.lpl.shapes3d_summary import (
+    SUMMARY_FILE,
+    VERDICTS_FILE,
+    hue_topology_rho,
+    summarise_runs,
+    write_summary_csv,
+    write_verdicts,
+)
 
 TINY_CARDINALITIES = (2, 2, 2, 2, 4, 2)
 
@@ -188,3 +201,90 @@ def test_figures_render_all_requested_panels(tmp_path: Path) -> None:
     panels = ("edfig4c", "edfig4d", "edfig5b", "edfig5c", "edfig5d", "edfig5e")
     assert {path.stem for path in output.glob("*.pdf")} == set(panels)
     assert {path.stem for path in output.glob("*.png")} == set(panels)
+
+
+def test_shape_probe_panel_displays_pixels_accuracy() -> None:
+    rows = [
+        EvaluationRow(
+            condition=condition,
+            seed=0,
+            step=0,
+            shape_linear_probe_accuracy=accuracy,
+            disentanglement_score=None,
+            cosine_rsms={},
+        )
+        for condition, accuracy in (
+            (Condition.LPL, 0.9),
+            (Condition.PRED_OFF, 0.45),
+            (Condition.RANDOM_INIT, 0.25),
+            (Condition.PIXELS, 0.98),
+        )
+    ]
+    axis = score_figure(rows, "test", shape_probe=True).axes[0]
+    assert [tick.get_text() for tick in axis.get_xticklabels()] == [
+        "LPL",
+        "Pred. off",
+        "Random",
+        "Pixels",
+    ]
+    bars = [container for container in axis.containers if isinstance(container, BarContainer)]
+    assert [bar.patches[0].get_height() for bar in bars] == pytest.approx([0.9, 0.45, 0.25, 0.98])
+
+
+def test_hue_topology_rho_uses_wraparound_and_excludes_diagonal() -> None:
+    matrix: CosineMatrix = []
+    for first in range(10):
+        row: list[float | None] = []
+        for second in range(10):
+            separation = abs(first - second)
+            distance = min(separation, 10 - separation)
+            row.append(-100.0 if first == second else 1 - distance / 5)
+        matrix.append(row)
+    matrix[0][9] = matrix[9][0] = None
+
+    assert hue_topology_rho(matrix) == pytest.approx(1.0)
+
+
+def test_hue_topology_rho_is_undefined_for_constant_off_diagonal() -> None:
+    matrix: CosineMatrix = [
+        [1.0 if first == second else 0.0 for second in range(10)] for first in range(10)
+    ]
+
+    assert hue_topology_rho(matrix) is None
+
+
+def test_summary_exports_both_splits_with_repo_relative_provenance(tmp_path: Path) -> None:
+    run = tmp_path / "runs" / "test-run"
+    run.mkdir(parents=True)
+    metrics_path = run / "metrics.jsonl"
+    matrix = [[0.0] * 10 for _ in range(10)]
+    with metrics_path.open("w", encoding="utf-8") as metrics:
+        for split in ("validation", "test"):
+            record = {
+                "condition": "lpl",
+                "final": True,
+                "phase": split,
+                "seed": 0,
+                "step": 78,
+                "shape_linear_probe_accuracy": 0.94,
+                "disentanglement_score": 0.55,
+                "cosine_rsms": {factor: matrix for factor in FACTOR_NAMES},
+            }
+            metrics.write(json.dumps(record) + "\n")
+    rows = summarise_runs([run], tmp_path)
+    csv_path = tmp_path / SUMMARY_FILE
+    json_path = tmp_path / VERDICTS_FILE
+    write_summary_csv(rows, csv_path)
+    write_verdicts(rows, json_path, tmp_path)
+
+    with csv_path.open(encoding="utf-8", newline="") as stream:
+        csv_rows = list(csv.DictReader(stream))
+    assert [row["split"] for row in csv_rows] == ["validation", "test"]
+    assert {row["metrics_path"] for row in csv_rows} == {"runs/test-run/metrics.jsonl"}
+    assert all(row["mean_hue_rho"] == "" for row in csv_rows)
+    report = json.loads(json_path.read_text(encoding="utf-8"))
+    assert report["source_table"] == SUMMARY_FILE
+    for split in ("validation", "test"):
+        evidence = report["splits"][split]["evidence"][0]
+        assert evidence["metrics_path"] == "runs/test-run/metrics.jsonl"
+        assert evidence["mean_hue_rho"] is None

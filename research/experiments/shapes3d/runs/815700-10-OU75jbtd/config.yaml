@@ -1,0 +1,31 @@
+# Halvagal & Zenke (2023), ED Figs 4c-d and 5b-e.
+# Hypothesis: the predictive term improves shape decoding and disentanglement
+# across paired seeds and makes the hue RSMs more similar for adjacent levels.
+# A paired difference near or below zero within seed uncertainty fails to support
+# the corresponding prediction.
+conditions: [lpl, pred_off, random_init, pixels]
+seeds: [0, 1, 2, 3]
+data_path: data/shapes3d/3dshapes.h5
+trajectory_seed: 0
+batch_size: 1024
+# This budget targets Table S3 (77,922 updates), following the author datamodule's
+# 999 steps per epoch. The author notebook's example command uses 400 epochs.
+epochs: 78
+steps_per_epoch: 999
+learning_rate: 1.0e-5
+weight_decay: 1.5e-6
+warmup_epochs: 10
+final_lr: 1.0e-6
+# Each 17-frame clip starts with uniformly sampled factors. One non-shape
+# factor walks in a fixed direction, with step lengths 0, 1, 2 sampled with
+# probabilities 0.2, 0.7, 0.1. Hues wrap; scale and orientation reflect.
+# Channel statistics and the probe are fitted on training blocks. Probe scores
+# use held-out blocks instead of the paper's ten-fold cross-validation.
+# Voting and RSM estimates also use bounded held-out samples.
+eval_every_epochs: 13
+eval_batch_size: 256
+eval_max_images: 8192
+probe_epochs: 20
+vote_repeats: 64
+vote_batch_size: 64
+rsm_contexts: 100

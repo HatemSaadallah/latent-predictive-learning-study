@@ -27,7 +27,7 @@ function titleSlide() {
   s.addShape(pres.shapes.LINE, { x: 0.8, y: 4.5, w: 4.0, h: 0, line: { color: D.RULE, width: 1 } });
   D.addNotes(s, D.SEC_A,
     "[0:20] Today's paper asks a simple question: can a local, unsupervised plasticity rule " +
-    "learn the invariant object representations we see in the ventral stream? I'll cover the " +
+    "learn the invariant object representations we see in the ventral stream? We'll cover the " +
     "background, the rule, the paper's main results, and then our own reproduction, trained " +
     "from scratch.");
 }
@@ -73,7 +73,7 @@ function swapProtocol() {
 
 function hebbian() {
   const s = content(D.SEC_A, "Hebbian learning finds high-variance directions, not useful ones",
-    "[1:15] Now the plasticity side. Plain Hebbian learning, where the weight change is " +
+    "[1:10] Now the plasticity side. Plain Hebbian learning, where the weight change is " +
     "proportional to pre times post, is unstable: weights just grow, and the neuron ends up " +
     "saturated. Oja's normalised version fixes that, and it converges to the first principal " +
     "component, the direction of largest variance in the input. But that's a problem for us. " +
@@ -120,7 +120,7 @@ function lplRule() {
     "decoder and there are no error neurons for the input. Second, every quantity is local, " +
     "either to the neuron or to its layer. So each term maps onto one failure from the " +
     "background: the predictive term alone would collapse, the Hebbian term alone would chase " +
-    "variance, and without decorrelation the units would be redundant. I'll use these three " +
+    "variance, and without decorrelation the units would be redundant. We'll use these three " +
     "colours for the three terms for the rest of the talk.");
   hero(s, A("schematics", "lpl_rule.png"), "LPL rule schematic");
   takeaway(s, [
@@ -186,8 +186,8 @@ function paperDeepNets() {
     "direction. Without the predictive term, readout actually falls below pixel level as you go " +
     "deeper. And if you shuffle the pairs, so that the two views come from different images, " +
     "most of the gain disappears. So the temporal pairing really matters. The pairs have to show " +
-    "the same object, otherwise there is nothing slow to learn. The paper's Table 1 numbers are " +
-    "in our backup slides, next to ours.");
+    "the same object, otherwise there is nothing slow to learn. We'll put the paper's Table 1 " +
+    "numbers next to ours in a few minutes.");
   hero(s, A("paper", "paper_edfig9b_cifar10_readout_by_layer.png"), "paper ED Fig 9b");
   takeaway(s, `Below supervised (${PAPER.sup} %), but learned with a local rule and no labels.`);
   credit(s, "Extended Data Fig. 9b");

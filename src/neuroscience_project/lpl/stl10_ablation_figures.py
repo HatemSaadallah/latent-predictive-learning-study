@@ -17,6 +17,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 
 from neuroscience_project.lpl.stl10_ablation_config import AblationCondition
+from neuroscience_project.slides import style as slide_style
 
 BLOCKS = tuple(range(1, 9))
 EXPECTED_SEEDS = (0, 1, 2)
@@ -25,6 +26,15 @@ SILENT_ACTIVITY_RATIO = 0.01
 COLLAPSED_PR = 3.0
 SUPERVISED_MAX_GAP = 0.106
 Block = int | Literal["pixels"]
+PLOT_STYLES = {
+    AblationCondition.LPL: ("LPL", slide_style.PREDICTIVE, "o"),
+    AblationCondition.SUPERVISED_LL: ("Supervised (LL)", slide_style.NEUTRAL, "s"),
+    AblationCondition.PRED_OFF: ("Pred. off", "#E69F00", "^"),
+    AblationCondition.HEBB_OFF: ("Hebb. off", slide_style.HEBBIAN, "v"),
+    AblationCondition.DECORR_OFF: ("Decorr. off", slide_style.DECORRELATION, "D"),
+    AblationCondition.RANDOM_INIT: ("Random init", slide_style.MUTED, "x"),
+    AblationCondition.PIXELS: ("Pixels", slide_style.MUTED, ""),
+}
 
 
 class Measure(StrEnum):
@@ -320,7 +330,7 @@ def _write_summary(summaries: Sequence[SummaryRow], path: Path) -> None:
 
 
 def _depth(axis: Axes, summaries: Sequence[SummaryRow], metric: Measure) -> None:
-    for condition in AblationCondition:
+    for condition, (label, colour, marker) in PLOT_STYLES.items():
         defined = [
             (row.block, score, row.sem or 0.0)
             for row in summaries
@@ -332,15 +342,29 @@ def _depth(axis: Axes, summaries: Sequence[SummaryRow], metric: Measure) -> None
         blocks, scores, errors = zip(*defined, strict=True)
         if condition == AblationCondition.PIXELS:
             if metric == Measure.ACCURACY:
-                axis.axhline(scores[0], color="#666666", linestyle="--", label="Pixels")
+                axis.axhline(scores[0], color=colour, linestyle="--", label=label)
             continue
-        label = condition.value.replace("_", " ").capitalize()
-        axis.errorbar(blocks, scores, yerr=errors, marker="o", markersize=3, capsize=2, label=label)
+        primary = condition == AblationCondition.LPL
+        axis.errorbar(
+            blocks,
+            scores,
+            yerr=errors,
+            color=colour,
+            marker=marker,
+            capsize=2,
+            label=label,
+            linewidth=2.8 if primary else 1.6,
+            markersize=6 if primary else 4,
+            zorder=4 if primary else 3,
+        )
     axis.set(xlabel="VGG-11 block", xticks=BLOCKS)
+    axis.grid(axis="y", color=slide_style.LIGHT_FILL)
+    axis.set_axisbelow(True)
 
 
 def _save_figure(summaries: Sequence[SummaryRow], output: Path) -> None:
-    figure = Figure(figsize=(12, 4), layout="constrained")
+    slide_style.apply_style()
+    figure = Figure(figsize=(13, 5), layout="constrained")
     FigureCanvasAgg(figure)
     readout = figure.add_subplot(1, 3, 1)
     pr = figure.add_subplot(1, 3, 2)
@@ -348,14 +372,33 @@ def _save_figure(summaries: Sequence[SummaryRow], output: Path) -> None:
     _depth(readout, summaries, Measure.ACCURACY)
     _depth(pr, summaries, Measure.PARTICIPATION_RATIO)
     _depth(activity, summaries, Measure.ACTIVITY)
-    readout.legend(fontsize="small", ncol=2)
+    handles, labels = readout.get_legend_handles_labels()
+    legend_by_label = dict(zip(labels, handles, strict=True))
+    ordered_labels = [label for label, _, _ in PLOT_STYLES.values() if label in legend_by_label]
+    ordered_handles = [legend_by_label[label] for label in ordered_labels]
+    figure.legend(
+        ordered_handles,
+        ordered_labels,
+        loc="outside lower center",
+        ncol=7,
+        fontsize=13,
+        columnspacing=1.2,
+        handlelength=1.6,
+        frameon=False,
+    )
     readout.set(ylabel="Linear probe accuracy")
     readout.yaxis.set_major_formatter(PercentFormatter(1))
     pr.set(ylabel="Participation ratio")
     activity.set(ylabel="Mean activity")
     figure.suptitle("STL-10 test results · seed mean ± SEM")
-    for suffix in ("png", "svg"):
-        figure.savefig(output / f"stl10_summary.{suffix}", dpi=200)
+    slide_style.save_figure(figure, output, "stl10_summary")
+
+
+def _source_path(path: Path) -> str:
+    repo_root = Path(__file__).resolve().parents[3]
+    if path.is_relative_to(repo_root):
+        return path.relative_to(repo_root).as_posix()
+    return str(path)
 
 
 def render_report(rows: Sequence[FinalRow], output: Path) -> tuple[Verdict, ...]:
@@ -367,7 +410,7 @@ def render_report(rows: Sequence[FinalRow], output: Path) -> tuple[Verdict, ...]
     report = {
         "expected_seeds": EXPECTED_SEEDS,
         "descriptive": _descriptive(rows),
-        "sources": sorted({str(row.source) for row in rows}),
+        "sources": sorted({_source_path(row.source) for row in rows}),
         "verdicts": [asdict(verdict) for verdict in verdicts],
     }
     (output / "verdicts.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

@@ -2,16 +2,94 @@
 
 Card r0017, updated 2026-12-06 for **n = 4 seeds**, as the paper, 2026-12-07 for the
 STL-10 swap run (§3.6), and 2026-12-09 for the spiking network (§4) and the STDP protocols
-(§5). Every hypothesis below was
-fixed before any run, with its cutoffs, in `reproduction-plan.md` §2 (approved by the
-researcher on 2026-11-28). Each number names its file. Conv-net numbers are **mean ± s.e.m.
-over 4 seeds**, as the paper's Table 1, with s.d. and min–max where it matters. A difference is
-claimed only when it passes the plan's margin **and** every seed agrees.
+(§5). Updated 2026-12-11 for the end-to-end and contrastive runs (§2.7), Extension #1 (§5.1),
+MNIST (§6), 3D Shapes (§7), STL-10 Fig. 3 (§8) and Extension #2 (§9); and again on
+2026-12-11 for the summary tables, the 3D Shapes test split and hue-only D3 (§7), the STL-10
+protocol (§8) and the VICReg re-score (§9).
 
-**Summary (single neuron and conv net).** 12 of the 14 pre-registered pass/fail criteria are
-met, at n = 3 and again at n = 4, and the one descriptive comparison (T4b) agrees. The two
-that fail are both in the conv net, and both are about the size of a collapse measure, not
-about readout:
+Every pass/fail criterion below, with its cutoffs, was written into `reproduction-plan.md` §2
+and committed to the repository before the runs it judges; the commit is named in the table
+below. This is a record in our own repository, not an external pre-registration. **All
+criteria, cutoffs and deviations were reviewed and adopted by the researchers on
+2026-12-11.** Each number names its file. Conv-net numbers are **mean ± s.e.m. over seeds**,
+as the paper's Table 1, with s.d. and min–max where it matters. A difference is claimed only
+when it passes the plan's margin **and** every seed agrees. Aggregates that no figures CSV
+holds are written to `summary_tables/` by
+`uv run python -m neuroscience_project.lpl.results_tables`.
+
+### Executive summary: ten workstreams, all runs finished
+
+Only the authors' optional ImageNet-1k (`--dataset imagenet2012`) code path was not run, because of HPC disk and quota limits (D-S7, §10; Table 1 itself has no ImageNet-1k row).
+"Criteria met" counts the pass/fail criteria, fixed in the repo before each run, that were
+met; "Fixed in" is the commit that added them to the plan (verified with `git grep` at that
+commit and its predecessor). ± is s.e.m.
+
+**Strength tiers.** *Strong*: the planned protocol is the paper's, n ≥ 4, and the headline
+numbers sit on the paper's. *Sound*: the result holds but carries one limiting caveat (a
+planned run that failed and a passing protocol found post hoc, one deterministic run, or a
+qualitative target only). *Exploratory*: the protocol departs from the paper's in ways that
+can move the numbers (budget, batch, split, estimator), or there is no published target; read
+these as indicative only.
+
+| # | Workstream (paper) | Tier | Runs | Headline (ours vs paper) | Criteria met | Fixed in | § |
+|---|---|---|---|---|---|---|---|
+| 1 | Single neuron (Fig. 2, ED Fig. 8) | Strong | 3 530, 10 seeds | LPL χ ≥ 0.70 at every σ_y (≈ 0.73) | T1–T5 5/5 | `d9533bd` (2026-11-28) | §1 |
+| 2 | CIFAR-10 layer-local (ED Fig. 9, Table 1) | Strong | 24 trained + baselines, 4 seeds | LPL 59.7 ± 0.6 % (59.4 ± 0.4) | C1–C7 7/9 (C3, C5 fail) | `d9533bd` | §2 |
+| 2b | CIFAR-10 end-to-end and contrastive (Table 1) | Sound | 12, 4 seeds | E2E LPL 69.9 ± 0.3 % (70.4); E2E supervised 87.1 ± 0.1 % (87.1); LL contrastive 66.0 ± 0.5 % (67.4) | E1–E3 3/3 | `32b05b0` (2026-12-08) | §2.7 |
+| 3 | IT swap (Fig. 4) | Sound | 4 seeds × 3 protocols | planned protocol 1.10 (≈ 0.3); post hoc notebook protocol 0.67 (CIFAR-10), 0.55 (STL-10) | planned run: W1, W4 falsified | `78f619b`; notebook protocol `aa0e637` (both 2026-12-06) | §3 |
+| 4 | Spiking network (Fig. 5c–h) | Strong | 20 of 20 | all K1–K7 in 4 of 4 seeds | K1–K7 7/7 | `c484727` (2026-12-06) | §4 |
+| 5 | STDP protocols (Fig. 6, ED Fig. 7) + **Extension #1** (phase diagram, post hoc) | Sound | 240 sims; one deterministic run (3 identical seeds) | S1 window depressing at mean 20; 56-cell regime map | S2, S3 2/3 (S1 falsified) | `32b05b0` | §5 |
+| 6 | MNIST toy digits (Supp. S4) | Sound | 28, 4 seeds | LPL follows the slow feature, Pred. off and Oja do not | M1, M2a, M2b 3/3 | `ed2d119` (2026-12-09) | §6 |
+| 7 | 3D Shapes (ED Figs 4–5) | Exploratory | 16 of 16, 4 seeds, 78 epochs | shape probe LPL 91.8 / 91.3 % val / test (≈ 100), pixels 98.5 / 98.1 %; voting score LPL 0.52 vs pixels 0.38 / 0.39 | D2 1/2 judged (D1 falsified); six-factor D3 not judged; hue-only D3 supported (post hoc) | `ed2d119` | §7 |
+| 8 | STL-10 layer-local under a modified protocol (Fig. 3, Table 1) | Exploratory | 21 of 21, 3 seeds, 400 epochs, batch 256 | LPL 64.5 ± 0.2 % (63.2 ± 0.3); supervised 69.8 ± 0.4 % (70.8) | L1–L4 5/5 | `37e57a7` (2026-12-09) | §8 |
+| 9 | **Extension #2**: layer-local VICReg vs LPL (CIFAR-10) | Exploratory | 3 of 3, 3 seeds | VICReg 54.5 ± 0.2 % vs LPL 60.2 ± 0.3 % (seeds 0–2): LPL ahead by 5.6 ± 0.5 pp in every seed | A3 falsified (gap > 3 pp), A3b met | `37e57a7` | §9 |
+
+**Criterion IDs used above** (full wording in `reproduction-plan.md` §2):
+- **T1–T5** (single neuron): LPL stays selective to the slow feature at every noise level
+  (T1) and with 20 % crossovers (T4); Pred. off and Oja follow the high-variance feature (T2);
+  activity stays in a band with LPL and collapses without the Hebbian term (T3); LPL follows
+  whichever feature is predictable (T5). T4b is descriptive.
+- **C1–C7** (CIFAR-10 conv net): LPL beats pixels and random init (C1) and lands within
+  59.4 ± 3 pp (C1q); readout rises with depth (C2); without the Hebbian term activity
+  collapses to < 1 % of LPL's at every block (C3); without decorrelation the representation
+  collapses in dimension (C4); without the predictive term readout is poor while
+  dimensionality stays above LPL's (C5) and falls below pixels (C5b); shuffled pairs do worse
+  (C6); supervised is the ceiling (C7).
+- **E1–E3**: end-to-end LPL ≥ layer-local LPL + 5 pp and within 70.4 ± 3 pp (E1);
+  end-to-end supervised is the ceiling (E2); layer-local contrastive beats pixels and random
+  init by 5 pp (E3).
+- **W1–W4** (swap): selectivity at the swap position falls to ≤ 0.8 of its start (W1), stays
+  ≥ 0.9 at the non-swap position (W2) and for control objects (W3), and the preferred
+  response P falls while the non-preferred N rises (W4).
+- **K1–K7** (spiking): LPL neurons prefer the slow signals (K1) and lose that preference
+  without the predictive term, the Hebbian term or plastic inhibition (K2); firing collapses
+  without the Hebbian term (K3) and runs away without inhibition (K4); dimensionality drops
+  without inhibition (K5); the signals can be read out (K6); plastic inhibition spreads neurons
+  over the two signals (K7).
+- **S1–S3** (STDP): a causal window, potentiation when the input fires 5–20 ms before the
+  output and depression when it fires 20–40 ms after (S1); the sign depends on pairing
+  frequency (S2); a higher initial rate estimate shifts plasticity towards depression (S3).
+- **M1–M2b** (MNIST): LPL becomes selective to whichever feature is slow (M1); Pred. off
+  (M2a) and Oja (M2b) do not depend on the sequence.
+- **D1–D3** (3D Shapes): a linear probe reads shape at ≥ 95 % (D1); LPL's disentanglement
+  score beats pixels and both controls (D2); LPL's similarity structure tracks the
+  transition structure, Spearman ρ ≥ 0.5 and above Pred. off (D3).
+- **L1–L4** (STL-10): LPL beats random init and pixels (L1); each ablation is ≥ 15 pp worse
+  or collapses (L2, L3a, L3b); supervised stays above LPL by ≤ 10.6 pp (L4).
+- **A3, A3b** (VICReg): the two objectives are within 3 pp (A3); VICReg learns at all, ≥ 5 pp
+  above pixels and random init (A3b).
+
+Every run of every workstream finished. The verdicts that went against the plan are stated as
+plainly as the ones that held: C3, C5, W1, W4, S1, D1 and A3 (A3 in LPL's favour). The
+six-factor D3 needs transition matrices the code that ran does not compute, so it has no
+verdict; a three-hue version was computed afterwards and is labelled post hoc (§7). Both
+extensions were chosen by the researchers on 2026-12-09; Extension #1 is descriptive and post
+hoc, and Extension #2 was judged by criteria fixed before its runs.
+
+**Summary (single neuron and conv net).** 12 of the 14 pass/fail criteria fixed in
+`d9533bd` are met, at n = 3 and again at n = 4, and the one descriptive comparison (T4b)
+agrees. The two that fail are both in the conv net, and both are about the size of a collapse
+measure, not about readout:
 - **C3 (Hebb. off):** activity collapses in blocks 2–8 (0.01–0.4 % of LPL's), but block 1
   keeps 6.2 %, so the "< 1 % at every block" criterion fails.
 - **C5 (Pred. off):** the readout predictions hold, but Pred. off's last-layer dimensionality
@@ -23,8 +101,10 @@ the last layer (paper 59.4 ± 0.4 %), supervised **82.0 ± 0.2 %** (paper 81.7 �
 pixels **35.9 %** (paper 35.9 %). The per-layer curves of LPL, Pred. off and LPL shuffled lie
 on the paper's ED Fig. 9b values, and LPL's activity per layer matches ED Fig. 9d within 0.05.
 
-**Swap experiment (Fig. 4), added 2026-12-06 (§3).**
-- **Pre-registered run** (stages 2–3 built from the paper's Methods text, protocol `methods`):
+**Swap experiment (Fig. 4), added 2026-12-06 (§3). Tier: Sound** (the planned run failed; a
+passing protocol was found post hoc).
+- **Planned run, criteria fixed in `78f619b`** (stages 2–3 built from the paper's Methods
+  text, protocol `methods`):
   it does **not** reproduce the paper. Selectivity rose at the swap position (1.10 ± 0.07,
   cutoff ≤ 0.8), so **W1 and W4 are falsified, and those verdicts stand.**
 - **Post hoc, diagnostics:** the effect grows with the training of the added dense layer. At
@@ -43,21 +123,31 @@ on the paper's ED Fig. 9b values, and LPL's activity per layer matches ED Fig. 9
   P falls and N rises in 4 of 4 seeds, Pred. off 0.93 ± 0.02. The drop is larger than on
   CIFAR-10 (every STL-10 seed is below every CIFAR-10 seed) and still smaller than the
   paper's ≈ 0.3.
-- Both notebook-protocol results were obtained after seeing the pre-registered failure and
-  are labelled post hoc throughout. They do not change the pre-registered verdicts.
+- Both notebook-protocol results were obtained after seeing the planned run fail and are
+  labelled post hoc throughout. They do not change the planned run's verdicts.
 
-**Spiking network (Fig. 5c–h), added 2026-12-09 (§4).**
-- **7 of 7 pre-registered criteria (K1–K7) supported in 4 of 4 seeds** (123–126), 20 of 20
-  runs (5 conditions × 4 seeds) with the authors' Auryn simulator
-  (`spiking/figures/spiking_verdicts.csv`). The cutoffs are the agent's and were not reviewed
-  by the researcher.
+**Spiking network (Fig. 5c–h), added 2026-12-09 (§4). Tier: Strong.**
+- **7 of 7 criteria (K1–K7, fixed in `c484727` before Auryn was built) supported in 4 of 4
+  seeds** (123–126), 20 of 20 runs (5 conditions × 4 seeds) with the authors' Auryn simulator
+  (`spiking/figures/spiking_verdicts.csv`). The paper gives no numbers for these panels, so
+  the cutoffs are our reading of its qualitative claims.
 
-**STDP induction protocols (Fig. 6, ED Fig. 7), added 2026-12-09 (§5).**
-- **S2 (frequency dependence) and S3 (metaplasticity) supported in 3 of 3 seeds; S1 (causal
-  window) falsified** at the pre-registered initial mean of 20: both bands are depression
-  (causal −0.0337, anti-causal −0.5673), the peak is at +12.63 ms, and the causal band is only
-  0.53 above the anti-causal one (`stdp_verdicts.csv`). The three seeds give identical curves,
-  so this is one result, not three.
+**STDP induction protocols (Fig. 6, ED Fig. 7), added 2026-12-09 (§5). Tier: Sound.**
+- **One deterministic run (3 identical seeds).** S2 (frequency dependence) and S3
+  (metaplasticity) are supported; **S1 (causal window) is falsified** at the planned initial
+  mean of 20: both bands are depression (causal −0.0337, anti-causal −0.5673), the peak is at
+  +12.63 ms, and the causal band is only 0.53 above the anti-causal one (`stdp_verdicts.csv`).
+  Seeds 123–125 give bit-identical curves, so this is one result, not three replications.
+
+**Exploratory workstreams (§7–§9), added 2026-12-11.**
+- **3D Shapes (§7):** 78 epochs instead of the notebook's 400, bf16 mixed precision, and a
+  disentanglement estimator on batches of 64 instead of 4 000. D1 (shape probe ≥ 95 %) is
+  falsified on validation and test; D2 holds; the three-hue D3 is supported on both splits.
+- **STL-10 (§8):** batch 256, all 100 000 unlabelled images, a 4 000-image probe split and
+  400 epochs, against the paper's 1 024, 95 000, 4 500 and 800. LPL lands near Table 1, but
+  Pred. off, its dimensionality and the pixel baseline do not.
+- **VICReg (§9):** at its default coefficients (25, 25, 1), untuned, layer-local VICReg scores
+  5.6 pp below layer-local LPL at block 8 (n = 3, one setting).
 
 ---
 
@@ -220,7 +310,7 @@ changed by what follows.
   released code produces; we cannot tell how the published panel was made, because the
   release is a single commit and does not say which networks the panel used.
 
-### 2.6 Other observations (not pre-registered)
+### 2.6 Other observations (not fixed in advance)
 
 - **Augmentation invariance** (`final/invariance`, validation split): LPL's last block responds
   alike to two views of an image (0.59); Pred. off and LPL shuffled do not (0.02 and 0.03).
@@ -234,20 +324,59 @@ changed by what follows.
   epoch 300: its monitoring readout goes from 80.16 % at epoch 300 to 82.51 % at epoch 800.
   Pred. off reaches 32.43 % at epoch 25 and then falls.
 
+### 2.7 End-to-end and contrastive (Table 1; plan §1.6, criteria §2.5)
+
+**Runs.** 12 training runs, 800 epochs, seeds 0–3, all exit 0: `convnet/runs/e800-lpl_e2e-s<seed>`,
+`e800-supervised_e2e-s<seed>` and `e800-contrastive-s<seed>`. The cutoffs E1–E3 were written
+on 2026-12-08 from the researchers' outline and committed in `32b05b0` before any of these
+runs.
+
+**Test-set records**, written once, with the probe recipe of §2 (fitted on the 10 000
+validation images, scored on the 10 000 test images): `convnet/runs/test-eval-e2e/metrics.jsonl`
+(`lpl_e2e`, `supervised_e2e`) and `convnet/runs/test-eval-contrastive/metrics.jsonl`. The
+aggregates below are in `summary_tables/e2e_contrastive_summary.csv`, written from those two
+files (and §2's records for the layer-local rows) by
+`uv run python -m neuroscience_project.lpl.results_tables`.
+
+| Condition (block 8, test, %) | Per seed 0, 1, 2, 3 | Mean ± s.e.m. (s.d.) | Paper, Table 1 |
+|---|---|---|---|
+| End-to-end LPL | 69.93, 70.77, 69.30, 69.71 | **69.93 ± 0.31** (0.62) | 70.4 |
+| End-to-end supervised | 87.41, 86.87, 87.10, 87.21 | **87.15 ± 0.11** (0.22) | 87.1 ± 0.2 |
+| Layer-local contrastive | 65.87, 67.44, 65.54, 65.19 | **66.01 ± 0.50** (0.99) | 67.4 |
+| Layer-local LPL (§2.2, for reference) | 60.7, 59.9, 59.9, 58.1 | 59.7 ± 0.6 | 59.4 ± 0.4 |
+| Layer-local supervised (§2.2) | min–max 81.6–82.6 | 82.0 ± 0.2 | 81.7 ± 0.2 |
+
+| ID | Criterion (plan §2.5), every seed | Measured | Verdict |
+|---|---|---|---|
+| E1 | end-to-end LPL ≥ layer-local LPL + 5 pp, **and** mean within 70.4 ± 3 pp | gaps +9.2, +10.9, +9.4, +11.6 pp; mean 69.93 | **supported** |
+| E2 | end-to-end supervised ≥ end-to-end LPL + 5 pp **and** ≥ layer-local supervised + 2 pp | gaps to E2E LPL +16.1 to +17.8 pp; min 86.87 against layer-local max 82.6 + 2 | **supported** |
+| E3 | layer-local contrastive ≥ pixels + 5 pp **and** ≥ random-init block 8 + 5 pp | min 65.19 against 35.9 + 5 and 10.0 + 5 | **supported** |
+| E3q | descriptive: mean within 67.4 ± 3 pp; order against layer-local LPL | 66.01 (1.4 below); contrastive above LPL by 6.3 pp (paper 8.0) | agrees |
+
+- The end-to-end gain is +10.2 pp over layer-local LPL (69.9 vs 59.7), the paper's +11.0
+  (70.4 vs 59.4).
+- **Not fixed in advance, descriptive:** the contrastive network's best block is not the last.
+  Its readout peaks at block 6 (75.04 % mean; block 5 74.93 %) and drops by 7.5–9.8 pp at
+  block 8 in every seed (block 6 per seed 75.42, 74.97, 74.84, 74.94). Table 1 reports block 8, so
+  block 8 is the number compared above.
+- End-to-end LPL rises steeply in the last blocks (block 4 54.0 %, block 6 69.1 %, block 8
+  69.9 %, seed means); layer-local LPL is flat after block 5 (§2.1).
+- Not run (D-S2, D-S3): end-to-end ablations and end-to-end contrastive (Table 1: 76.5).
+
 ## 3. Swap experiment (Fig. 4b–c), CIFAR-10 network, then STL-10
 
 Added 2026-12-06. Protocol and the cutoffs W1–W5 were written into `reproduction-plan.md`
-§1.4 and §2.3 before any swap code ran; the cutoffs are the agent's and the researcher has not
-reviewed them. Deviation D-W1: the network is pretrained on CIFAR-10 (32 px), not STL-10
+§1.4 and §2.3 and committed in `78f619b` before any swap code ran. Deviation D-W1: the network is pretrained on CIFAR-10 (32 px), not STL-10
 (96 px) as in the paper (§3.1 to §3.5; §3.6 uses STL-10). Selectivity S is P − N at the last of 400 swap exposures divided by
 its value at exposure 0, so every curve starts at 1.
 
-Only §3.1 is pre-registered. §3.2 to §3.6 were all done after seeing §3.1 and are post hoc;
+Only §3.1 was planned with its criteria fixed in advance. §3.2 to §3.6 were all done after
+seeing §3.1 and are post hoc;
 they do not change the verdicts of §3.1. Two protocols for stages 2–3 appear below:
 `methods` (ours, written from the paper's Methods text; §3.1 to §3.4) and `notebook` (ported
 from the authors' own Fig. 4 notebook; §3.5 on CIFAR-10, §3.6 on STL-10).
 
-### 3.1 Pre-registered run: the paper's effect does not appear
+### 3.1 Planned run (criteria fixed in `78f619b`): the paper's effect does not appear
 
 Runs `swap/runs/swap-exposure-s02` and `swap-exposure-s13` (seeds 0–3, 10 dense epochs as the
 paper's Methods), on the bias-free networks of `swap-pretrain-s01` and `swap-pretrain-s23`.
@@ -282,21 +411,21 @@ blocks tied): cosine 0.93 / 0.97.
 |---|---|---|---|---|
 | tied (invariant) | LPL | 1.98 | 1.87 | 1.78 |
 | tied (invariant) | Pred. off | 2.27 | 1.94 | 1.86 |
-| trained, from the pre-registered run (cosine 0.16 / 0.40) | LPL | 1.18 | 1.26 | 1.15 |
+| trained, from the planned run (cosine 0.16 / 0.40) | LPL | 1.18 | 1.26 | 1.15 |
 
 - The predictive term lowers selectivity most at the swap position (−0.29, against −0.07 and
   −0.08 elsewhere), so the pipeline carries the mechanism.
 - No absolute drop appears even with an invariant dense layer: every response difference
   grows.
-- The trained dense layer repeats the pre-registered run's seed 0 (1.18 / 1.26 / 1.15 here,
+- The trained dense layer repeats the planned run's seed 0 (1.18 / 1.26 / 1.15 here,
   1.23 / 1.32 / 1.19 there with the conv blocks learning), so freezing the conv blocks is not
   what decides the outcome. One seed; no spread to report.
 
 ### 3.3 Diagnostic 1 (post hoc): 100 dense epochs instead of 10
 
-**Post hoc.** Written after seeing §3.1; identical to the pre-registered config except the
+**Post hoc.** Written after seeing §3.1; identical to the planned config except the
 dense stage trains 100 epochs (`swap/diagnose-dense100.yaml`). **W1–W4 stay judged on the
-pre-registered run**; the cutoffs are quoted here only for comparison. Runs
+planned run**; the cutoffs are quoted here only for comparison. Runs
 `swap/runs/swap-dense100-s01` and `swap-dense100-s23`, seeds 0–3. Aggregates and figure:
 `swap/figures/diagnose-dense100/`. Mean ± s.e.m. over 4 seeds.
 
@@ -322,7 +451,7 @@ This is a diagnosis made after the fact, not a reproduction of Fig. 4.
 
 ### 3.4 Diagnostic 2 (post hoc): 400 dense epochs
 
-**Post hoc.** The pre-registered config with the dense stage trained 400 epochs
+**Post hoc.** The planned config with the dense stage trained 400 epochs
 (`swap/diagnose-dense400.yaml`), protocol `methods`. Runs `swap/runs/swap-dense400-s01` and
 `swap-dense400-s23`, seeds 0–3. Aggregates, verdicts and figure:
 `swap/figures/diagnose-dense400/`. Mean ± s.e.m. over 4 seeds. The cutoffs are again quoted
@@ -347,7 +476,7 @@ Across the three `methods` runs, which differ only in the dense epochs:
 
 | Dense epochs | Cosine X1 / X2 | LPL, swap position | Seeds ≤ 0.8 | Status |
 |---|---|---|---|---|
-| 10 | 0.11 / 0.30 | 1.10 ± 0.07 | 0 of 4 | pre-registered (§3.1) |
+| 10 | 0.11 / 0.30 | 1.10 ± 0.07 | 0 of 4 | planned (§3.1) |
 | 100 | 0.68 / 0.72 | 0.90 ± 0.04 | 0 of 4 | post hoc (§3.3) |
 | 400 | 0.84 / 0.88 | 0.83 ± 0.05 | 1 of 4 | post hoc (§3.4) |
 
@@ -443,7 +572,7 @@ four stage-1 networks as §3.1 (`swap-pretrain-s01`, `-s23`). Aggregates, verdic
 the authors' command line (`lpl_main.py --dataset stl10 --no_biases`), then the notebook
 protocol of §3.5, unchanged. Plan §4.6 listed this run, with the same criteria and cutoffs,
 before any run of the notebook protocol. It was launched on 2026-12-06 after the CIFAR-10
-result of §3.5 was known (decision log, 21:22), so it is not a pre-registered confirmation,
+result of §3.5 was known (decision log, 21:22), so it is not a confirmation planned in advance,
 and the attribution made in §3.5 does not rest on it.
 
 **Runs** (all exit 0, all on the HPC's A100 MIG 4g.40gb slice, each run's `env.json`):
@@ -553,13 +682,13 @@ Mean ± s.e.m. over 4 seeds at exposure 400; the cosine is W5 (X1 / X2 against t
 
 | Run | Status | LPL, swap position | Non-swap | Control | Pred. off, swap position | Cosine | W1–W4 |
 |---|---|---|---|---|---|---|---|
-| CIFAR-10, `methods` protocol (§3.1) | **pre-registered** | 1.10 ± 0.07 | 1.27 ± 0.03 | 1.11 ± 0.04 | 1.36 ± 0.07 | 0.11 / 0.30 | **W1, W4 falsified**; W2, W3 trivially |
+| CIFAR-10, `methods` protocol (§3.1) | **planned** | 1.10 ± 0.07 | 1.27 ± 0.03 | 1.11 ± 0.04 | 1.36 ± 0.07 | 0.11 / 0.30 | **W1, W4 falsified**; W2, W3 trivially |
 | CIFAR-10, `notebook` protocol (§3.5) | post hoc | 0.67 ± 0.01 | 1.04 ± 0.02 | 1.04 ± 0.01 | 0.96 ± 0.01 | 0.80 / 0.81 | all met, 4 of 4 seeds |
 | STL-10, `notebook` protocol (§3.6) | post hoc | 0.55 ± 0.02 | 1.02 ± 0.03 | 1.04 ± 0.005 | 0.93 ± 0.02 | 0.90 / 0.90 | all met, 4 of 4 seeds |
 | paper (Fig. 4b, read by eye; plan §2.3) | | ≈ 0.3 | ≈ 1.03 | ≈ 0.93 | not in the paper | not given | |
 
-- **Pre-registered (`methods` protocol, §3.1): W1 and W4 falsified.** This is the only
-  pre-registered swap result and it stays as recorded.
+- **Planned (`methods` protocol, §3.1): W1 and W4 falsified.** This is the only swap result
+  whose protocol and criteria were fixed in advance, and it stays as recorded.
 - **Post hoc:** the miss is attributed to this project's reading of the Methods for stages
   2–3, not to the paper's claim and not to CIFAR-10. The evidence is §3.5 (same networks, same
   data, same cutoffs, only the protocol changed, 4 of 4 seeds) and the trend in §3.4. The
@@ -569,7 +698,7 @@ Mean ± s.e.m. over 4 seeds at exposure 400; the cosine is W5 (X1 / X2 against t
   W1–W4 in 4 of 4 seeds, with a larger drop than on CIFAR-10 (every STL-10 seed below every
   CIFAR-10 seed).
 - **Not shown:** the paper's effect size (≈ 0.3 against our 0.55 on STL-10 and 0.67 on
-  CIFAR-10). The `methods` protocol was not run on STL-10, so the pre-registered protocol's
+  CIFAR-10). The `methods` protocol was not run on STL-10, so the planned protocol's
   outcome on the paper's dataset is not known.
 - Which of the protocol differences in the table of §3.5 carries the effect was not isolated;
   they were changed together.
@@ -591,9 +720,9 @@ D-K2) = 20 runs, `spiking/runs/<condition>-s<seed>/`, all exit 0. Deviations, in
   script has no seed) and shared by all 20 runs, as are the input signals. The seeds vary the
   simulator's randomness only.
 
-**The cutoffs K1–K7 were written by the agent on 2026-12-06, before Auryn was built and before
-any simulation, as a reading of the paper's qualitative claims (it gives no numbers for these
-panels). The researcher has not reviewed them.**
+**The cutoffs K1–K7 were written on 2026-12-06 and committed in `c484727`, before Auryn was
+built and before any simulation, as our reading of the paper's qualitative claims (it gives no
+numbers for these panels).**
 
 Verdicts (`spiking/figures/spiking_verdicts.csv`; lists are seeds 123, 124, 125, 126):
 
@@ -607,8 +736,8 @@ Verdicts (`spiking/figures/spiking_verdicts.csv`; lists are seeds 123, 124, 125,
 | K6 | LPL R²(P1), R²(P2) each ≥ 0.3 and ≥ its control's + 0.2 | P1 0.793–0.808 (controls −0.0005–0.068); P2 0.799–0.844 (controls 0.025–0.048) | **supported** |
 | K7 | fraction with \|relative selectivity\| > 0.5: LPL > Inhib. off | LPL 0.75, 0.79, 0.88, 0.83; Inhib. off 0.59, 0.66, 0.68, 0.61 | **supported** |
 
-**Margins.** I worked these out by hand from `spiking_per_seed.csv` for this document; they
-are not in a figures CSV.
+**Margins** (`summary_tables/spiking_margins.csv`, written from `spiking_per_seed.csv` by
+`uv run python -m neuroscience_project.lpl.results_tables`):
 - K1 is the closest to its cutoff: P1 selectivity in seed 124 is 0.272, against 0.2.
 - K7's smallest margin is 0.13 (seed 124, 0.79 against 0.66).
 - Every other criterion has a wide margin:
@@ -627,7 +756,7 @@ Hz; selectivity is the median over the 100 excitatory neurons):
 | Inhib. off | 0.59 ± 0.12 | 0.90 ± 0.06 | 34.16 ± 1.89 | – (no inh. neurons) | 7.5 ± 0.7 | 0.70 / 0.80 | 0.64 ± 0.04 |
 | Inhib. fixed | −0.03 ± 0.03 | −0.01 ± 0.05 | 9.41 ± 0.62 | 37.97 ± 1.76 | 36.2 ± 3.0 | 0.46 / 0.54 | 0.185 ± 0.045 |
 
-**Not pre-registered, descriptive:**
+**Not fixed in advance, descriptive:**
 - **Inhib. off keeps selectivity.** Without inhibition, the weights still prefer the signals
   (P1 0.59, P2 0.90). What it loses is dimensionality (PR 7.5) and the split of neurons between
   P1 and P2 (K5, K7, and the right panel of the figure). K2 does not cover this condition.
@@ -672,22 +801,21 @@ Deviations:
 - D-P4: Δw is relative to the initial weight 0.5. The paper plots ΔW; the signs are the same.
 - D-P5: the simulator ignores `--tau_sigma2`, as it does for the authors.
 
-The cutoffs S1–S3 were written by the agent on 2026-12-08, before any run. The researcher has
-not reviewed them.
+The cutoffs S1–S3 were written on 2026-12-08 and committed in `32b05b0`, before any run.
 
 Verdicts (`stdp/runs/stdp-fig6-813941/figures/stdp_verdicts.csv`):
 
 | ID | Criterion (plan §2.6), every seed | Measured (each of 123, 124, 125) | Verdict |
 |---|---|---|---|
-| S1 | `long`, 10 Hz, mean 20, σ² 0.1: causal band [+5, +20] ms positive, anti-causal band [−40, −20] ms negative, peak at Δt > 0 | causal **−0.0337**, anti-causal −0.5673, peak at **+12.63 ms** | **falsified** (3 of 3 seeds) |
-| S2 | `frequency`, mean 20: Δw(±10 ms) positive at every ρ ≥ 20 Hz and Δw(−10 ms) negative at every ρ ≤ 1 Hz | every frequency as predicted | **supported** (3 of 3) |
-| S3 | window-mean Δw at initial mean 0 exceeds that at mean 50 by > 0.01 at every ρ | lower change for the higher mean at every ρ | **supported** (3 of 3) |
+| S1 | `long`, 10 Hz, mean 20, σ² 0.1: causal band [+5, +20] ms positive, anti-causal band [−40, −20] ms negative, peak at Δt > 0 | causal **−0.0337**, anti-causal −0.5673, peak at **+12.63 ms** | **falsified** (one deterministic result) |
+| S2 | `frequency`, mean 20: Δw(±10 ms) positive at every ρ ≥ 20 Hz and Δw(−10 ms) negative at every ρ ≤ 1 Hz | every frequency as predicted | **supported** (one deterministic result) |
+| S3 | window-mean Δw at initial mean 0 exceeds that at mean 50 by > 0.01 at every ρ | lower change for the higher mean at every ρ | **supported** (one deterministic result) |
 
 - **S1 fails on its first part only.** The window is asymmetric in the causal direction. The
   causal band is 0.53 above the anti-causal one, and the peak is at a positive Δt. But the
   causal band is still depression (−0.034), so the window never turns positive at this setting.
   At lower initial means the causal peak is positive (`ed7_sigma2_windows.png`, descriptive
-  S3b). That was seen after the run, and the pre-registered verdict stays.
+  S3b). That was seen after the run, and the verdict fixed in advance stays.
 - **Three identical seeds.** The verdict rows are identical across seeds 123–125, and the
   curves in `stdp_curves.csv` match to the last digit (`build_deck.js` checks this at every
   build). The plan expected the seeds to differ
@@ -698,7 +826,276 @@ Verdicts (`stdp/runs/stdp-fig6-813941/figures/stdp_verdicts.csv`):
 
 ![Fig. 6, initial-mean dependence](stdp/runs/stdp-fig6-813941/figures/fig6_initial_mean.png)
 
-## 6. Deviations from the plan and the paper
+### 5.1 Extension #1: STDP metaplasticity phase diagram (post hoc, descriptive)
+
+**Status: post hoc and descriptive, no verdict** (plan §1.12, D-P6). The researchers asked for
+it on 2026-12-09, after S1 was falsified; the regime rules, including the fifth class
+`ANTI_HEBBIAN`, were written with the cell values already seen. No simulation was added: the
+map reads the 56 `long`-grid cells of the same run `stdp-fig6-813941` (initial mean
+{0, 5, 10, 12, 15, 20, 30} Hz × initial σ² {0, 0.001, 0.005, 0.01, 0.1, 0.2, 1, 100},
+ρ = 10 Hz). Source: `stdp/runs/stdp-fig6-813941/figures/stdp_phase_diagram.csv`. **S1 stays
+falsified.**
+
+Rules on the causal band c (Δt ∈ [+5, +20] ms) and anti-causal band a (Δt ∈ [−40, −20] ms),
+with §1.7's ±0.01 no-change band: `CLASSIC_HEBBIAN` c > 0.01 and a < −0.01; `ALL_LTP` c > 0.01
+and a ≥ −0.01; `ALL_LTD` c ≤ 0.01 and a < −0.01; `ANTI_HEBBIAN` c < −0.01 and a > 0.01;
+`FLAT` the rest.
+
+| Regime | Cells (of 56) | Where |
+|---|---|---|
+| `CLASSIC_HEBBIAN` | 25 | intermediate means (5–20 Hz) at small to moderate σ² |
+| `ALL_LTP` | 13 | mean 0 at every σ² < 100; mean 5 at σ² ≤ 0.01 and at σ² 1; (10, 0) |
+| `ALL_LTD` | 11 | mean 30 at every σ² < 100; mean 20 at σ² ≥ 0.1; (15, 1) |
+| `ANTI_HEBBIAN` | 7 | every cell at σ² = 100 (c ≈ −0.045 to −0.048, a ≈ +0.015 to +0.018) |
+| `FLAT` | 0 | – |
+
+- **Why S1 failed, read off the map.** Along σ² = 0.1 the causal band falls with the initial
+  mean: +0.999 (0 Hz), +0.661 (5), +0.386 (10), +0.291 (12), +0.161 (15), **−0.034 (20)**,
+  −0.355 (30). It changes sign between the grid points 15 and 20 Hz. The planned S1
+  point (20 Hz, σ² 0.1) is the first cell past that boundary, so its window is depression at
+  both timings (`ALL_LTD`). At (12, 0.1) the window is the textbook biphasic one of Fig. 6a:
+  c = +0.291, a = −0.317, peak at +13.64 ms. At an initial mean of 10 Hz it is biphasic too (c = +0.386,
+  a = −0.246).
+- **Near-threshold cells** (labels that would flip under small threshold changes): (12, 1)
+  c = +0.016; (15, 1) c = −0.008; (10, 0.001) a = −0.019; (5, 1) a = +0.004. `ANTI_HEBBIAN`
+  is thin: a sits 0.005–0.008 above its threshold.
+- **Saturation.** 24 cells have a band at |Δw| ≥ 0.99 (the weight ceiling or zero). Their
+  signs are counted, their sizes are not compared.
+- **No seed spread.** The three seeds are bit-identical in every cell (§5), so the map is one
+  result and carries no confidence interval.
+- **Interpretation, a hypothesis and not a demonstration:** a higher initial rate estimate,
+  or a larger initial variance estimate, moves the window towards depression, much like a
+  BCM sliding threshold. The run cannot separate this from other readings, and the map holds
+  only for ρ = 10 Hz and this protocol.
+
+![Extension #1, STDP phase diagram](stdp/runs/stdp-fig6-813941/figures/stdp_phase_diagram.png)
+
+## 6. MNIST toy digits (Supp. Note S4)
+
+**Tier: Sound** (the notebook states no numbers, so the match is qualitative). **Setup** (plan
+§1.9, criteria §2.8, written 2026-12-09 and committed in `ed2d119` before any run). One linear neuron on 56 × 56 canvases holding a 5 or
+a 6 in one of two quadrants; two sequences, one where the quadrant is slow (`location`) and one
+where the digit class is slow (`digit`); rules LPL, Pred. off and Oja, plus the untrained
+weights; seeds 0–3; 1 000 SGD steps. Run `mnist/runs/mnist-s4-815120` (28 runs in one CPU
+job), verdicts in its `verdicts.json` and as `verdict/M1`, `verdict/M2a`, `verdict/M2b` = 1.0
+in the last row of its `metrics.jsonl`.
+
+| ID | Criterion (plan §2.8) | Measured | Verdict |
+|---|---|---|---|
+| M1 | LPL: S_slow ≥ 2 × S_fast and ≥ Random + 0.1, every seed and sequence | location sequence: S_loc ≈ 0.48, S_dig ≈ 0.001; digit sequence: S_dig ≈ 0.42, S_loc ≈ 0.005–0.009 (seeds 0 and 3, `metrics.jsonl`) | **supported** |
+| M2a | Pred. off: seed-mean S_loc and S_dig each shift ≤ 0.1 between sequences, same preferred feature | shifts 0.001 and 0.001; location preferred in both | **supported** |
+| M2b | Oja: as M2a | shifts 0.000 and 0.000; location preferred in both | **supported** |
+
+- LPL's preferred feature follows the order of the frames, although any single frame has the
+  same distribution in both sequences. Without the predictive term the neuron picks the
+  higher-variance feature (location, ≈ 0.50) whatever the sequence.
+- M2 tests a "no difference" claim: a pass means no shift above 0.1 at n = 4, not equality.
+- The notebook states no numbers, so this is a qualitative match to its figure.
+
+![MNIST selectivity](mnist/runs/mnist-s4-815120/figures/selectivity.png)
+
+![MNIST weights, seed 0](mnist/runs/mnist-s4-815120/figures/weights.png)
+
+## 7. 3D Shapes (ED Figs 4–5)
+
+**Tier: Exploratory.** The run departs from the authors' notebook in ways that can move every
+number below:
+- **78 epochs** of 999 steps; the notebook trains 400 (D-H1).
+- **bf16 mixed precision:** `shapes3d_run.py` turns on bf16 autocast whenever the GPU supports
+  it, which the A100 does; the authors train in fp32.
+- **A different disentanglement estimator:** our majority-vote score uses batches of 64
+  (`vote_batch_size: 64` in `shapes3d/config.yaml`); the notebook's Kim & Mnih score uses
+  batches of 4 000. Ours gives LPL 0.518 against the paper's ≈ 0.95, so only orderings are
+  compared, not absolute scores.
+- **D1 is falsified** (below), on both splits.
+
+**Setup** (plan §1.8, criteria §2.7, written 2026-12-09 and committed in `ed2d119` before any
+3D Shapes code or run). VGG-11 on 64 × 64 frames of trajectories through the 3D Shapes
+factors; seeds 0–3. 16 of 16 runs: `shapes3d/runs/815135-{0..3}` (`lpl`), `815230-{4,5}` and
+`815460-{6,7}` (`pred_off`), `815614-{8,9}` and `815700-{10,11}` (`random_init`),
+`815700-{12,13}` and `815705-{14,15}` (`pixels`). Each run logs a final `"phase":
+"validation"` row and a `"phase": "test"` row in its `metrics.jsonl` (step 77 922 for the
+trained runs). Per-seed values, with the hue ρ of each run: `shapes3d/figures/shapes3d_summary.csv`;
+verdicts per split: `shapes3d/figures/shapes3d_verdicts.json`. Seed means and s.e.m.:
+`summary_tables/shapes3d_val_test.csv`, written by
+`uv run python -m neuroscience_project.lpl.results_tables`. Figures: `shapes3d/figures/`
+(validation) and `shapes3d/figures_test/` (test).
+
+| Condition | Shape probe, validation: per seed 0–3 | Mean ± s.e.m. | Shape probe, test: per seed 0–3 | Mean ± s.e.m. | Voting score, val / test (mean) |
+|---|---|---|---|---|---|
+| LPL | 0.916, 0.944, 0.899, 0.914 | **0.918 ± 0.009** | 0.911, 0.945, 0.891, 0.906 | **0.913 ± 0.011** | **0.518 / 0.518** |
+| Pred. off | 0.452, 0.466, 0.452, 0.466 | 0.459 ± 0.004 | 0.425, 0.460, 0.459, 0.475 | 0.454 ± 0.011 | 0.212 / 0.221 |
+| Random | 0.259, 0.242, 0.245, 0.244 | 0.248 ± 0.004 | 0.223, 0.277, 0.277, 0.276 | 0.263 ± 0.013 | 0.209 / 0.195 |
+| Pixels | 0.989, 0.982, 0.982, 0.989 | **0.985 ± 0.002** | 0.986, 0.980, 0.976, 0.984 | **0.981 ± 0.002** | 0.380 / 0.388 |
+| paper (N§4) | "close to 100 %" | | | | Kim & Mnih: LPL 95.0 ± 0.8 %, pixels 93.0 % |
+
+Voting score per seed, validation: LPL 0.484, 0.484, 0.602, 0.503; Pred. off 0.206, 0.221,
+0.227, 0.195; Random 0.203, 0.234, 0.198, 0.201; Pixels 0.370, 0.406, 0.404, 0.339. Test:
+LPL 0.484, 0.503, 0.560, 0.526; Pred. off 0.195, 0.242, 0.221, 0.224; Random 0.219, 0.203,
+0.177, 0.180; Pixels 0.375, 0.440, 0.357, 0.380.
+
+| ID | Criterion (plan §2.7), every seed | Validation | Test | Verdict |
+|---|---|---|---|---|
+| D1 | LPL shape accuracy ≥ 0.95, **and** ≥ Random + 5 pp | max 0.944 ✗; min paired margin over Random +65 pp ✓ | max 0.945 ✗; min margin +61 pp ✓ | **falsified** (first part), both splits |
+| D2 | LPL voting score > Pixels' mean + 1 pp, **and** min LPL > max of Pred. off and of Random | min 0.484 > 0.380 + 0.01; > 0.227 and 0.234 | min 0.484 > 0.388 + 0.01; > 0.242 and 0.219 | **supported**, both splits |
+| D2q | descriptive: LPL within 95.0 ± 3, Pixels within 93.0 ± 3 | 51.8 and 38.0 | 51.8 and 38.8 | **miss** (different estimator) |
+| D3 | Spearman ρ between each factor's RSM and the transition matrix, mean over **six** factors: LPL ≥ 0.5 and > Pred. off | not computed | not computed | **not judged** |
+| D3 hues (post hoc) | as D3, over the **three hue factors** only, against circular index distance | LPL min 0.972; Pred. off max 0.140 | LPL min 0.972; Pred. off max 0.102 | **supported**, both splits |
+
+Hue-only D3, mean Spearman ρ over seeds (from the `mean_hue_rho` column of
+`shapes3d_summary.csv`):
+
+| Split | LPL | Pred. off | Random | Pixels |
+|---|---|---|---|---|
+| validation | **0.973** | 0.067 | 0.024 | 0.010 |
+| test | **0.974** | 0.039 | 0.019 | 0.006 |
+
+- **D1 is falsified as written, on both splits.** LPL's shape probe is 0.90–0.94 (validation)
+  and 0.89–0.94 (test), below the 0.95 cutoff in every seed, while the pixel probe reaches
+  0.98–0.99, above LPL in every seed. Shape is a coarse, high-contrast factor that a linear
+  probe reads off the raw frames. The second part of D1 (LPL far above Random) holds.
+- **D2 holds on both splits:** LPL's features score higher than pixels and both controls in
+  every seed. The absolute scores (0.52 against 0.38–0.39) are far below the paper's 95 % and
+  93 %; with batches of 64 instead of 4 000 the two estimators are not comparable, so only
+  the ordering is claimed.
+- **Six-factor D3 stays unjudged.** It needs the empirical, symmetrised transition matrices of
+  `indexed_trajectories.npy` for all six factors, which the code that ran does not compute.
+- **Hue-only D3 (post hoc, added 2026-12-11).** For the three hue factors, minus the circular
+  index distance in the recorded trajectory order stands in for the transition structure, so
+  no empirical matrix is needed. ρ pairs each finite off-diagonal RSM entry with that distance
+  (`shapes3d_verdicts.json`, criterion `D3_hues`). LPL's hue RSMs track that structure almost perfectly
+  (ρ ≈ 0.97 in every seed, both splits); Pred. off, Random and Pixels do not (|mean ρ| ≤ 0.07).
+  This was computed after the runs and after the RSMs had been seen, with D3's cutoffs
+  unchanged; it is reported as post hoc and does not stand in for the six-factor D3.
+- Each split's rows are scored on at most 8 192 images (`eval_max_images`) with one probe,
+  not with the plan's 10-fold cross-validation on the 10 240 test frames. This is a deviation
+  of the code that ran from plan §1.8 and is listed in §10.
+
+Figure panels (`shapes3d_figures.py`, `FIGURE_ROWS`): `edfig4c` shape readout, `edfig4d`
+disentanglement, `edfig5b` Pixels RSMs, **`edfig5c` LPL RSMs**, `edfig5d` Pred. off,
+`edfig5e` Random.
+
+![3D Shapes, shape readout](shapes3d/figures/edfig4c.png)
+
+![3D Shapes, LPL RSMs](shapes3d/figures/edfig5c.png)
+
+## 8. STL-10 layer-local under a modified protocol (Fig. 3, Table 1; exploratory)
+
+**Tier: Exploratory.** This is not a strict match to Table 1's protocol. The runs differ from
+the authors' code (`lpl_main.py --dataset stl10` through pl_bolts 0.5.0; notes N§3) in four
+ways, all recorded in each run's `config.yaml` (D-L2, D-L7):
+
+| | Paper / authors' code | These runs |
+|---|---|---|
+| Batch | 1 024 pairs | **256 pairs** |
+| Unlabelled pretraining images | 95 000 (pl_bolts sets 5 000 aside) | **all 100 000** |
+| Labelled images for the probe and `supervised_ll` | 4 500 (500 held out) | **4 000** (1 000 held out for monitoring) |
+| Epochs | 800 | **400** (researchers' decision 2026-12-09) |
+
+Each could move the numbers, and their effects were not separated. Seeds 0–2 (paper 4).
+
+**Setup** (plan §1.10, criteria §2.9, written 2026-12-09 from the Batch D brief and committed
+in `37e57a7` before any run). VGG-11 with biases at 96 px, layer-local. Conditions `lpl`,
+`pred_off`, `hebb_off`, `decorr_off`, `supervised_ll`, `random_init` and `pixels`: **21 of 21
+runs** in `stl10/runs/`. Probe fitted on the 4 000 labelled training images, scored once on
+the 8 000 test images (`test/` rows of each run's `metrics.jsonl`). Aggregates:
+`stl10/figures/summary.csv`; verdicts: `stl10/figures/verdicts.json`.
+
+| Condition (block 8, test) | Mean ± s.e.m., n = 3 | Block-8 PR | Block-8 mean activity | Paper |
+|---|---|---|---|---|
+| LPL | **64.46 ± 0.20 %** (s.d. 0.35; 64.73, 64.59, 64.06) | 36.7 | 1.79 | 63.2 ± 0.3 % (Table 1); PR ≈ 15 |
+| Supervised, layer-local | 69.78 ± 0.42 % | 7.1 | 0.81 | 70.8 ± 0.3 % |
+| Pixels | 28.94 ± 0.28 % | – | – | 31.6 % |
+| Decorr. off | 19.96 ± 0.18 % | **1.02** | 6.25 | PR ≈ 1 |
+| Pred. off | 15.68 ± 0.46 % | **165.2** | 3.07 | 27.0 ± 0.2 %; PR ≈ 50 |
+| Hebb. off | 10.00 % (chance) | undefined | 0.0036 | chance |
+| Random init | 10.00 % | 3.6 | 0.0045 | not in the paper |
+
+| ID | Criterion (plan §2.9), every seed | Measured (`verdicts.json`) | Verdict |
+|---|---|---|---|
+| L1 | LPL > random init and > pixels | +54.1 to +54.7 pp over random init; +34.6 to +36.2 pp over pixels | **supported** |
+| L1q | descriptive: LPL within 63.2 ± 3 pp | 64.46 | agrees |
+| L2 | Pred. off ≤ LPL − 15 pp | gaps 48.1–49.4 pp | **supported** |
+| L2b | descriptive: Pred. off below pixels | −11.9, −13.6, −14.3 pp | agrees in direction |
+| L3a | Hebb. off ≤ LPL − 15 pp or activity < 1 % of LPL's | gaps 54.1–54.7 pp; activity 0.18–0.21 % of LPL's | **supported** |
+| L3b | Decorr. off ≤ LPL − 15 pp or PR ≤ 3 | gaps 44.1–45.1 pp; PR 1.02 | **supported** |
+| L4 | supervised > LPL every seed, mean gap ≤ 10.6 pp | gaps 4.7, 4.7, 6.5 pp; mean 5.3 | **supported** |
+| L4q | descriptive: supervised within 70.8 ± 3 pp | 69.78 | agrees |
+
+- **The three ablations collapse in three different ways, as in Fig. 3:** without the Hebbian
+  term the network goes silent (chance readout, activity 0.2 % of LPL's); without
+  decorrelation it is one-dimensional (PR 1.02) while staying active; without the predictive
+  term it is very high-dimensional (PR 165) and its readout falls below pixels from block 5 on.
+- **Not fixed in advance, descriptive:** on STL-10 the Pred. off > LPL dimensionality ordering of
+  the paper holds (165 vs 37), which on CIFAR-10 it did not (C5, §2.5). Our LPL PR is again
+  about twice the paper's estimate (37 vs ≈ 15, read by eye).
+- LPL is 1.3 pp above Table 1 under the modified protocol; with n = 3 against n = 4 and
+  s.e.m.s of 0.20 and 0.3, this is not claimed as a difference, and it is not evidence that
+  the protocol changes are harmless.
+- **Secondary gaps to the paper** (`stl10/figures/summary.csv`, block 8): Pred. off scores
+  15.7 % against 27.0 %; its participation ratio is 165 against ≈ 50 (read by eye); pixels
+  score 28.9 % against 31.6 %. Of the four changes only the smaller probe split touches the
+  pixel probe; the Pred. off gaps could come from any of them. None was tested separately.
+- This is a different measurement from the 57.6 % monitoring value of §3.6 (bias-free swap
+  networks, 500 validation images), which stays as reported there.
+
+![STL-10 Fig. 3](stl10/figures/stl10_summary.png)
+
+## 9. Extension #2: layer-local VICReg against layer-local LPL (CIFAR-10)
+
+**Tier: Exploratory.** One untuned setting, n = 3, and no published target.
+
+**Setup** (plan §1.11, criteria A3 and A3b in §2.10, written 2026-12-09 and committed in
+`37e57a7` before any run; queued by the researchers on 2026-12-09 as the only §1.11
+condition). The VGG-11 of §2, layer-local, with each block's LPL loss replaced by VICReg at
+Bardes et al.'s default coefficients (25, 25, 1; no expander, the §2 Adam schedule, no
+tuning; D-A3), 800 epochs, seeds 0–2. Training runs `table_s2/runs/815582-{6,7,8}` (condition
+`vgg11_vicreg_ll`), all exit 0. **The paper has no VICReg result**; this compares two
+objectives under one constraint.
+
+**Probe: re-scored on the same 10 000 validation images as LPL.** The training harness fitted
+its final probe on the 40 000 pretraining images (55.56 % at block 8, the `"phase": "test"`
+rows of the training runs' `metrics.jsonl`), while every LPL number in §2 uses a probe fitted
+on the 10 000 validation images. To compare like with like, the three VICReg networks were
+re-scored with `convnet_test`, probe fitted on the identical 10 000-image validation split and
+scored once on the 10 000 test images: `table_s2/runs/test-eval-vicreg-val10k/metrics.jsonl`
+(`probe_fit_split: val_10k`). Everything below uses that record. Aggregates and paired
+differences: `summary_tables/vicreg_val10k_vs_lpl.csv`, written by
+`uv run python -m neuroscience_project.lpl.results_tables`.
+
+| Block (test, %) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| VICReg, layer-local (mean of 3, 10k-val probe) | 27.0 | 40.1 | 51.5 | 54.8 | **57.1** | 56.4 | 55.4 | **54.5** |
+| LPL, layer-local (§2.1, n = 4) | 30.5 | 49.2 | 57.3 | 60.2 | 61.6 | 61.4 | 60.1 | 59.7 |
+
+Block 8 per seed: VICReg 54.16, 54.77, 54.68 (mean **54.54 ± 0.19**, s.d. 0.33); LPL 60.73,
+59.93, 59.89 (mean **60.18 ± 0.27**, A3's reference; 59.66 ± 0.56 with seed 3).
+
+| ID | Criterion (plan §2.10) | Measured | Verdict |
+|---|---|---|---|
+| A3 | \|seed-mean VICReg − seed-mean LPL\| ≤ 3 pp (seeds 0–2) | 60.18 − 54.54 = **5.65 ± 0.46 pp**, LPL higher in every seed (+6.57, +5.16, +5.21 pp paired) | **falsified**: the gap exceeds 3 pp, in LPL's favour |
+| A3b | VICReg ≥ pixels + 5 pp and ≥ random init + 5 pp, every seed | min 54.16 against 35.9 + 5 and 10.0 + 5 | **supported** |
+
+- A3 tested "no difference". It fails because layer-local LPL is **ahead**, by 5.65 pp
+  (s.e.m. of the paired difference 0.46), with every seed agreeing, so under the §2 rule this
+  is a claimed difference. Against all four LPL seeds (59.66 %) the gap is 5.13 pp. A3b
+  holds, so the result is not explained by VICReg failing to learn.
+- The verdicts are the same under the first harness's 40k-image probe (gap 4.6 pp, every seed
+  in LPL's favour); the 10k re-score is the authoritative comparison.
+- **Conclusion, in its scope:** VICReg at default coefficients (25, 25, 1) scores lower under
+  layer-local training (n = 3, untuned, one setting). VICReg's coefficients were set for
+  end-to-end training with an expander, so this is a statement about this setting, not about
+  VICReg.
+- **Not fixed in advance, descriptive:** VICReg's readout peaks at block 5 (57.12 ± 0.17 %)
+  and falls by 2.6 pp to block 8; layer-local LPL stays within 2 pp of its peak (§2.1).
+  VICReg's block-8 participation ratio, from the training runs' records, is 24.8–25.3, against
+  LPL's 34.2.
+- Figure: `table_s2/figures/vicreg_vs_lpl.png`; its data, `table_s2/figures/cifar10_comparison.csv`,
+  hold the 10k-probe VICReg values above.
+
+![Extension #2, VICReg against LPL](table_s2/figures/vicreg_vs_lpl.png)
+
+## 10. Deviations from the plan and the paper
 
 All deviations are in `reproduction-plan.md` §4 and the decision log.
 - **Resolved:** 800 epochs (D-C2); **4 seeds** (D-S4, seed 3 added 2026-12-06 after the 3-seed
@@ -714,15 +1111,31 @@ All deviations are in `reproduction-plan.md` §4 and the decision log.
 - **Cannot be removed:** hardware (seeds 0–2 on H200 with TF32 convolutions, seed 3 on an A100
   MIG slice; the paper used Quadro RTX 5000 / V100 / A100), PyTorch 2.14 instead of 1.11,
   torchvision blur instead of cv2 (D-E1, D-E3, D-E5 to D-E7); test evaluation on a laptop CPU.
-- **Scope:** CIFAR-10 layer-local only for the readout experiments; no STL-10 test readout
-  (Table 1's STL-10 column), end-to-end or contrastive experiments (D-S1 to D-S3). Random-init baseline added (not in the paper). The swap experiment was added
+- **Scope, final (2026-12-11):** every workstream of the plan has run to completion. The one
+  optional dataset in the authors' repo not run is **ImageNet-1k** (`--dataset imagenet2012`, not in Table 1), left out because of the HPC's disk
+  and per-user quota limits (D-S7). Also not run: end-to-end ablations, end-to-end contrastive
+  and STL-10 end-to-end / contrastive (D-S1 to D-S3), the Table S2 VGG-11 variants, the
+  deferred ResNet and AlexNet conditions of §1.11 (A1, A2 unjudged), and Supp. S3.
+- **Added after the first scope** (each with criteria fixed in the repo before its runs unless
+  marked):
+  CIFAR-10 end-to-end LPL, end-to-end supervised and layer-local contrastive (§2.7, E1–E3,
+  2026-12-08); MNIST toy digits (§6, M1–M2, D-M1 to D-M6); 3D Shapes (§7, D1–D3; 78 epochs
+  instead of the notebook's 400, D-H1; bf16 mixed precision; a voting estimator on batches of
+  64 instead of 4 000; evaluated on at most 8 192 images per split with a single probe instead
+  of the plan's 10-fold cross-validation on the 10 240 test frames; six-factor D3 not
+  computed, hue-only D3 computed **post hoc** on 2026-12-11); STL-10 layer-local under a
+  modified protocol (§8, L1–L4, D-L1 to D-L7: batch 256, 100 000 unlabelled images, a
+  4 000-image probe split, 400 epochs, 3 seeds); Extension #2, `vgg11_vicreg_ll` (§9, A3, A3b,
+  D-A0 to D-A5; re-scored on 2026-12-11 with the 10k-validation probe); Extension #1, the STDP
+  phase diagram (§5.1, **post hoc**, no verdict, D-P6).
+- **Earlier scope (kept for the record):** at first CIFAR-10 layer-local only for the readout experiments. Random-init baseline added (not in the paper). The swap experiment was added
   on 2026-12-06 on the CIFAR-10 network (§3; D-S6 updated, D-W1 to D-W3), with a second,
   post-hoc protocol ported from the authors' notebook (plan §4.6; §3.5), run on 2026-12-07
   also on four STL-10 networks (§3.6, with its own list of deviations). The spiking network
   (Fig. 5c–h; §4) was first left out for lack of time and was then run with the authors'
   Auryn code: 20 runs, four seeds instead of the paper's one (D-K1 to D-K7). The STDP
   protocols of Fig. 6 and ED Fig. 7 (§5) were added on 2026-12-08, with three seeds that turned
-  out identical (D-P1 to D-P5). The cutoffs of both (K1–K7, S1–S3) are the agent's and were not
-  reviewed by the researcher.
-- **Not reported here:** the CIFAR-10 end-to-end and contrastive runs (plan §1.6, E1–E3) and
-  3D Shapes (plan §1.8). Their sections will be added when they are judged.
+  out identical (D-P1 to D-P5).
+- **Hardware for the later runs:** all on the Bocconi HPC, as each run's `env.json` records
+  (e.g. `convnet/runs/e800-lpl_e2e-s0/env.json`: A100 80GB MIG 4g.40gb, PyTorch 2.14.1,
+  CUDA 12.6); MNIST in one CPU job.

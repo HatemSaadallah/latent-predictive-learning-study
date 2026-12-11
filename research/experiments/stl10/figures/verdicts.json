@@ -1,0 +1,179 @@
+{
+  "expected_seeds": [
+    0,
+    1,
+    2
+  ],
+  "descriptive": {
+    "L1q": {
+      "mean_accuracy": 0.6445833841959635,
+      "target": 0.632,
+      "margin": 0.03
+    },
+    "L4q": {
+      "mean_accuracy": 0.6978333592414856,
+      "target": 0.708,
+      "margin": 0.03
+    },
+    "L2b": {
+      "0": -0.11949999630451202,
+      "1": -0.13587501645088196,
+      "2": -0.14262501895427704
+    }
+  },
+  "sources": [
+    "research/experiments/stl10/runs/815767-0-wsCvBfAv/metrics.jsonl",
+    "research/experiments/stl10/runs/815767-1-jrFTxtqr/metrics.jsonl",
+    "research/experiments/stl10/runs/815767-2-IApLzMNo/metrics.jsonl",
+    "research/experiments/stl10/runs/815767-3-Xrxt2QIC/metrics.jsonl",
+    "research/experiments/stl10/runs/816853-6-uwpnP47Z/metrics.jsonl",
+    "research/experiments/stl10/runs/816853-7-Qr9QhZva/metrics.jsonl",
+    "research/experiments/stl10/runs/816853-8-VKE7oAnQ/metrics.jsonl",
+    "research/experiments/stl10/runs/816853-9-OXcUDZJp/metrics.jsonl",
+    "research/experiments/stl10/runs/816856-4-ykCVF9td/metrics.jsonl",
+    "research/experiments/stl10/runs/816856-5-x7VrdBmm/metrics.jsonl",
+    "research/experiments/stl10/runs/817546-10-fOXZicpP/metrics.jsonl",
+    "research/experiments/stl10/runs/817546-11-6uDaodYd/metrics.jsonl",
+    "research/experiments/stl10/runs/818666-12-TQYeLlxr/metrics.jsonl",
+    "research/experiments/stl10/runs/818666-13-6cKzHJcx/metrics.jsonl",
+    "research/experiments/stl10/runs/818666-14-cuUMPwhU/metrics.jsonl",
+    "research/experiments/stl10/runs/818666-15-8KYatU4H/metrics.jsonl",
+    "research/experiments/stl10/runs/819370-16-dWmIPega/metrics.jsonl",
+    "research/experiments/stl10/runs/819370-17-U6H6IS3J/metrics.jsonl",
+    "research/experiments/stl10/runs/819372-18-08F7iP91/metrics.jsonl",
+    "research/experiments/stl10/runs/819372-19-iF51kqs8/metrics.jsonl",
+    "research/experiments/stl10/runs/819372-20-hRAjZt7b/metrics.jsonl"
+  ],
+  "verdicts": [
+    {
+      "claim": "L1",
+      "description": "LPL exceeds random initialization and pixels in every seed, with disjoint seed ranges",
+      "status": "supported",
+      "seeds": [
+        {
+          "seed": 0,
+          "accuracy_gap": 0.5472500547766685,
+          "secondary_measure": 0.361875057220459,
+          "passes": true
+        },
+        {
+          "seed": 1,
+          "accuracy_gap": 0.5458750352263451,
+          "secondary_measure": 0.3578750193119049,
+          "passes": true
+        },
+        {
+          "seed": 2,
+          "accuracy_gap": 0.5406250581145287,
+          "secondary_measure": 0.34575003385543823,
+          "passes": true
+        }
+      ],
+      "aggregate": 0.34575003385543823
+    },
+    {
+      "claim": "L2",
+      "description": "LPL accuracy exceeds prediction off by at least 15 percentage points",
+      "status": "supported",
+      "seeds": [
+        {
+          "seed": 0,
+          "accuracy_gap": 0.481375053524971,
+          "secondary_measure": null,
+          "passes": true
+        },
+        {
+          "seed": 1,
+          "accuracy_gap": 0.49375003576278687,
+          "secondary_measure": null,
+          "passes": true
+        },
+        {
+          "seed": 2,
+          "accuracy_gap": 0.48837505280971527,
+          "secondary_measure": null,
+          "passes": true
+        }
+      ],
+      "aggregate": null
+    },
+    {
+      "claim": "L3a",
+      "description": "Hebbian off accuracy falls by at least 15 points or activity is below 1% of LPL",
+      "status": "supported",
+      "seeds": [
+        {
+          "seed": 0,
+          "accuracy_gap": 0.5472500547766685,
+          "secondary_measure": 0.0021249679279360884,
+          "passes": true
+        },
+        {
+          "seed": 1,
+          "accuracy_gap": 0.5458750352263451,
+          "secondary_measure": 0.0021204570426783457,
+          "passes": true
+        },
+        {
+          "seed": 2,
+          "accuracy_gap": 0.5406250581145287,
+          "secondary_measure": 0.0017614407814486106,
+          "passes": true
+        }
+      ],
+      "aggregate": null
+    },
+    {
+      "claim": "L3b",
+      "description": "Decorrelation off accuracy falls by at least 15 points or PR is at most 3",
+      "status": "supported",
+      "seeds": [
+        {
+          "seed": 0,
+          "accuracy_gap": 0.45075005292892456,
+          "secondary_measure": 1.0175247383082087,
+          "passes": true
+        },
+        {
+          "seed": 1,
+          "accuracy_gap": 0.44325003027915955,
+          "secondary_measure": 1.022833001401053,
+          "passes": true
+        },
+        {
+          "seed": 2,
+          "accuracy_gap": 0.4410000443458557,
+          "secondary_measure": 1.0229268429047182,
+          "passes": true
+        }
+      ],
+      "aggregate": null
+    },
+    {
+      "claim": "L4",
+      "description": "Supervised accuracy is higher in every seed and at most 10.6 points higher on average",
+      "status": "supported",
+      "seeds": [
+        {
+          "seed": 0,
+          "accuracy_gap": 0.04749995470046997,
+          "secondary_measure": null,
+          "passes": true
+        },
+        {
+          "seed": 1,
+          "accuracy_gap": 0.046750009059906006,
+          "secondary_measure": null,
+          "passes": true
+        },
+        {
+          "seed": 2,
+          "accuracy_gap": 0.06549996137619019,
+          "secondary_measure": null,
+          "passes": true
+        }
+      ],
+      "aggregate": 0.053249975045522056
+    }
+  ]
+}

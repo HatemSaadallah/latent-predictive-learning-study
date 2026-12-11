@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 import numpy
 from matplotlib.axes import Axes
 from matplotlib.colors import TwoSlopeNorm
+from matplotlib.patches import Patch
 
 from neuroscience_project.lpl.mnist_config import (
     RANDOM_KEY,
@@ -28,7 +29,13 @@ from neuroscience_project.lpl.mnist_config import (
 )
 from neuroscience_project.lpl.mnist_run import RESULTS_FILE_NAME, ResultTable, load_result_table
 from neuroscience_project.lpl.toy_figures import style_axes
-from neuroscience_project.slides.style import MUTED, NEUTRAL, apply_style, save_figure
+from neuroscience_project.slides.style import (
+    HEBBIAN,
+    NEUTRAL,
+    PREDICTIVE,
+    apply_style,
+    save_figure,
+)
 from neuroscience_project.tracking import MetricsWriter
 
 log = logging.getLogger(__name__)
@@ -36,6 +43,15 @@ log = logging.getLogger(__name__)
 VERDICTS_FILE_NAME = "verdicts.json"
 BAR_WIDTH = 0.35
 WEIGHT_MAP = "RdBu"
+CONDITION_LABELS = {
+    Condition.LPL: "LPL",
+    Condition.PRED_OFF: "Pred. off",
+    Condition.OJA: "Oja",
+}
+SEQUENCE_LABELS = {
+    Sequence.LOCATION: "Slow location",
+    Sequence.DIGIT: "Slow digit",
+}
 # M2 is judged for the two rules that cannot see the order of frames.
 ORDER_BLIND_CONDITIONS = (Condition.PRED_OFF, Condition.OJA)
 
@@ -113,39 +129,49 @@ def judge(table: ResultTable, analysis: AnalysisSettings) -> list[CriterionResul
     return results
 
 
-def _bar_groups(table: ResultTable) -> tuple[list[str], list[numpy.ndarray], list[numpy.ndarray]]:
-    """Labels and per-seed (location, digit) selectivities: each rule × sequence, then random."""
-    labels: list[str] = []
-    locations: list[numpy.ndarray] = []
-    digits: list[numpy.ndarray] = []
-    for condition_index, condition in enumerate(table.conditions):
-        for sequence_index, sequence in enumerate(table.sequences):
-            labels.append(f"{condition}\n{sequence} seq.")
-            locations.append(table.location[:, sequence_index, condition_index])
-            digits.append(table.digit[:, sequence_index, condition_index])
-    labels.append(RANDOM_KEY)
-    locations.append(table.random_location)
-    digits.append(table.random_digit)
-    return labels, locations, digits
-
-
-def _draw_bars(ax: Axes, offsets: numpy.ndarray, values: list[numpy.ndarray], colour: str) -> None:
-    for offset, seeds in zip(offsets, values, strict=True):
-        sem = seeds.std(ddof=1) / numpy.sqrt(len(seeds)) if len(seeds) > 1 else 0.0
+def _draw_bars(ax: Axes, offsets: numpy.ndarray, values: numpy.ndarray, colour: str) -> None:
+    for offset, seeds in zip(offsets, values.T, strict=True):
+        count = len(seeds)
+        sem = seeds.std(ddof=1) / numpy.sqrt(count) if count > 1 else 0.0
         ax.bar(offset, seeds.mean(), BAR_WIDTH, yerr=sem, color=colour, capsize=3)
-        ax.scatter(numpy.full(len(seeds), offset), seeds, s=10, color=NEUTRAL, zorder=3)
+        spread = numpy.linspace(-0.09, 0.09, count) if count > 1 else 0.0
+        ax.scatter(
+            offset + spread, seeds, s=25, color=NEUTRAL, edgecolor="white", clip_on=False, zorder=3
+        )
+
+
+def _plot_sequence(ax: Axes, table: ResultTable, sequence_index: int) -> None:
+    labels = [CONDITION_LABELS[condition] for condition in table.conditions] + ["Random"]
+    positions = numpy.arange(len(labels))
+    locations = numpy.column_stack((table.location[:, sequence_index, :], table.random_location))
+    digits = numpy.column_stack((table.digit[:, sequence_index, :], table.random_digit))
+    _draw_bars(ax, positions - BAR_WIDTH / 2, locations, PREDICTIVE)
+    _draw_bars(ax, positions + BAR_WIDTH / 2, digits, HEBBIAN)
+    ax.set_xticks(positions, labels)
+    ax.set_title(SEQUENCE_LABELS[table.sequences[sequence_index]], weight="bold", pad=10)
+    ax.tick_params(axis="x", length=0, pad=5)
+    style_axes(ax, "", "")
 
 
 def plot_selectivity(table: ResultTable, out_dir: Path) -> list[Path]:
-    labels, locations, digits = _bar_groups(table)
-    positions = numpy.arange(len(labels))
-    fig, ax = plt.subplots(figsize=(10, 4.5))
-    _draw_bars(ax, positions, locations, NEUTRAL)
-    _draw_bars(ax, positions + BAR_WIDTH, digits, MUTED)
-    ax.set_xticks(positions + BAR_WIDTH / 2, labels, fontsize=9)
-    style_axes(ax, "", "Selectivity")
-    ax.legend(["location", "digit"], frameon=False)
-    ax.set_title(f"mean ± s.e.m. over {len(table.seeds)} seeds; dots: seeds", fontsize=10)
+    apply_style()
+    fig, axes = plt.subplots(
+        1, len(table.sequences), figsize=(8.5, 4.8), sharey=True, squeeze=False
+    )
+    panels = axes[0]
+    for index, ax in enumerate(panels):
+        _plot_sequence(ax, table, index)
+    panels[0].set_ylabel("Selectivity")
+    handles = [
+        Patch(color=PREDICTIVE, label="Location"),
+        Patch(color=HEBBIAN, label="Digit"),
+    ]
+    fig.legend(
+        handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.075), ncol=2, frameon=False
+    )
+    note = f"Mean ± SEM across {len(table.seeds)} seeds · Dots show individual seeds"
+    fig.text(0.5, 0.05, note, ha="center", color=NEUTRAL, fontsize=12)
+    fig.subplots_adjust(left=0.11, right=0.98, top=0.89, bottom=0.23, wspace=0.15)
     return save_figure(fig, out_dir, "selectivity")
 
 

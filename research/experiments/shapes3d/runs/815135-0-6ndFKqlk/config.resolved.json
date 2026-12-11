@@ -1,0 +1,27 @@
+{
+  "conditions": [
+    "lpl"
+  ],
+  "seeds": [
+    0
+  ],
+  "data_path": "data/shapes3d/3dshapes.h5",
+  "trajectory_seed": 0,
+  "batch_size": 1024,
+  "epochs": 78,
+  "steps_per_epoch": 999,
+  "learning_rate": 1e-05,
+  "weight_decay": 1.5e-06,
+  "warmup_epochs": 10,
+  "final_lr": 1e-06,
+  "eval_every_epochs": 13,
+  "eval_batch_size": 256,
+  "eval_max_images": 8192,
+  "probe_epochs": 20,
+  "vote_repeats": 64,
+  "vote_batch_size": 64,
+  "rsm_contexts": 100,
+  "device": "cuda",
+  "synthetic_data": false,
+  "h5py_version": "3.16.0"
+}

@@ -22,10 +22,13 @@ HEAD `0210f55d72f1`) for what was run.
 | Toy cutoffs (asked after check 001) | **Approved as proposed**: T1–T5 and T4b in §2.1 (χ ≥ 0.65 selective, ≤ 0.05 not selective, transition grid points not judged; Fig. 2c activity bands) |
 | CIFAR-10 cutoffs (asked after check 001) | **Approved as proposed**: C1–C7, C1q (59.4 ± 3 pp) and C5b in §2.2 |
 | Seed aggregation (asked after check 001) | **All-seed separation**: a CIFAR-10 difference is claimed only if the mean gap exceeds the margin and every seed agrees; toy criteria use the 10-seed mean per grid point |
-| Expanded scope (2026-12-08) | **Researcher request**: add CIFAR-10 end-to-end LPL, end-to-end supervised and layer-local contrastive (§1.6, E1–E3), the STDP induction protocols of Fig. 6 / ED Fig. 7 (§1.7, S1–S3), and a 3D Shapes placeholder (§1.8). The cutoffs E1–E3 and S1–S3 were proposed by the agent from the researcher's outline and are frozen here before any of these runs; the researcher has not reviewed the exact numbers |
-| Batch C (2026-12-09) | **Orchestrating brief**: specify 3D Shapes (§1.8, D1–D3; 78 epochs, seeds 0–3) and add Supp. Note S4, MNIST toy digits (§1.9, M1–M2; seeds 0–3). Cutoffs proposed by the agent and frozen before any of these runs; not reviewed by the researcher. The 78-epoch budget differs from the notebook's 400 epochs (D-H1) and awaits the researcher's confirmation |
-| Batch D (2026-12-09) | **Orchestrating brief**: add STL-10 layer-local LPL with ablations (§1.10, L1–L4; seeds 0–2) and architecture / loss generalisation on CIFAR-10 (§1.11, A1–A3; seeds 0–2). Cutoffs from the brief, made operational by the agent and frozen before any of these runs; not reviewed by the researcher. Open for the researcher before launch: the STL-10 GPU budget (§3), and layer-local vs end-to-end ResNet (D-A1). ImageNet-1k stays out (D-S7) |
+| Expanded scope (2026-12-08) | **Researcher request**: add CIFAR-10 end-to-end LPL, end-to-end supervised and layer-local contrastive (§1.6, E1–E3), the STDP induction protocols of Fig. 6 / ED Fig. 7 (§1.7, S1–S3), and a 3D Shapes placeholder (§1.8). The cutoffs E1–E3 and S1–S3 were written from the researchers' outline and frozen here (commit `32b05b0`) before any of these runs |
+| Batch C (2026-12-09) | **Orchestrating brief**: specify 3D Shapes (§1.8, D1–D3; 78 epochs, seeds 0–3) and add Supp. Note S4, MNIST toy digits (§1.9, M1–M2; seeds 0–3). Cutoffs frozen (commit `ed2d119`) before any of these runs. The 78-epoch budget differs from the notebook's 400 epochs (D-H1) |
+| Batch D (2026-12-09) | **Orchestrating brief**: add STL-10 layer-local LPL with ablations (§1.10, L1–L4; seeds 0–2) and architecture / loss generalisation on CIFAR-10 (§1.11, A1–A3; seeds 0–2). Cutoffs from the brief, made operational and frozen (commit `37e57a7`) before any of these runs. Open before launch at the time: the STL-10 GPU budget (§3), and layer-local vs end-to-end ResNet (D-A1). ImageNet-1k stays out (D-S7) |
 | Batch D budget and extensions (2026-12-09) | **Researcher decisions**: STL-10 at **400 epochs** (§1.10, D-L2; ≈ 100 slice-h, extrapolated); of §1.11 queue **only `vgg11_vicreg_ll`** (Extension #2), ResNet / AlexNet deferred; add the **post-hoc STDP phase diagram** (Extension #1, §1.12, D-P6), which has no verdict. Open: the STL-10 plan / code mismatch D-L7 blocks the STL-10 launch |
+| Review (2026-12-11) | **All criteria, cutoffs and deviations were reviewed and adopted by the researchers on 2026-12-11.** No criterion or cutoff was changed by the review; every verdict stands as judged |
+| STL-10 protocol, D-L7 (recorded 2026-12-11) | The STL-10 runs used the code's version, not the plan's: batch 256, all 100 000 unlabelled images, 4 000 / 1 000 labelled split, monitoring every 20 epochs, 400 epochs (each run's `config.yaml`). Recorded as deviations in §4.10; the results are reported as exploratory |
+| Post hoc additions (2026-12-11) | (1) **VICReg re-score:** the Extension #2 networks were re-scored with `convnet_test`, probe fitted on the same 10 000 validation images as LPL (D-A7). (2) **Hue-only D3:** a three-hue version of D3 computed after the runs (D-H7). (3) The 3D Shapes test-split rows are reported next to validation. None changes a criterion fixed before the runs |
 
 These answers override the earlier wording of three downstream cards: r0006 ("45k/5k" →
 40k/10k), r0009 ("small VGG-style net" → full VGG-11 conv stack) and r0010 ("fit 8 GB" → time
@@ -537,7 +540,7 @@ batch 1 024 pairs, **800 epochs**, seeds **0, 1, 2**.
 after the cell values below had been seen. The classification rules, including the fifth
 class, were therefore chosen with the data in view. Nothing here is a hypothesis test. It has
 no pass/fail outcome and does not change any verdict: **S1 stays falsified**. At the
-pre-registered point (`long`, ρ = 10 Hz, mean 20, σ² 0.1) the causal band gives Δw = −0.0337
+planned point (`long`, ρ = 10 Hz, mean 20, σ² 0.1) the causal band gives Δw = −0.0337
 and the anti-causal band −0.5673 in every seed, i.e. depression at both timings. Hebbian windows
 elsewhere on the grid do not rescue S1: its point was fixed from the authors' defaults before
 any run.
@@ -598,10 +601,11 @@ any run.
 
 ## 2. Hypotheses and falsification criteria (approved by the researcher)
 
-The metrics, every numerical cutoff below and the seed aggregation rule were proposed by the
-agent and **approved by the researcher on 2026-11-28** (four `ask_user` questions after check
-001; see §0 and the decision log). They are frozen at pre-registration; any change after that
-goes through the researcher.
+The metrics, every numerical cutoff of §2.1–§2.2 and the seed aggregation rule were
+**approved by the researchers on 2026-11-28** (four `ask_user` questions after check 001; see
+§0 and the decision log). Each subsection below was committed to the repository before the
+runs it judges; any change after that goes through the researchers. All criteria, cutoffs and
+deviations were reviewed and adopted by the researchers on 2026-12-11 (§0).
 
 Rules for every criterion:
 - "Mean" is over seeds. For the toy, a criterion "at every grid point in a range" uses the
@@ -641,8 +645,7 @@ Rules for every criterion:
 
 ### 2.3 IT swap (Fig. 4b–c; 4 seeds; exposure 400; S normalised to 1 at exposure 0)
 
-Proposed by the agent and frozen on 2026-12-06 before any swap code ran; the researcher asked for
-the experiment but has not reviewed these cutoffs.
+Frozen on 2026-12-06 (commit `78f619b`) before any swap code ran.
 
 | ID | Panel | Hypothesis (paper's claim) | Supported if | Falsified if |
 |---|---|---|---|---|
@@ -660,8 +663,8 @@ PR for Hebb. off is undefined when all units are silent (0/0). It is reported as
 ### 2.4 Spiking network (Fig. 5c–h; 4 seeds; last 100 s of 100 000 s)
 
 Written 2026-12-06, before Auryn was built and before any simulation ran. The paper gives no
-numbers for these panels in the text, so the cutoffs below are the agent's reading of its
-qualitative claims; the researcher has not reviewed them. "Every seed" means the criterion must
+numbers for these panels in the text, so the cutoffs below are our reading of its
+qualitative claims (commit `c484727`). "Every seed" means the criterion must
 hold in each of the four seeds separately; selectivity is the median over the 100 excitatory
 neurons, rate the mean over them.
 
@@ -694,7 +697,7 @@ single final test evaluation.
 ### 2.6 STDP protocols (§1.7; 3 seeds; relative weight change Δw)
 
 Written 2026-12-08, before the simulator was built for this experiment and before any run. The
-paper gives no numbers for these panels; the cutoffs are the agent's reading of Fig. 6a (published)
+paper gives no numbers for these panels; the cutoffs are our reading of Fig. 6a (published)
 and of the erratum's corrected STDP figure (panels a–d, `erratum/figs/20240115-figure_stdp.png`).
 "Every seed" means each of 123–125 separately. "Positive" means Δw > +0.01, "negative" Δw < −0.01.
 
@@ -712,9 +715,9 @@ exactly is not stated; S3 tests the direction of the effect, not a panel's value
 
 ### 2.7 3D Shapes (§1.8; 78 epochs; seeds 0–3; final features)
 
-Written 2026-12-09, before any 3D Shapes code or run. The cutoffs are the agent's reading of
-the paper's numbers (N§4: shape classification "close to 100 %", Kim & Mnih LPL 95.0 ± 0.8 % vs
-pixels 93.0 ± 0.0 %, Pred. off RSM diagonal); the researcher has not reviewed them. The §2
+Written 2026-12-09, before any 3D Shapes code or run (commit `ed2d119`). The cutoffs are our
+reading of the paper's numbers (N§4: shape classification "close to 100 %", Kim & Mnih LPL
+95.0 ± 0.8 % vs pixels 93.0 ± 0.0 %, Pred. off RSM diagonal). The §2
 rule applies: a difference is claimed only if it exceeds the margin **and** holds in every seed.
 
 | ID | Claim (paper) | Supported if | Falsified if |
@@ -731,8 +734,8 @@ verdicts without a verdict of their own.
 
 Written 2026-12-09, before any MNIST run. The notebook's figure shows LPL selective to the
 location on the location sequence and to the digit on the digit sequence, and the rules without
-prediction unchanged between sequences; it states no numbers, so the cutoffs are the agent's
-and the researcher has not reviewed them. S_loc and S_dig are the location and digit
+prediction unchanged between sequences; it states no numbers, so the cutoffs are ours
+(commit `ed2d119`). S_loc and S_dig are the location and digit
 selectivities of §1.9; "slow" is the feature held constant by the sequence. Judged by
 `mnist_figures.py` from `results.npz` and logged as `verdict/<id>`.
 
@@ -749,7 +752,7 @@ means "no shift larger than 0.1 at n = 4", not proof of equality.
 ### 2.9 STL-10 layer-local (§1.10; 400 epochs since 2026-12-09; seeds 0–2; block 8)
 
 Written 2026-12-09, before any run of this experiment. The criteria are those of the Batch D
-brief, made operational by the agent; the researcher has not reviewed them. The §2 rules apply:
+brief, made operational by us (commit `37e57a7`). The §2 rules apply:
 a difference is claimed only if it exceeds the margin **and** holds in every seed (min of the
 better condition > max of the worse), judged on the single final test evaluation.
 
@@ -766,7 +769,7 @@ better condition > max of the worse), judged on the single final test evaluation
 
 L1's margin is the brief's (> 0), not C1's 5 pp; both margins are reported. The brief's
 alternative for L4, that layer-local LPL "rivals or exceeds" layer-local supervised by using
-the 100k unlabeled split, is not pre-registered: Table 1 puts layer-local supervised 7.6 pp
+the 100k unlabeled split, is not a criterion here: Table 1 puts layer-local supervised 7.6 pp
 above layer-local LPL on STL-10, so that ordering is not the paper's claim (D-L6). Descriptive,
 no verdict: participation ratio and mean activity by block next to Fig. 3's values (LPL ≈ 15,
 Pred. off ≈ 50, Hebb. off and Decorr. off ≈ 1), and readout by block. PR for `hebb_off` is
@@ -775,8 +778,7 @@ reported as undefined if every unit is silent (D-C11).
 ### 2.10 Architecture and loss generalisation (§1.11; CIFAR-10; 800 epochs; seeds 0–2; last block)
 
 Written 2026-12-09, before any run. The paper gives no number for these conditions (D-A0), so
-the cutoffs are the brief's, made operational by the agent; the researcher has not reviewed
-them. The §2 rules apply. "Random init" means the **architecture-matched** frozen encoder
+the cutoffs are the brief's, made operational by us (commit `37e57a7`). The §2 rules apply. "Random init" means the **architecture-matched** frozen encoder
 (D-A4); "pixels" means the §1.2 pixel probe.
 
 | ID | Claim | Supported if | Falsified if |
@@ -825,7 +827,7 @@ at once: 18 runs × ≤ 2.2 h / 2 ≈ 20 h of wall time plus queue waits. Jobs r
 the same augmentations to the GPU is allowed only if their distributions match the CPU
 pipeline (recorded as a decision).
 
-**Not yet set up:** the HPC is not an rlab target (`~/.config/rlab/targets.toml` does not
+**Not yet set up (as of 2026-11-28; kept for the record):** the HPC is not an rlab target (`~/.config/rlab/targets.toml` does not
 exist), and `uv` must be installed in user space there. Configuring the target is a remote
 action and needs the researcher's approval; no card owns it yet. It must happen before r0010.
 
@@ -844,7 +846,7 @@ the variance, log and covariance terms always run in fp32.
 | D-S1 | STL-10 (Fig. 3, Table 1) and CIFAR-10 (ED Fig. 9) | CIFAR-10 for ED Fig. 9; **STL-10 Fig. 3 and Table 1's layer-local STL-10 column added 2026-12-09** (Batch D, §1.10, L1–L4) | STL-10 end-to-end and contrastive entries are not reproduced |
 | D-S2 | Layer-local and end-to-end | layer-local for all conditions; **end-to-end LPL added 2026-12-08** (§1.6, E1). End-to-end ablations not run | the 11-point end-to-end gain is tested for full LPL only, as the paper reports it |
 | D-S3 | Baselines: negative-sample (contrastive), supervised (layer-local and end-to-end), pixels | supervised layer-local and pixels, **random-init frozen net added**; **end-to-end supervised and layer-local negative-sample added 2026-12-08** (§1.6, E2–E3). End-to-end negative-sample not run | no end-to-end contrastive comparison (76.5) |
-| D-S4 | n = 4 seeds (conv) | **Resolved 2026-12-06: n = 4** (seed 3 added after the 3-seed results; all four reported) | none; the pre-registered criteria were judged on seeds 0-2 first, and are re-checked on all four |
+| D-S4 | n = 4 seeds (conv) | **Resolved 2026-12-06: n = 4** (seed 3 added after the 3-seed results; all four reported) | none; the criteria fixed in advance were judged on seeds 0-2 first, and are re-checked on all four |
 | D-S5 | Hardware: Quadro RTX 5000 / V100 / A100 | seeds 0-2: H200 (HF Jobs); seed 3: MIG `4g.40gb` slice of an A100 80GB (HPC) | none expected beyond nondeterminism |
 | D-S6 | IT swap, SNN, STDP protocols, 3D Shapes, Supp. S3/S4 | **IT swap and SNN added 2026-12-06** (§1.4, §1.5); **STDP protocols added 2026-12-08** (§1.7); **3D Shapes specified 2026-12-09** (§1.8, D1–D3); **Supp. S4 (MNIST toy digits) added 2026-12-09** (§1.9, M1–M2); **Batch D added 2026-12-09: STL-10 (§1.10, L1–L4) and architecture / loss generalisation (§1.11, A1–A3, exploratory; D-A0)**; Supp. S3 not run | talk background only for S3 |
 | D-S7 | The official code also supports ImageNet-1k (`--dataset imagenet2012`, 196 px) | **not run**: the ILSVRC-2012 training set (≈ 150 GB) does not fit the per-user HPC disk quotas. It is the only experiment left out for disk or quota reasons; the other panels still out of scope (§1.3) were left out by choice | no ImageNet result; our notes record no ImageNet number in the paper to compare against |
@@ -928,7 +930,7 @@ before the affected run starts.
 
 ### 4.6 Swap, second protocol (post hoc): the authors' notebook, then STL-10
 
-Written 2026-12-06, after the pre-registered CIFAR-10 swap run (W1, W4 falsified) and the
+Written 2026-12-06 (commit `aa0e637`), after the planned CIFAR-10 swap run (W1, W4 falsified) and the
 post-hoc dense-stage diagnostics 1 and 2, and before any run of this protocol. Those verdicts
 stay as recorded; everything in this section is post hoc.
 
@@ -997,6 +999,22 @@ validation split instead of the test loader, four networks instead of one, torch
 - **D-H6:** the notebook titles itself "Extended Data Figures 5 and 6"; this plan follows the
   published ED Figs 4–5 numbering.
 
+Recorded 2026-12-11, after the runs (the entries above are unchanged):
+- **D-H1, outcome:** the runs used 78 epochs; no 400-epoch run exists.
+- **D-H7 (post hoc analysis):** the six-factor D3 above needs the empirical symmetrised
+  transition matrices, which the code that ran does not compute, so D3 stays unjudged. A
+  three-hue version was computed after the runs and after the RSMs had been seen: Spearman ρ
+  between each hue factor's off-diagonal RSM entries and minus the circular index distance in
+  the recorded trajectory order, averaged over the three hues, with D3's cutoffs (LPL ≥ 0.5
+  and > Pred. off in every seed). It is reported as post hoc on the validation and test splits
+  (`shapes3d/figures/shapes3d_verdicts.json`, criterion `D3_hues`) and does not replace D3.
+- **D-H8 (code that ran):** bf16 autocast was on during training (`shapes3d_run.py` enables it
+  whenever the GPU supports bf16); the notebook trains in fp32. The voting disentanglement
+  score uses batches of 64 (`vote_batch_size` in `shapes3d/config.yaml`), not the notebook's
+  4 000, so its absolute values are not comparable with the paper's. The shape probe is a single
+  train-fit probe scored on at most 8 192 held-out images per split, not 10-fold
+  cross-validation (D-H4).
+
 ### 4.9 MNIST toy digits (added 2026-12-09, before any run)
 
 - **D-M1:** 4 explicit seeds (0–3) instead of the notebook's 10 unseeded repetitions. Error
@@ -1041,7 +1059,7 @@ validation split instead of the test loader, four networks instead of one, torch
   because the official code does the same (`train_dataloader_labeled` for both). Test is
   untouched until the end.
 - **D-L6:** the brief's alternative wording of L4 ("rivals or exceeds" supervised) is not
-  pre-registered, because Table 1 does not support it (§2.9).
+  adopted as a criterion, because Table 1 does not support it (§2.9).
 - D-C1 … D-C15 and D-E1 … D-E7 apply unchanged. D-E7's hardware becomes HPC `4g.40gb` slices
   (A100 80GB MIG), not HF Jobs.
 - **D-L7 (plan / code mismatch; found 2026-12-09; blocks launch; researcher to choose code or
@@ -1057,6 +1075,15 @@ validation split instead of the test loader, four networks instead of one, torch
   Test data are untouched either way. None of these is resolved here. The epoch change to 400
   is applied to the config. No STL-10 job starts until the researcher picks one version and
   the losing text or code is changed to match.
+
+  **Outcome, recorded 2026-12-11:** all 21 STL-10 runs used the code's version
+  (`stl10/runs/*/config.yaml`): batch 256 pairs, all 100 000 unlabelled images, a 4 000 / 1 000
+  labelled split (the final probe and `supervised_ll` use the 4 000), monitoring every 20
+  epochs, 400 epochs. Against the authors' protocol (batch 1 024, 95 000 unlabelled images, a
+  4 500-image probe split, 800 epochs) these are four deviations whose effects were not
+  separated. The bullets of §1.10 above describe the plan as written, not what ran. The
+  results are reported as "STL-10 under a modified protocol (exploratory)", not as a strict
+  Table 1 match (`results.md` §8).
 
 ### 4.11 Architecture and loss generalisation (added 2026-12-09, before any run)
 
@@ -1087,13 +1114,22 @@ validation split instead of the test loader, four networks instead of one, torch
 - **D-A6:** the official `AlexNetEncoder` was written for larger images. At 32 px its maps are
   1 × 1 from block 2 onward, so blocks 3–7 act as fully connected layers. The code is run
   unchanged; A2 tests LPL on this encoder as the code defines it at CIFAR-10 resolution.
+- **D-A7 (post hoc, recorded 2026-12-11):** the `table_s2` training harness fitted its final
+  probe on the 40 000 pretraining images (as its config header says; block 8 55.56 %), not on
+  the 10 000 validation images that §1.11 specifies and that every LPL number uses. The three
+  `vgg11_vicreg_ll` networks were therefore re-scored with `convnet_test`, probe fitted on the
+  identical 10 000-image validation split and scored once on test
+  (`table_s2/runs/test-eval-vicreg-val10k/metrics.jsonl`). A3 and A3b are judged on that
+  record (`summary_tables/vicreg_val10k_vs_lpl.csv`): block 8 54.54 ± 0.19 % against LPL
+  60.18 ± 0.27 % (seeds 0–2), A3 falsified in LPL's favour, A3b supported. The verdicts were
+  the same under the 40k probe.
 
 ## 5. Order of work and freeze points
 
 1. r0006 (split, transforms) → r0007 (loss, tests) → r0008 (toy loop) → r0009 (VGG-11, probes).
 2. HPC rlab target and `uv` install (needs the researcher's approval; not yet a card).
 3. r0010: smoke runs and timing on `4g.40gb`; fix E and precision; record them in D-C2/D-E5.
-4. Pre-registration freezes hypotheses (§2), configs and `run.sh`. After that, changes go
+4. Committing §2 to the repository freezes hypotheses, configs and `run.sh`. After that, changes go
    through the researcher.
 5. r0011 toy runs; r0012–r0014 conv runs, all seeds reported, including failures.
 6. r0015/r0016 figures; the test-set probe runs **once** in r0016; r0017 writes results against

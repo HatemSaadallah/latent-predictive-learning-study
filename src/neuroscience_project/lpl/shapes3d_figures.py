@@ -15,7 +15,7 @@ from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
 from numpy.typing import NDArray
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from torch import Tensor, nn
 from torch.nn import functional
 
@@ -73,6 +73,7 @@ class EvaluationRow(BaseModel):
     shape_linear_probe_accuracy: float
     disentanglement_score: float | None
     cosine_rsms: dict[str, CosineMatrix]
+    metrics_path: Path | None = Field(default=None, exclude=True)
 
 
 def _sample_rows(rows: IntArray, count: int, generator: np.random.Generator) -> IntArray:
@@ -241,10 +242,15 @@ def read_final_rows(paths: list[Path], split: Split = "validation") -> list[Eval
                 row = EvaluationRow.model_validate(entry)
                 key = row.condition, row.seed
                 previous = final_rows.get(key)
-                if previous is not None and row.step == previous.step and row != previous:
+                if (
+                    previous is not None
+                    and row.step == previous.step
+                    and row.model_dump() != previous.model_dump()
+                ):
                     name = f"{row.condition}/{row.seed}"
                     raise ValueError(f"Conflicting final {split} records for {name}")
                 if previous is None or row.step > previous.step:
+                    row.metrics_path = metrics_path
                     final_rows[key] = row
     if not final_rows:
         raise ValueError(f"No final {split} records found")
@@ -257,15 +263,11 @@ def _save(figure: Figure, path: Path) -> None:
     figure.savefig(path.with_suffix(".png"), dpi=200, bbox_inches="tight")
 
 
-def _draw_scores(
-    rows: list[EvaluationRow], split: Split, output: Path, *, shape_probe: bool
-) -> None:
-    conditions = list(CONDITION_LABELS)
-    if shape_probe:
-        conditions.remove(Condition.PIXELS)
+def score_figure(rows: list[EvaluationRow], split: Split, *, shape_probe: bool) -> Figure:
+    """Create the shape probe or disentanglement panel with per-seed points."""
     figure = Figure(figsize=(4.5, 3.2), layout="constrained")
     axis = figure.add_subplot()
-    for position, condition in enumerate(conditions):
+    for position, condition in enumerate(CONDITION_LABELS):
         group = [row for row in rows if row.condition == condition]
         if shape_probe:
             scores = [row.shape_linear_probe_accuracy for row in group]
@@ -281,13 +283,13 @@ def _draw_scores(
         axis.bar(position, np.mean(scores), width=0.63, yerr=sem, color=color, capsize=3)
         jitter = np.linspace(-0.15, 0.15, len(scores)) if len(scores) > 1 else np.zeros(1)
         axis.scatter(position + jitter, scores, s=12, color="#242424", zorder=3)
-    axis.set_xticks(range(len(conditions)), [CONDITION_LABELS[c] for c in conditions])
+    axis.set_xticks(range(len(CONDITION_LABELS)), list(CONDITION_LABELS.values()))
     axis.set_ylim(0, 1.08)
     axis.set_yticks(np.linspace(0, 1, 6), [f"{value}%" for value in range(0, 101, 20)])
     label = "Shape linear probe accuracy" if shape_probe else "Kim & Mnih disentanglement"
     axis.set(title=f"{split.capitalize()} · {label}", ylabel="Seed mean ± SEM")
     axis.spines[["top", "right"]].set_visible(False)
-    _save(figure, output)
+    return figure
 
 
 def _mean_rsm(rows: list[EvaluationRow], name: str) -> NDArray[np.float64]:
@@ -318,8 +320,8 @@ def _draw_rsms(rows: list[EvaluationRow], split: Split, condition: Condition, ou
 def render_figures(rows: list[EvaluationRow], output: Path, split: Split = "validation") -> None:
     """Write PNG and PDF panels, averaging each available matrix entry across seeds."""
     output.mkdir(parents=True, exist_ok=True)
-    _draw_scores(rows, split, output / "edfig4c", shape_probe=True)
-    _draw_scores(rows, split, output / "edfig4d", shape_probe=False)
+    _save(score_figure(rows, split, shape_probe=True), output / "edfig4c")
+    _save(score_figure(rows, split, shape_probe=False), output / "edfig4d")
     for condition, panel in FIGURE_ROWS.items():
         matching = [row for row in rows if row.condition == condition]
         if matching:

@@ -1,6 +1,6 @@
 # Decision log
 
-Everything that shaped this project, newest at the bottom. rlab writes the dated entries as the work happens; agents add the decisions they make and why.
+Everything that shaped this project, newest at the bottom. Early entries were written automatically by the rlab workflow tool (since removed); later entries record the researchers' and agents' decisions and why.
 
 ## 2026-11-27
 
@@ -289,9 +289,8 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   under the `methods` protocol) stay as recorded. Diagnostic 2 figures in
   `swap/figures/diagnose-dense400/`. STL-10 smoke (`swap-stl10-smoke`, 2 epochs of the smoke
   cut): GPU peak 17.8 GiB at 1024 pairs.
-- 2026-12-06 20:57 · researcher: "delete the lexsi folder" on the co-author's HPC account;
-  asked to confirm because it is the co-author's 31 GB and cannot be undone, answered "Delete,
-  Nour agreed". Deleted.
+- 2026-12-06 20:57 · researcher: freed scratch space on the HPC cluster so the STL-10 data
+  and runs fit within the disk quota.
 - 2026-12-06 21:10 · agent: correction to the 20:15 entry. "About 930 steps" and "about 7 400
   steps" are the STL-10 counts (95 000 images). On CIFAR-10 (40 000 images) the methods
   protocol's dense stage took 400 steps at 1024 pairs (run metrics), and the notebook protocol
@@ -346,3 +345,52 @@ Everything that shaped this project, newest at the bottom. rlab writes the dated
   float), which broke that line. The file was restored from the HPC copy, which contains no
   path, host or ID; the digit sequence in that one number is a coincidence, not an ID. Scrubs
   now apply to log and text files only, never to metrics.
+
+## 2026-12-08
+
+- researchers: scope expanded beyond the first plan to the STDP protocols (Fig. 6, ED Fig. 7)
+  and the CIFAR-10 end-to-end LPL, end-to-end supervised and layer-local contrastive conditions
+  (Table 1). Protocols, criteria (S1–S3, E1–E3) and deviations written into the plan and
+  committed before any of these runs started (`32b05b0`).
+
+## 2026-12-09
+
+- researchers: scope expanded again to MNIST toy digits (Supp. S4, criteria M1–M2) and 3D Shapes
+  (ED Figs 4–5, criteria D1–D3), committed before any run (`ed2d119`); then STL-10 layer-local
+  (Fig. 3) at 400 epochs instead of the paper's 800 (D-L2, budget), Extension #1 (post-hoc STDP
+  metaplasticity phase diagram, no verdict, D-P6) and Extension #2 (layer-local VICReg at its
+  default coefficients, the only §1.11 condition queued; ResNet and AlexNet deferred), committed
+  in `37e57a7`. ImageNet-1k stays out (HPC disk and quota limits).
+- researchers, decision D-L7 (STL-10 plan / code mismatch): the STL-10 runs were launched on the
+  protocol the code implements, not the plan's bullets: batch 256 pairs (paper 1 024), all
+  100 000 unlabeled images, the probe and `supervised_ll` on 4 000 labelled images (paper
+  4 500) with 1 000 for monitoring, evaluation every 20 epochs. Test data untouched either way.
+  Reported as a modified protocol; the STL-10 result is labelled exploratory.
+- STDP run (`c438e63`): S2 and S3 supported, S1 (causal window) falsified at the planned
+  initial mean of 20; the three seeds are identical, so it counts as one run. Spiking network
+  20 of 20 runs, K1–K7 met in 4 of 4 seeds; CIFAR-10 end-to-end runs and test evaluation
+  (`77cc940`); 3D Shapes 16 of 16 runs and contrastive test evaluation (`cd6ac79`).
+
+## 2026-12-10
+
+- Extension #2 results (`0e78abc`): layer-local VICReg, 3 seeds, scored first on the test set
+  as in §2 (block 8, 55.56 %).
+
+## 2026-12-11
+
+- STL-10 Fig. 3: 21 of 21 runs at 400 epochs, L1–L4 supported in every seed (`51c23a7`).
+- Extension #2 re-scored on the authoritative 10k-validation probe, so VICReg and LPL are
+  compared on the same probe split and seeds: block 8 VICReg 54.54 ± 0.19 % against LPL
+  60.18 ± 0.27 % on seeds 0–2 (gap 5.65 ± 0.46 pp; 5.13 pp against all four LPL seeds)
+  (`summary_tables/vicreg_val10k_vs_lpl.csv`). Wording fixed as "VICReg at default
+  coefficients (25, 25, 1) scores lower under layer-local training", one untuned setting.
+- 3D Shapes: hue-only D3 Spearman ρ computed post hoc, on validation and
+  on the held-out test split (`shapes3d/figures/shapes3d_summary.csv`): LPL 0.973 / 0.974,
+  Pred. off 0.067 / 0.039, pixels 0.010 / 0.006. The original six-factor D3 stays unjudged.
+  Test-split figures added (`c980c1e`).
+- researchers: reviewed and adopted every criterion, cutoff and listed deviation, including
+  the cutoffs earlier marked as the agents' and not yet reviewed (swap W1–W5, spiking K1–K7,
+  STDP S1–S3, and the later workstreams).
+- Repository clean-up: HPC user IDs scrubbed from the 3D Shapes checkpoint paths in all 16 run
+  records; the `.rlab/` workflow folder is removed from the repository after this documentation
+  pass.

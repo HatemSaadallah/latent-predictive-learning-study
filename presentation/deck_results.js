@@ -1,7 +1,9 @@
-// Section C (our reproduction), section D (wrap-up), backup slides and references.
-// Every number of ours comes from build_deck's loaders (recorded CSVs and run configs); the
-// paper's values come from build_deck's PAPER. Main slides: one hero figure, one takeaway line.
+// Section C (our reproduction: four core pillars), section D (wrap-up), backup slides and
+// references. Every number of ours comes from build_deck's loaders or the loaders below
+// (recorded CSVs, verdict files, test records and run metrics); the paper's values come from
+// build_deck's PAPER and PAPER_MORE below. Main slides: one hero figure, one takeaway line.
 "use strict";
+const fs = require("fs");
 const path = require("path");
 const D = require("./build_deck");
 
@@ -29,9 +31,232 @@ function zebra(rows) {
   });
   return rows;
 }
+
+// Paper values used only by the later workstreams, quoted (not ours). Sources: Table 1 (CIFAR-10
+// end-to-end supervised; STL-10 layer-local LPL and supervised, pixels), the Fig. 3 text (STL-10
+// Pred. off), N§4 (3D Shapes Kim & Mnih scores); research/papers/halvagal-zenke-2023-notes.md.
+const PAPER_MORE = {
+  supE2e: "87.1",
+  supE2eSem: "0.2",
+  stl10Lpl: "63.2",
+  stl10LplSem: "0.3",
+  stl10Sup: "70.8 ± 0.3",
+  stl10Pred: "27.0 ± 0.2",
+  stl10Pix: "31.6",
+  stl10Batch: "1 024",
+  stl10Epochs: "800",
+  shapesKmLpl: "95.0 ± 0.8 %",
+  shapesKmPix: "93.0 %",
+  // ED Fig. 9c, Pred. off block-8 dimensionality, read by eye.
+  dimPred: "27",
+};
+// The saved output of the authors' notebook "3 - Deep nets.ipynb" (dimensionality cell,
+// CIFAR-10, one run, log axis), read by eye; results.md §2.5. Not ours and not the paper's figure.
+const NOTEBOOK_PR = { lpl: "34", pred: "23" };
+
+// ---------- recorded files of the later workstreams ----------
+const EXPERIMENTS = path.join(__dirname, "..", "research", "experiments");
+const CONV_RUNS = path.join(EXPERIMENTS, "convnet", "runs");
+const SUMMARY_TABLES = path.join(EXPERIMENTS, "summary_tables");
+
+function requireFile(file, writer) {
+  if (!fs.existsSync(file)) throw new Error(`missing recorded file ${file} (written by ${writer})`);
+  return file;
+}
+
+function readJsonl(file) {
+  return fs.readFileSync(file, "utf8").split(/\r?\n/).filter((line) => line.trim())
+    .map((line) => JSON.parse(line));
+}
+
+// Mean, s.d. and s.e.m. over seeds, one value per seed.
+function seedStats(values) {
+  const n = values.length;
+  if (n < 2) throw new Error(`need at least two seeds, got ${n}`);
+  const mean = values.reduce((sum, v) => sum + v, 0) / n;
+  const sd = Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (n - 1));
+  return { mean, sd, sem: sd / Math.sqrt(n), min: Math.min(...values), max: Math.max(...values), n };
+}
+
+// Block-8 test readout of one condition from a single test-evaluation record.
+function testBlock8(record, condition, seeds = null) {
+  const rows = readJsonl(path.join(CONV_RUNS, record, "metrics.jsonl"))
+    .filter((row) => row.condition === condition && (seeds === null || seeds.includes(row.seed)));
+  if (rows.length === 0) throw new Error(`no ${condition} rows in ${record}`);
+  return seedStats(rows.map((row) => row["test/probe_acc_l8"]));
+}
+const TABLE1 = {
+  lplE2e: testBlock8("test-eval-e2e", "lpl_e2e"),
+  supE2e: testBlock8("test-eval-e2e", "supervised_e2e"),
+  contrastive: testBlock8("test-eval-contrastive", "contrastive"),
+  // A3's frozen reference: layer-local LPL, seeds 0-2 (reproduction-plan.md §1.11, D-A5).
+  lplSeeds012: testBlock8("test-eval", "lpl", [0, 1, 2]),
+};
+
+// Table 1 rows of slide 16, from the summary table, checked against the raw test records.
+function loadTable1Summary() {
+  const file = requireFile(path.join(SUMMARY_TABLES, "e2e_contrastive_summary.csv"),
+    "the summary-table script");
+  const byCondition = Object.fromEntries(D.readCsv(file).map((row) => [row.condition, row]));
+  const at = (condition) => {
+    const row = byCondition[condition];
+    if (!row) throw new Error(`no ${condition} row in ${file}`);
+    return { mean: +row.mean_pct, sem: +row.sem_pct, n: +row.n_seeds };
+  };
+  const rows = {
+    lpl: at("lpl"), lplE2e: at("lpl_e2e"), contrastive: at("contrastive"), supE2e: at("supervised_e2e"),
+  };
+  const raw = { lpl: N.lpl, lplE2e: TABLE1.lplE2e, contrastive: TABLE1.contrastive, supE2e: TABLE1.supE2e };
+  for (const [key, row] of Object.entries(rows)) {
+    if (Math.abs(row.mean - 100 * raw[key].mean) > 0.01) {
+      throw new Error(`${file}: ${key} ${row.mean} disagrees with the test record (${100 * raw[key].mean})`);
+    }
+  }
+  return rows;
+}
+const T1 = loadTable1Summary();
+
+// Extension #2, the apples-to-apples numbers: VICReg's probe fitted on the same 10k validation
+// images as LPL's, scored on the 10k test images (test-eval-vicreg-val10k), next to LPL.
+function loadVicregVal10k() {
+  const record = requireFile(path.join(EXPERIMENTS, "table_s2", "runs", "test-eval-vicreg-val10k",
+    "metrics.jsonl"), "the VICReg val-10k test evaluation");
+  const rows = readJsonl(record).filter((row) => row.condition === "vgg11_vicreg_ll" &&
+    row.probe_fit_split === "val_10k");
+  const stats = seedStats(rows.map((row) => row["test/probe_acc_l8"]));
+  const file = requireFile(path.join(SUMMARY_TABLES, "vicreg_val10k_vs_lpl.csv"), "the summary-table script");
+  const byBlock = Object.fromEntries(D.readCsv(file).map((row) => [row.block, row]));
+  const l8 = byBlock.L8;
+  if (!l8) throw new Error(`no L8 row in ${file}`);
+  if (Math.abs(+l8.vicreg_mean_n3_pct - 100 * stats.mean) > 0.01) {
+    throw new Error(`${file} disagrees with ${record} on VICReg block 8`);
+  }
+  if (Math.abs(+l8.lpl_mean_n3_pct - 100 * TABLE1.lplSeeds012.mean) > 0.01) {
+    throw new Error(`${file} disagrees with test-eval on LPL seeds 0-2`);
+  }
+  const seeds = [0, 1, 2].map((s) => ({
+    seed: s, vicreg: +l8[`vicreg_s${s}_pct`], lpl: +l8[`lpl_s${s}_pct`], gap: +l8[`lpl_minus_vicreg_s${s}_pp`],
+  }));
+  const peak = Object.values(byBlock).reduce((best, row) =>
+    (+row.vicreg_mean_n3_pct > +best.vicreg_mean_n3_pct ? row : best));
+  return {
+    stats, seeds, vicregPct: +l8.vicreg_mean_n3_pct, lplPct: +l8.lpl_mean_n3_pct,
+    gapPp: +l8.lpl_minus_vicreg_mean_pp, peakBlock: peak.block, peakPct: +peak.vicreg_mean_n3_pct,
+  };
+}
+const VIC10K = loadVicregVal10k();
+const VIC = VIC10K.stats;
+const VIC_FIGURE = requireFile(path.join(EXPERIMENTS, "table_s2", "figures", "vicreg_vs_lpl.png"),
+  "table_s2_figures.py");
+
+// The first VICReg harness fitted its probe on the 40k training images; kept only for backup
+// B10, which says it was superseded by the identical 10k probe above.
+function loadVicregTrain40k() {
+  const runs = path.join(EXPERIMENTS, "table_s2", "runs");
+  const rows = fs.readdirSync(runs)
+    .map((dir) => path.join(runs, dir, "metrics.jsonl"))
+    .filter((file) => fs.existsSync(file))
+    .flatMap(readJsonl)
+    .filter((row) => row.phase === "test" && row.condition === "vgg11_vicreg_ll");
+  return seedStats(rows.map((row) => row["test/probe_acc_l8"]));
+}
+const VIC40K = loadVicregTrain40k();
+
+// STL-10 Fig. 3: aggregates and verdicts written by stl10_ablation_figures.py.
+function loadStl10() {
+  const figures = path.join(EXPERIMENTS, "stl10", "figures");
+  const table = {};
+  for (const row of D.readCsv(path.join(figures, "summary.csv"))) {
+    table[`${row.condition}|${row.block}|${row.metric}`] = row;
+  }
+  const at = (condition, metric, block = "8") => {
+    const row = table[`${condition}|${block}|${metric}`];
+    if (!row || row.mean === "") throw new Error(`no STL-10 ${metric} for ${condition} block ${block}`);
+    return { mean: +row.mean, sem: +row.sem, n: +row.n };
+  };
+  const verdicts = JSON.parse(fs.readFileSync(path.join(figures, "verdicts.json"), "utf8")).verdicts;
+  return {
+    at, figure: requireFile(path.join(figures, "stl10_summary.png"), "stl10_ablation_figures.py"),
+    supported: verdicts.filter((row) => row.status === "supported").length, total: verdicts.length,
+  };
+}
+const STL = loadStl10();
+const stlAcc = (condition, block) => STL.at(condition, "probe_acc", block);
+
+// The STL-10 protocol as run (frozen config), so backups B7 and B13 state it from the file.
+function loadStl10Protocol() {
+  const config = fs.readFileSync(path.join(EXPERIMENTS, "stl10", "config.yaml"), "utf8");
+  const value = (key) => {
+    const match = new RegExp(`^${key}:\\s*(\\S+)`, "m").exec(config);
+    if (!match) throw new Error(`no ${key} in stl10/config.yaml`);
+    return match[1];
+  };
+  return { batch: value("batch_size"), epochs: value("epochs") };
+}
+const STL_PROTOCOL = loadStl10Protocol();
+
+// 3D Shapes: validation and test rows of every run, with the hue-only rank correlations,
+// as written to shapes3d_summary.csv; cross-checked against shapes3d_val_test.csv.
+function loadShapes() {
+  const file = requireFile(path.join(EXPERIMENTS, "shapes3d", "figures", "shapes3d_summary.csv"),
+    "shapes3d_figures.py");
+  const rows = D.readCsv(file);
+  const stat = (split, condition, key) => {
+    const picked = rows.filter((row) => row.split === split && row.condition === condition);
+    if (picked.length === 0) throw new Error(`no 3D Shapes ${split} rows for ${condition} in ${file}`);
+    return seedStats(picked.map((row) => +row[key]));
+  };
+  const check = requireFile(path.join(SUMMARY_TABLES, "shapes3d_val_test.csv"), "the summary-table script");
+  for (const row of D.readCsv(check)) {
+    if (Math.abs(stat(row.split, row.condition, "shape_linear_probe_accuracy").mean - +row.shape_mean) > 1e-4) {
+      throw new Error(`${check} disagrees with ${file} for ${row.split} ${row.condition}`);
+    }
+  }
+  return {
+    runs: rows.filter((row) => row.split === "validation").length,
+    shape: (condition, split = "validation") => stat(split, condition, "shape_linear_probe_accuracy"),
+    km: (condition, split = "validation") => stat(split, condition, "disentanglement_score"),
+    hueRho: (condition, split = "validation") => stat(split, condition, "mean_hue_rho"),
+  };
+}
+const SHAPES = loadShapes();
+const SHAPES_FIGURES = path.join(EXPERIMENTS, "shapes3d", "figures");
+
+// MNIST toy digits (Supp. S4): verdicts written by mnist_figures.py.
+const MNIST_RUN = path.join(EXPERIMENTS, "mnist", "runs", "mnist-s4-815120");
+const MNIST_VERDICTS = JSON.parse(fs.readFileSync(path.join(MNIST_RUN, "verdicts.json"), "utf8"));
+const MNIST_SUPPORTED = MNIST_VERDICTS.filter((row) => row.verdict === "supported").length;
+
+// Extension #1: regime counts, and where the causal band changes sign on S1's σ² slice.
+function loadPhase() {
+  const cells = D.readCsv(path.join(D.STDP, "stdp_phase_diagram.csv"));
+  const s1 = JSON.parse(fs.readFileSync(path.join(path.dirname(D.STDP), "config.resolved.json"), "utf8"))
+    .analysis.s1;
+  const count = (regime) => cells.filter((cell) => cell.regime === regime).length;
+  const slice = cells.filter((cell) => +cell.initial_sigma2 === s1.initial_sigma2)
+    .sort((a, b) => +a.initial_mean - +b.initial_mean);
+  const flip = slice.findIndex((cell) => +cell.dw_causal_band < 0);
+  if (flip < 1) throw new Error("the causal band does not change sign on the S1 slice");
+  const topSigma2 = Math.max(...cells.map((cell) => +cell.initial_sigma2));
+  const topRow = cells.filter((cell) => +cell.initial_sigma2 === topSigma2);
+  const regimeOnSlice = (mean) => {
+    const cell = slice.find((c) => +c.initial_mean === mean);
+    if (!cell) throw new Error(`no phase cell at initial mean ${mean} on the S1 slice`);
+    return cell.regime;
+  };
+  return {
+    cells: cells.length, hebbian: count("CLASSIC_HEBBIAN"), ltp: count("ALL_LTP"),
+    ltd: count("ALL_LTD"), anti: count("ANTI_HEBBIAN"),
+    lastPositive: +slice[flip - 1].initial_mean, firstNegative: +slice[flip].initial_mean,
+    topSigma2, topRowAllAnti: topRow.every((cell) => cell.regime === "ANTI_HEBBIAN"),
+    regimeOnSlice,
+  };
+}
+const PHASE = loadPhase();
+
 // Fig. 5 spiking network: the K1-K7 verdicts and the per-condition aggregates over seeds, as
 // written by spiking_figures.py.
-const SPIKING_FIGURES = path.join(__dirname, "..", "research", "experiments", "spiking", "figures");
+const SPIKING_FIGURES = path.join(EXPERIMENTS, "spiking", "figures");
 function loadSpiking() {
   const verdicts = D.readCsv(path.join(SPIKING_FIGURES, "spiking_verdicts.csv"));
   const table = {};
@@ -51,59 +276,103 @@ function loadSpiking() {
   };
 }
 const SPK = loadSpiking();
-// The spiking slides say every run finished and every criterion held in every seed.
-if (SPIKES.done !== SPIKES.planned || SPK.supported !== SPK.total) {
-  throw new Error("Fig. 5 runs or K1-K7 verdicts changed: rewrite the spiking slides before building");
-}
 
-// The STDP slide's title and wording assume this pattern of verdicts and a depressing window.
+// ---------- guards: the slides state these outcomes ----------
+// The spiking slide says every run finished and every criterion held in every seed.
+if (SPIKES.done !== SPIKES.planned || SPK.supported !== SPK.total) {
+  throw new Error("Fig. 5 runs or K1-K7 verdicts changed: rewrite the spiking slide before building");
+}
+// The STDP slide's wording assumes this pattern of verdicts, a depressing window that peaks
+// just below zero, and seeds that give identical curves (one deterministic run).
 if (STDPN.S1 !== "falsified" || STDPN.S2 !== "supported" || STDPN.S3 !== "supported" ||
-  STDPN.causal >= 0 || STDPN.anticausal >= 0 ||
+  STDPN.causal >= 0 || STDPN.anticausal >= 0 || STDPN.windowMax >= 0 || !STDPN.identical ||
   !(STDPN.s3LowWindowMean > 0 && STDPN.s3HighWindowMean < 0)) {
   throw new Error("STDP verdicts changed: rewrite the STDP slide before building");
 }
-// The collapse and swap slides state these orderings; refuse to build if the data disagree.
-if (!(N.prPred.mean < N.prLpl.mean)) throw new Error("collapse slide says Pred. off < LPL in dimensionality");
-if (!(swapAt("stl10").mean > Number(PAPER.swapEnd))) throw new Error("swap slide says our drop is smaller than the paper's");
+// The phase-diagram slide says: S1's point is the first cell past the sign change, 10-15 Hz on
+// that slice is classic Hebbian, and the whole top-variance row is anti-Hebbian.
+if (PHASE.firstNegative !== STDPN.s1Mean || !PHASE.topRowAllAnti ||
+  ![10, 12, 15].every((mean) => PHASE.regimeOnSlice(mean) === "CLASSIC_HEBBIAN")) {
+  throw new Error("STDP phase map changed: rewrite the phase-diagram slide before building");
+}
+// The dimensionality slide says Pred. off < LPL in every seed-mean, the opposite of ED Fig. 9c.
+if (!(N.prPred.mean < N.prLpl.mean)) throw new Error("slide 17 says Pred. off < LPL in dimensionality");
+// The Table 1 slide says every row is within 1.5 points of the paper.
+const TABLE1_PAPER = { lpl: PAPER.lpl, lplE2e: PAPER.endToEnd, contrastive: PAPER.contrastive,
+  supE2e: PAPER_MORE.supE2e };
+const TABLE1_TOLERANCE = 1.5;
+for (const [key, paper] of Object.entries(TABLE1_PAPER)) {
+  if (Math.abs(T1[key].mean - Number(paper)) > TABLE1_TOLERANCE) {
+    throw new Error(`Table 1 row ${key} is more than ${TABLE1_TOLERANCE} points from the paper`);
+  }
+}
+// The swap slide says our drops are smaller than the paper's, at roughly half its size.
+const swapDrop = (value) => 1 - value;
+const PAPER_SWAP_DROP = swapDrop(Number(PAPER.swapEnd));
+for (const run of ["notebook", "stl10"]) {
+  const ratio = swapDrop(swapAt(run).mean) / PAPER_SWAP_DROP;
+  if (!(ratio > 0.4 && ratio < 0.7)) throw new Error(`swap slide says "about half": ${run} ratio ${ratio}`);
+}
+// Backup B7 says every STL-10 criterion held and Pred. off is the more dimensional.
+if (STL.supported !== STL.total ||
+  !(STL.at("pred_off", "dim_pr").mean > STL.at("lpl", "dim_pr").mean)) {
+  throw new Error("STL-10 verdicts or the Pred. off > LPL ordering changed: rewrite backup B7");
+}
+// Extension #2: slide 17 says LPL is ahead in every seed on the 10k probe, and VICReg learns.
+if (!(VIC10K.seeds.every((s) => s.gap > 0) && VIC.min > N.pix.mean + 0.05)) {
+  throw new Error("Extension #2 outcome changed: rewrite the VICReg wording");
+}
+// 3D Shapes: backup B8 says D1 misses its 0.95 cutoff, pixels read shape best, D2 holds, and
+// LPL's hue-only rank correlation is far above both controls on both splits.
+const D1_CUTOFF = 0.95;
+const shapesLpl = SHAPES.shape("lpl");
+const shapesPix = SHAPES.shape("pixels");
+const hueAhead = ["validation", "test"].every((split) => ["pred_off", "pixels"].every((c) =>
+  SHAPES.hueRho("lpl", split).min > SHAPES.hueRho(c, split).max + 0.5));
+if (!(shapesLpl.max < D1_CUTOFF && shapesPix.min > shapesLpl.max &&
+  SHAPES.km("lpl").min > SHAPES.km("pixels").mean + 0.01 && hueAhead)) {
+  throw new Error("3D Shapes outcome changed: rewrite backup B8");
+}
+// Backup B9 says every MNIST criterion held.
+if (MNIST_SUPPORTED !== MNIST_VERDICTS.length) throw new Error("MNIST verdicts changed: rewrite backup B9");
 
-function whatWeReproduced() {
-  const s = content(D.SEC_C, "Five experiments, retrained against pre-set criteria",
-    "[0:45] Here's what we reproduced: three experiments in our own PyTorch code, and two with " +
-    "the authors' released spiking simulator. The single neuron, the CIFAR-10 network trained " +
-    "layer-locally for the paper's full budget, the swap experiment, the spiking network from " +
-    "Figure 5, and the STDP protocol from Figure 6. Before any run, we wrote down the hypotheses " +
-    "and the pass or fail cutoffs. Every reported readout comes from the one completed test " +
-    "evaluation; six scores from an earlier, aborted CPU run were excluded. Where the paper's " +
-    `text and its code disagree, we followed the code. All ${SPIKES.done} spiking runs finished.`);
-  const muted = { color: D.MUTED };
-  const rows = [
-    ["Single neuron", "Fig. 2", `${TOYN.seeds} seeds`],
-    ["CIFAR-10, layer-local", "ED Fig. 9", `${N.lpl.n} seeds`],
-    ["Swap (CIFAR-10, STL-10)", "Fig. 4", `${swapAt("stl10").n} seeds`],
-    ["Spiking network", "Fig. 5", `${SPK.nSeeds} seeds`],
-    ["Spiking STDP", "Fig. 6", `${STDPN.nSeeds} seeds`],
-  ].map(([name, figure, seeds]) => [
-    { text: name, options: { fontFace: D.BODY, fontSize: 24, color: D.INK } },
-    { text: figure, options: { fontFace: D.BODY, fontSize: 24, ...muted } },
-    { text: seeds, options: { fontFace: D.BODY, fontSize: 24, ...muted } },
-  ]);
-  s.addTable(rows, { x: 0.6, y: 1.7, w: 12.1, colW: [6.6, 2.6, 2.9], rowH: 0.7,
-    border: { type: "none" }, valign: "middle", margin: 0 });
-  statements(s, [`Fig. 5 network: ${SPIKES.done}/${SPIKES.planned} runs, K1–K7 ` +
-    `${SPK.supported} of ${SPK.total} supported in all ${SPK.nSeeds} seeds.`],
-    { x: 0.6, y: 5.6, w: 12.1, h: 0.6 }, 20);
+// ---------- main slides ----------
+function pillars() {
+  const s = content(D.SEC_C, "Our results: four core pillars of the paper, rebuilt",
+    "[0:35] Here's the plan for our results. We rebuilt four core pieces of the paper, each " +
+    "with pass or fail criteria written before running. One, the single neuron. Two, the deep " +
+    "network on CIFAR-10, against Table 1. Three, the swap experiment, the link to monkey IT. " +
+    "Four, the spiking network and its STDP protocols. We also ran three smaller exploratory " +
+    "studies, STL-10, 3D Shapes and MNIST; they are in the backup slides. Only ImageNet was out " +
+    "of reach.");
+  const pillar = (number, name, detail) => [
+    { text: `${number}   `, options: { color: D.LPL, bold: true } },
+    { text: name, options: { color: D.INK, bold: true } },
+    { text: `   ${detail}`, options: { color: D.MUTED, breakLine: true } },
+  ];
+  s.addText([
+    ...pillar(1, "A single neuron", "picks the slow feature (Fig. 2)"),
+    ...pillar(2, "A deep network on CIFAR-10", "VGG-11 against Table 1"),
+    ...pillar(3, "The IT swap experiment", "the link to monkey IT (Fig. 4)"),
+    ...pillar(4, "A spiking network and STDP", "the authors' simulator (Figs 5–6)"),
+  ], { x: 0.9, y: 1.7, w: 11.6, h: 3.6, fontFace: D.BODY, fontSize: 28, margin: 0,
+    valign: "top", paraSpaceAfter: 22, isTextBox: true });
+  statements(s, ["Exploratory extensions, in the backup slides: STL-10, 3D Shapes, MNIST."],
+    { x: 0.9, y: 5.7, w: 11.6, h: 0.5 }, 20);
 }
 
 function mySingleNeuron() {
   const s = content(D.SEC_C, "Our LPL neuron stays selective at every noise level",
-    "[0:50] Now our own results, starting again with the single neuron. This is our Figure 2b: " +
+    "[1:00] Now our own results, starting again with the single neuron. This is our Figure 2b: " +
     `selectivity against noise, with ${TOYN.seeds} seeds per point, and the paper's digitized ` +
     `curve as hollow markers. LPL, in pink, stays between ${f2(TOYN.chiMin)} and ` +
     `${f2(TOYN.chiMax)} across ${Math.round(Math.log10(TOYN.sigmaMax / TOYN.sigmaMin))} orders ` +
     "of magnitude of noise. The Hebbian-only rule and Oja drop near zero above sigma y of about " +
     "one, where the variance of y passes that of x, right on top of the paper's squares. One LPL " +
     "seed dips at a high noise level, which the paper doesn't show. Otherwise, this panel " +
-    "reproduces the paper's figure almost point for point. That's the first check passed.");
+    "reproduces the paper's figure almost point for point. The extended data version with " +
+    "crossover transitions, Extended Data Figure 8, also reproduces; it's in backup B1. That's " +
+    "the first check passed.");
   hero(s, path.join(D.TOY, "fig2b_selectivity_vs_noise.png"), "our Fig 2b");
   takeaway(s, [
     { text: `LPL χ ${f2(TOYN.chiMin)}–${f2(TOYN.chiMax)} at every σ_y`, options: { color: D.LPL, bold: true } },
@@ -116,11 +385,10 @@ function mySingleNeuronCollapse() {
     `[0:40] Figure 2c, at sigma y equal to one. LPL's activity settles at ${f2(TOYN.actLpl)}. ` +
     "Hebbian-only stays active. Predictive-only collapses towards zero, ending at about " +
     `${sci(TOYN.actHebbOff)} after ${TOYN.lastStep} steps. So without the Hebbian term, the ` +
-    "neuron simply switches itself off. Every pre-registered single-neuron hypothesis held, " +
-    "including the crossover sweep, which is in the backup slides. One lesson for us: the " +
-    "selectivity measure is scale-free, so the collapsed neuron still scores well on " +
-    "selectivity. You have to look at activity to see the collapse. That's why we always report " +
-    "both.");
+    "neuron simply switches itself off. Every single-neuron prediction we wrote down in advance " +
+    "held, including the crossover sweep. One lesson for us: the selectivity measure is " +
+    "scale-free, so the collapsed neuron still scores well on selectivity. You have to look at " +
+    "activity to see the collapse. That's why we always report both.");
   hero(s, path.join(D.TOY, "fig2c_activity_over_training.png"), "our Fig 2c");
   takeaway(s, [
     { text: `Predictive-only activity → ${sci(TOYN.actHebbOff)}`, options: { color: D.PRED, bold: true } },
@@ -128,161 +396,175 @@ function mySingleNeuronCollapse() {
   ]);
 }
 
-const blockMeans = (condition) => [1, 2, 3, 4, 5, 6, 7, 8]
-  .map((b) => agg("test/probe_acc", condition, b).mean);
+function table1Rows() {
+  const head = (text) => ({ text, options: { bold: true, color: D.MUTED, fontSize: 18 } });
+  const rows = [[head("CIFAR-10, last layer"), head("Ours"), head("Paper")]];
+  const lines = [
+    ["LPL, layer by layer", T1.lpl, PAPER.lpl, true],
+    ["LPL, end to end", T1.lplE2e, PAPER.endToEnd],
+    ["Contrastive, layer by layer", T1.contrastive, PAPER.contrastive],
+    ["Supervised, end to end", T1.supE2e, PAPER_MORE.supE2e],
+  ];
+  for (const [name, ours, paper, highlight] of lines) {
+    const color = highlight ? D.LPL : D.INK;
+    rows.push([
+      { text: name, options: { color: D.INK, fontSize: 20 } },
+      { text: `${ours.mean.toFixed(1)} %`, options: { color, bold: true, fontSize: 24 } },
+      { text: `${paper} %`, options: { color: D.MUTED, fontSize: 24 } },
+    ]);
+  }
+  return rows;
+}
 
-function myReadout() {
-  const predMeans = blockMeans("pred_off");
-  const predPeak = Math.max(...predMeans);
-  const decMeans = blockMeans("decorr_off");
-  const lplSem = (100 * N.lpl.sd) / Math.sqrt(N.lpl.n);
-  const gap = Math.abs(100 * N.lpl.mean - Number(PAPER.lpl));
+function myTable1() {
+  const lplSem = T1.lpl.sem;
+  const gap = Math.abs(T1.lpl.mean - Number(PAPER.lpl));
   const inside = gap <= 2 * Math.hypot(lplSem, Number(PAPER.lplSem)) ? "inside" : "outside";
-  const s = content(D.SEC_C, `Layer-local LPL reaches ${pct(N.lpl.mean)} % on CIFAR-10, on the paper's curve`,
-    "[1:30] This is the main result of our reproduction: test-set linear readout at every layer, " +
-    `with ${N.lpl.n} seeds per condition. The dots are individual seeds. Pink is LPL, and the ` +
-    "hollow circles are the paper's digitized values, which lie right on our curve. At the last " +
-    `layer, LPL reaches ${pct(N.lpl.mean)} percent, against the paper's ${PAPER.lpl}, and that ` +
-    `difference is ${inside} the seed noise. It rises from ${pct(blockMeans("lpl")[0])} percent ` +
-    "at the first block and flattens out in the deeper blocks. So the headline number " +
-    "reproduces. The ablations separate cleanly. Without the predictive term, in orange, readout " +
-    `peaks at block ${predMeans.indexOf(predPeak) + 1}, at ${pct(predPeak)} percent, and then ` +
-    `falls to ${pct(N.pred.mean)} percent, below pixels, which is the paper's shape. Shuffled ` +
-    "pairs, dashed purple, end at pixel level, so without real pairs, depth buys nothing. " +
-    `Without decorrelation, in green, readout stays between ${pct(Math.min(...decMeans))} and ` +
-    `${pct(Math.max(...decMeans))} percent across blocks. Without the Hebbian term, it's at ` +
-    "chance in every layer. That's complete collapse, which we'll look at next. Supervised " +
-    `layer-local training is the ceiling, at ${pct(N.sup.mean)} percent, against the paper's ` +
-    `${PAPER.sup}. Pixels give ${pct(N.pix.mean)}, against the paper's ${PAPER.pix}. The full ` +
-    "test-set table, next to the paper's, is in the backup slides.");
-  hero(s, path.join(D.CONV, "readout_by_layer.png"), "our readout by layer");
+  const s = content(D.SEC_C, "CIFAR-10: all four Table 1 rows land within 1.5 points of the paper",
+    "[1:05] Pillar two is the deep network: a VGG-11 trained on CIFAR-10, four seeds per " +
+    "condition, every number scored once on the test set. On the left is linear readout at every " +
+    "layer; the hollow circles are the paper's LPL values, and they sit on our pink curve. On the " +
+    `right is Table 1. Trained layer by layer with LPL, we reach ${T1.lpl.mean.toFixed(1)} percent; ` +
+    `the paper reports ${PAPER.lpl}. That gap is ${inside} the seed noise. Trained end to end, LPL ` +
+    `reaches ${T1.lplE2e.mean.toFixed(1)} against ${PAPER.endToEnd}. Layer-local contrastive ` +
+    `learning reaches ${T1.contrastive.mean.toFixed(1)} against ${PAPER.contrastive}, and it sits ` +
+    "above LPL, as in the paper. Supervised end-to-end training is the ceiling, at " +
+    `${T1.supE2e.mean.toFixed(1)} against ${PAPER_MORE.supE2e}. So all four rows of the table land ` +
+    "within about one and a half points of the published values, and the ordering between them " +
+    "is the same.");
+  hero(s, path.join(D.CONV, "readout_by_layer.png"), "our readout by layer", D.HERO_LEFT);
+  s.addTable(table1Rows(), { x: 6.9, y: 2.0, w: 6.0, colW: [3.2, 1.4, 1.4], rowH: 0.75,
+    fontFace: D.BODY, border: { type: "none" }, valign: "middle", margin: 0 });
+  statements(s, [`Mean of ${T1.lpl.n} seeds, test set; paper values from its Table 1.`],
+    { x: 6.9, y: 5.9, w: 6.0, h: 0.4 }, 14);
   takeaway(s, [
-    { text: `LPL ${pct(N.lpl.mean)} %`, options: { color: D.LPL, bold: true } },
-    { text: ` (paper ${PAPER.lpl} %)   ·   supervised ${pct(N.sup.mean)} %   ·   pixels ${pct(N.pix.mean)} %` },
+    { text: `LPL ${T1.lpl.mean.toFixed(1)} %`, options: { color: D.LPL, bold: true } },
+    { text: ` (paper ${PAPER.lpl})  ·  same ordering as Table 1, every row within ${TABLE1_TOLERANCE} points` },
   ]);
 }
 
-function collapse() {
-  const lplAct = (b) => agg("test/mean_act", "lpl", b).mean;
-  const hebbAct = (b) => agg("test/mean_act", "hebb_off", b).mean;
-  const s = content(D.SEC_C, "Two ablations collapse; predictive-off keeps high dimensionality",
-    "[1:15] Why do the ablations fail? On the left is the dimensionality of the last layer, " +
-    `measured as the participation ratio. Without decorrelation it's ${N.prDec.mean.toFixed(1)}: ` +
-    "every unit codes the same direction. That's dimensional collapse, even though activity is " +
-    "still high. Without the Hebbian term, in the middle panel, last-layer activity is " +
-    `${Math.round(lplAct(8) / hebbAct(8))} times lower than LPL's, and ` +
-    `${pct(agg("test/dead_frac", "hebb_off", 8).mean)} percent of the units are dead. The rest ` +
-    "no longer vary across images, so the dimensionality isn't even defined. That's complete " +
-    `collapse. Two things did not match the paper. Our LPL dimensionality is ${N.prLpl.mean.toFixed(0)}, ` +
-    `while the paper reads about ${PAPER.dimLpl}, so Pred. off, at ${N.prPred.mean.toFixed(0)}, ` +
-    "ends up below LPL rather than above it. We measured it exactly as the paper's code does, on " +
-    "the test images in batches of 256, and the gap stays. And block 1 of Hebb. off keeps " +
-    `${pct(hebbAct(1) / lplAct(1))} percent of LPL's activity, which fails the strict cutoff ` +
-    "we'd written down. We report both as failed predictions, rather than adjusting the cutoffs.");
-  hero(s, path.join(D.CONV, "collapse_diagnostics.png"), "our collapse diagnostics");
+function myCifarFindings() {
+  const prLpl = N.prLpl.mean.toFixed(1);
+  const prPred = N.prPred.mean.toFixed(1);
+  const vic = VIC10K.vicregPct.toFixed(1);
+  const lpl = VIC10K.lplPct.toFixed(1);
+  const gap = VIC10K.gapPp.toFixed(2);
+  const s = content(D.SEC_C, "Two CIFAR-10 findings: a dimensionality mismatch, and default VICReg scores below LPL",
+    "[1:15] Two findings from CIFAR-10 that go beyond the table. First, a mismatch. The paper's " +
+    "Extended Data Figure 9c says LPL's last layer has a dimensionality of about " +
+    `${PAPER.dimLpl}, lower than the network without the predictive term, at about ` +
+    `${PAPER_MORE.dimPred}. We measure ${prLpl} for LPL and ${prPred} without the predictive ` +
+    "term: the opposite order, in every seed. We then opened the authors' own notebook. Its saved " +
+    `output shows about ${NOTEBOOK_PR.lpl} and ${NOTEBOOK_PR.pred}, our values and our order. So ` +
+    "we reproduce the released code, but not the published panel, and we can't tell how that " +
+    "panel was made. Second, our own extension, in the figure. We swapped LPL's loss for VICReg, " +
+    "its closest machine-learning cousin, under the same layer-local constraint. At VICReg's " +
+    `default coefficients, it scores ${vic} percent, against ${lpl} for LPL on the same three ` +
+    `seeds and the same 10,000-image probe, a gap of ${gap} points, and every seed agrees. VICReg was not ` +
+    "tuned, so this is about this setting only.");
+  hero(s, VIC_FIGURE, "VICReg against LPL, CIFAR-10");
   takeaway(s, [
-    { text: "Matches: ", options: { color: D.DECORR, bold: true } },
-    { text: `Decorr. off → ${N.prDec.mean.toFixed(1)} dimension, Hebb. off → silent.   ` },
-    { text: "Mismatch: ", options: { color: D.MISMATCH, bold: true } },
-    { text: `LPL dimensionality ${N.prLpl.mean.toFixed(0)}, paper ≈ ${PAPER.dimLpl}` },
+    { text: "Dimensionality: ", options: { color: D.MISMATCH, bold: true } },
+    { text: `ours ${prLpl}, notebook ≈ ${NOTEBOOK_PR.lpl}, paper ≈ ${PAPER.dimLpl}   ·   ` },
+    { text: "VICReg (25, 25, 1): ", options: { color: D.LPL, bold: true } },
+    { text: `${vic} % vs LPL ${lpl} %, +${gap} pp` },
   ]);
 }
 
 function mySwap() {
   const planned = swapAt("planned");
-  const s = content(D.SEC_C, "The swap effect appears only with the authors' protocol, post hoc",
-    `[0:50] Our swap experiment, with ${planned.n} seeds and criteria fixed in advance. As ` +
-    "pre-registered, on CIFAR-10, with the added layer trained the way we read the Methods, " +
-    `selectivity at the swap position ended at ${f2(planned.mean)}, so ${D.SWAP_PLANNED_FAILED} ` +
-    "were falsified. That failure stands. The authors' own notebook trains that added layer " +
-    "differently. Ported over, it meets every criterion in every seed: " +
-    `${f2(swapAt("notebook").mean)} on the same CIFAR-10 networks, and ${f2(swapAt("stl10").mean)} ` +
-    "on STL-10, which is what you see here. Without the predictive term, swap selectivity stays " +
-    `at ${f2(SWAPS.stl10("pred_off", "selectivity_end/swap").mean)}. But both successful runs are ` +
-    "post hoc, and the drop is smaller than the paper's, whose selectivity ends at about " +
-    `${PAPER.swapEnd} of its start, a drop of about ${(1 - Number(PAPER.swapEnd)).toFixed(1)}.`);
+  const dropPct = (run) => Math.round(100 * swapDrop(swapAt(run).mean));
+  const s = content(D.SEC_C, "Swap: our planned protocol failed; the authors' works, post hoc",
+    "[1:05] Pillar three is the link to biology, the swap experiment. We fixed the protocol and " +
+    "the pass criteria before running, reading the training of the added layer from the paper's " +
+    `Methods. That run failed: selectivity at the swap position ended at ${f2(planned.mean)} of ` +
+    `its starting value, where the paper shows about ${PAPER.swapEnd}. That verdict stands. ` +
+    "Afterwards, we found the authors' own notebook, which trains the added layer differently. " +
+    `Ported over, it meets every criterion in every seed: ${f2(swapAt("notebook").mean)} on ` +
+    `CIFAR-10, and ${f2(swapAt("stl10").mean)} on STL-10, the paper's dataset, shown here. ` +
+    "Without the predictive term, selectivity stays near " +
+    `${f2(SWAPS.stl10("pred_off", "selectivity_end/swap").mean)}. But two caveats. These passing ` +
+    "runs are post hoc, chosen after we saw the failure. And the drop is only about half the " +
+    `paper's: we lose ${dropPct("notebook")} to ${dropPct("stl10")} percent of selectivity, the ` +
+    `paper about ${Math.round(100 * PAPER_SWAP_DROP)}.`);
   hero(s, path.join(D.SWAP_STL10_DIR, "swap_selectivity.png"),
     "our swap figure, STL-10, authors' notebook protocol");
   takeaway(s, [
-    { text: "Pre-registered: ", options: { color: D.MISMATCH, bold: true } },
-    { text: `${f2(planned.mean)}, ${D.SWAP_PLANNED_FAILED} falsified   ·   ` },
-    { text: "Authors' protocol, STL-10: ", options: { color: D.LPL, bold: true } },
-    { text: `${f2(swapAt("stl10").mean)}   ·   paper ≈ ${PAPER.swapEnd}` },
+    { text: "Fixed in advance: ", options: { color: D.MISMATCH, bold: true } },
+    { text: `${f2(planned.mean)}, failed   ·   ` },
+    { text: "Authors' protocol, post hoc: ", options: { color: D.LPL, bold: true } },
+    { text: `${f2(swapAt("notebook").mean)} / ${f2(swapAt("stl10").mean)}   ·   paper ≈ ${PAPER.swapEnd}` },
   ]);
 }
 
 function mySpikingStdp() {
-  const caveat = STDPN.identical
-    ? `The ${STDPN.nSeeds} STDP seeds give identical curves, so treat that as one run.`
-    : `S2 holds in ${STDPN.s2Seeds} of ${STDPN.nSeeds} STDP seeds.`;
-  const signed = (v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(3)}`;
   const lplRate = SPK.at("lpl", "rate/exc_mean").mean;
   const rateRatio = Math.round(SPK.at("inhib_off", "rate/exc_mean").mean / lplRate);
-  const s = content(D.SEC_C, "Fig. 5 network reproduces; the STDP window does not",
-    "[1:10] Both spiking experiments use the authors' simulator. First, the Figure 5 network: " +
-    `${SPK.total} pre-registered criteria, all supported in each of the ${SPK.nSeeds} seeds. ` +
-    "LPL's weights prefer the slow signals over their shuffled copies, with a median selectivity " +
-    `of ${f2(SPK.at("lpl", "selectivity/p1_median").mean)} and ` +
-    `${f2(SPK.at("lpl", "selectivity/p2_median").mean)}. Without the Hebbian term the network ` +
-    `falls silent, at ${SPK.at("hebb_off", "rate/exc_mean").mean.toFixed(3)} hertz, and without ` +
-    `inhibition it fires ${rateRatio} times faster, with a lower dimensionality. Backup B5 has ` +
-    "the panels. Second, the STDP protocol from Figure 6: one synapse, pre and post spikes " +
-    "paired at a fixed offset. Frequency dependence, S2, holds: low pairing rates give " +
-    "timing-dependent changes, high rates potentiate both orders. Metaplasticity, S3, holds " +
-    "too: a higher initial mean shifts the window-mean change from " +
-    `${signed(STDPN.s3LowWindowMean)} to ${signed(STDPN.s3HighWindowMean)}. But the window ` +
-    `itself, S1, is falsified. At our pre-registered initial mean of ${STDPN.s1Mean}, both bands ` +
-    `are depression, and the peak sits at ${STDPN.peakMs} milliseconds. ${caveat}`);
-  hero(s, path.join(D.STDP, "fig6a_stdp_window.png"), "our Fig 6a STDP window", D.HERO_LEFT);
-  hero(s, path.join(D.STDP, "fig6_initial_mean.png"), "our Fig 6 initial-mean dependence", D.HERO_RIGHT);
+  const s = content(D.SEC_C, "The spiking network reproduces; STDP replicates two effects of three",
+    "[1:10] Pillar four: does the rule still work with spikes? We ran both of the paper's " +
+    "spiking experiments with the authors' own simulator, unchanged. On top is the Figure 5 " +
+    `network: ${SPIKES.done} runs, five conditions times four seeds, and all ${SPK.total} criteria ` +
+    "we fixed in advance hold in every seed. With LPL, the weights prefer the slow input signals. " +
+    "Without the Hebbian term, the network falls silent. Without inhibition, it fires " +
+    `${rateRatio} times faster and loses dimensionality. Below is the STDP protocol, Figure 6, ` +
+    `from one deterministic run: the ${STDPN.nSeeds} seeds give identical curves, so it counts ` +
+    "once. Frequency dependence and metaplasticity both replicate. The timing window does not. " +
+    `At the default initial rate estimate of ${STDPN.s1Mean} hertz, both causal and anti-causal ` +
+    "pairings depress the synapse, so the window we predicted is falsified. On the left is that " +
+    `window: its peak sits at ${STDPN.peakMs} milliseconds, still just below zero.`);
+  hero(s, path.join(SPIKING_FIGURES, "spiking_summary.png"), "our Fig 5d-h spiking summary",
+    { x: 0.4, y: 1.2, w: 12.53, h: 3.0 });
+  hero(s, path.join(D.STDP, "fig6a_stdp_window.png"), "our Fig 6a STDP window",
+    { x: 0.4, y: 4.3, w: 6.17, h: 2.25 });
+  hero(s, path.join(D.STDP, "fig6_frequency.png"), "our Fig 6 frequency dependence",
+    { x: 6.76, y: 4.3, w: 6.17, h: 2.25 });
   takeaway(s, [
-    { text: "Fig. 5 ✓ ", options: { color: D.LPL, bold: true } },
-    { text: `K1–K7 ${SPK.supported}/${SPK.total}, ${SPK.nSeeds} seeds   ·   ` },
-    { text: "Fig. 6 ✓ ", options: { color: D.LPL, bold: true } },
-    { text: "frequency, metaplasticity   ·   " },
-    { text: "✗ ", options: { color: D.MISMATCH, bold: true } },
-    { text: `window, peak ${STDPN.peakMs} ms` },
+    { text: "Spiking network: ", options: { color: D.LPL, bold: true } },
+    { text: `${SPK.supported} of ${SPK.total} criteria, ${SPK.nSeeds} seeds   ·   STDP: frequency, metaplasticity ✓   ·   ` },
+    { text: `window at ${STDPN.s1Mean} Hz ✗`, options: { color: D.MISMATCH, bold: true } },
   ]);
 }
 
-function limitations() {
-  const s = content(D.SEC_D, "Evidence is weakest where time and biology enter",
-    "[0:45] Where is the evidence weakest? First, in the paper, augmented image pairs stand in " +
-    "for time. A video stream would be the stronger test. Second, the swap experiment, our " +
-    "closest link to biology, meets its criteria only post hoc, with a smaller drop than the " +
-    "paper's. Third, our LPL dimensionality disagrees with the published figure, though it " +
-    "matches the output saved in the authors' notebook. Fourth, the STDP window doesn't " +
-    "reproduce, and the Figure 5 cutoffs are our own. Beyond that, layer-local LPL " +
-    `sits ${(Number(PAPER.endToEnd) - Number(PAPER.lpl)).toFixed(0)} points below end-to-end ` +
-    "training, and decorrelation needs a whole layer's covariance, so it isn't synapse-local.");
-  statements(s, [
-    "Augmentations stand in for time: no video test.",
-    "Swap: post hoc only, smaller than the paper's.",
-    `Dimensionality: LPL ${N.prLpl.mean.toFixed(0)}, paper ≈ ${PAPER.dimLpl}.`,
-    "STDP window not reproduced; Fig. 5 cutoffs are our own.",
-  ], { x: 0.6, y: 1.8, w: 12.1, h: 4.8 }, 24);
+function myPhaseDiagram() {
+  const s = content(D.SEC_C, "Extension: the STDP window flips sign with the initial rate estimate",
+    "[1:00] So we asked why the window fails, and this became our first extension. No new " +
+    `simulations: we sorted all ${PHASE.cells} settings of the authors' own sweep by the sign of ` +
+    "the weight change for causal and anti-causal pairings. Green is classic Hebbian, orange all " +
+    "potentiation, blue all depression, pink anti-Hebbian. Along the slice on the right, the " +
+    "causal change falls as the initial rate estimate rises, and crosses zero between " +
+    `${PHASE.lastPositive} and ${PHASE.firstNegative} hertz. Between 10 and 15 hertz we get the ` +
+    `textbook biphasic window. The default of ${STDPN.s1Mean} sits just past the boundary. And at ` +
+    `an initial variance estimate of ${PHASE.topSigma2}, the whole top row flips to anti-Hebbian. ` +
+    "Our reading, a hypothesis: it acts like a BCM sliding threshold. This map is post hoc and " +
+    "descriptive, so the falsified verdict stands.");
+  hero(s, path.join(D.STDP, "stdp_phase_diagram.png"), "our STDP phase diagram (Extension 1)");
+  takeaway(s, [
+    { text: "10–15 Hz: biphasic Hebbian", options: { color: D.DECORR, bold: true } },
+    { text: `   ·   ${STDPN.s1Mean} Hz: just past the boundary   ·   ` },
+    { text: `σ² = ${PHASE.topSigma2}: anti-Hebbian`, options: { color: D.LPL, bold: true } },
+    { text: "   (post hoc, one run)" },
+  ]);
 }
 
 function takeaways() {
   const s = content(D.SEC_D, "Each term prevents one failure; together they learn without labels",
-    "[1:00] Three takeaways, one per term. The predictive term makes neurons slow, and that's " +
-    "what makes them invariant: without it, readout falls below pixels. The Hebbian term, scaled " +
-    "by one over the variance, prevents complete collapse. And decorrelation prevents " +
-    "dimensional collapse. Together, applied layer by layer without backprop, they " +
-    `learn features that a linear readout classifies at about ${Math.round(100 * N.lpl.mean)} ` +
-    "percent on CIFAR-10. Our reproduction confirms the paper's readout numbers and ablations, " +
-    `${pct(N.lpl.mean)} against ${PAPER.lpl}, and the single-neuron results fully. The spiking ` +
-    `network passes all ${SPK.total} of its criteria, and the synapse reproduces the frequency ` +
-    "and metaplasticity effects. It doesn't confirm the dimensionality ordering, or the STDP " +
-    "window. The swap experiment failed as we pre-registered it, and meets its criteria post " +
-    "hoc with the authors' protocol, on CIFAR-10 and on STL-10. Thank you, we're happy to take " +
-    "questions.");
+    "[1:00] To sum up. What reproduced cleanly: the single neuron picks the slow feature, and " +
+    "each term prevents its own failure. The deep network matches Table 1, within about a point " +
+    "and a half on all four rows. And the spiking network passes all seven of its criteria. What " +
+    "diverged, and we've shown you each: the dimensionality of LPL's last layer matches the " +
+    "authors' notebook but not their published figure. The STDP window fails at the default " +
+    "setting, which our phase map explains only after the fact. And the swap effect appears only " +
+    "with the authors' protocol, post hoc, at about half the size. Three smaller exploratory " +
+    "studies, STL-10, 3D Shapes and MNIST, are in the backup slides, with their own caveats. " +
+    "Augmentations still stand in for time. Thank you; we're happy to take questions.");
   hero(s, path.join(D.ASSETS, "schematics", "lpl_rule_takeaways.png"), "takeaways schematic");
   takeaway(s, [
     { text: "Reproduced: ", options: { color: D.LPL, bold: true } },
-    { text: `single neuron, readout (${pct(N.lpl.mean)} vs ${PAPER.lpl} %), ablations, Fig. 5   ·   ` },
-    { text: "Not: ", options: { color: D.MISMATCH, bold: true } },
-    { text: "dimensionality, STDP window" },
+    { text: "single neuron, Table 1, spiking network   ·   " },
+    { text: "Diverged: ", options: { color: D.MISMATCH, bold: true } },
+    { text: "dimensionality, STDP window, swap   ·   " },
+    { text: "Exploratory, in backup: ", options: { color: D.MUTED, bold: true } },
+    { text: "STL-10, 3D Shapes, MNIST" },
   ]);
 }
 
@@ -298,16 +580,24 @@ function backupCrossover() {
 }
 
 function backupTestTable() {
-  const s = content(D.SEC_X, "B2 · Last-layer test readout, condition by condition, next to the paper",
-    "Backup. The completed test evaluation, last layer, next to the paper. Source: runs/test-eval " +
-    "(seeds 0–2) and runs/test-eval-s3 (seed 3), aggregated in convnet_aggregates.csv; the six " +
-    "scores of the aborted CPU evaluation in runs/test-eval-aborted are excluded. Paper: " +
-    "Table 1 and Table S1; the ablation values are read off ED Fig. 9a–b by eye.");
-  const rows = [[tableCell("Condition (last layer)", TABLE_HEAD),
-    tableCell(`Ours, % (mean ± s.e.m., n = ${N.lpl.n})`, TABLE_HEAD), tableCell("Paper, %", TABLE_HEAD)]];
+  const s = content(D.SEC_X, "B2 · CIFAR-10 last-layer test readout, every condition, next to Table 1",
+    "Backup. The completed test evaluations, last layer, next to the paper. Every row's probe is " +
+    "fitted on the same 10 000 validation images and scored on the 10 000 test images. Sources: " +
+    "runs/test-eval (seeds 0–2) and runs/test-eval-s3 (seed 3), aggregated in " +
+    "convnet_aggregates.csv; runs/test-eval-e2e and runs/test-eval-contrastive for the Table 1 " +
+    "baselines; table_s2/runs/test-eval-vicreg-val10k for VICReg, seeds 0–2, apples to apples " +
+    "with LPL. The six scores of the aborted CPU evaluation in runs/test-eval-aborted are " +
+    "excluded. Paper: Table 1 and Table S1; the ablation values are read off ED Fig. 9a–b by eye.");
+  const cell = (text, extra = {}) => tableCell(text, { fontSize: 13, ...extra });
+  const rows = [[cell("Condition (last layer)", TABLE_HEAD),
+    cell("Ours, % (mean ± s.e.m.)", TABLE_HEAD), cell("Seeds", TABLE_HEAD), cell("Paper, %", TABLE_HEAD)]];
   const lines = [
-    ["LPL", N.lpl, `${PAPER.lpl} ± ${PAPER.lplSem}`, true],
-    ["Supervised (layer-local)", N.sup, `${PAPER.sup} ± ${PAPER.supSem}`],
+    ["LPL, layer-local", N.lpl, `${PAPER.lpl} ± ${PAPER.lplSem}`, true],
+    ["LPL, end-to-end", TABLE1.lplE2e, PAPER.endToEnd],
+    ["Supervised, end-to-end", TABLE1.supE2e, `${PAPER_MORE.supE2e} ± ${PAPER_MORE.supE2eSem}`],
+    ["Supervised, layer-local", N.sup, `${PAPER.sup} ± ${PAPER.supSem}`],
+    ["Contrastive, layer-local", TABLE1.contrastive, PAPER.contrastive],
+    ["VICReg (25, 25, 1), layer-local, same 10k probe", VIC, "not in the paper"],
     ["Pixels", N.pix, PAPER.pix],
     ["LPL shuffled", N.shuf, `≈ ${PAPER.shuf} (ED 9b)`],
     ["Pred. off", N.pred, `≈ ${PAPER.pred} (ED 9a)`],
@@ -316,9 +606,9 @@ function backupTestTable() {
   ];
   for (const [name, a, paper, bold] of lines) {
     const extra = bold ? { bold: true, color: D.LPL } : {};
-    rows.push([tableCell(name, extra), tableCell(pm(a), extra), tableCell(paper)]);
+    rows.push([cell(name, extra), cell(pm(a), extra), cell(String(a.n)), cell(paper)]);
   }
-  s.addTable(zebra(rows), { x: 0.6, y: 1.5, w: 12.1, colW: [4.4, 4.2, 3.5], border: GRID, rowH: 0.55,
+  s.addTable(zebra(rows), { x: 0.6, y: 1.4, w: 12.1, colW: [4.9, 3.3, 1.0, 2.9], border: GRID, rowH: 0.42,
     valign: "middle" });
 }
 
@@ -335,16 +625,16 @@ function swapRow(label, status, get, verdict, extra = {}) {
 }
 
 function backupSwapTable() {
-  const s = content(D.SEC_X, "B3 · Only the authors' notebook protocol meets W1–W4",
+  const s = content(D.SEC_X, "B3 · Only the authors' notebook protocol meets the swap criteria",
     "Backup. The three swap runs next to the paper, read from the recorded CSVs in swap/figures. " +
-    "Cutoffs are in the header. The pre-registered verdict stands.");
+    "Cutoffs are in the header. The verdict of the run fixed in advance stands.");
   const head = (text) => tableCell(text, { ...TABLE_HEAD, fontSize: 13 });
   const paper = (text) => tableCell(text, { fontSize: 13, color: D.MUTED });
   const rows = [
     [head(`Run (mean ± s.e.m., n = ${swapAt("planned").n})`), head("Status"), head("Swap (≤ 0.8)"),
-      head("Non-swap (≥ 0.9)"), head("Control (≥ 0.9)"), head("Pred. off, swap"), head("W1–W4")],
-    swapRow("CIFAR-10, our reading of the Methods", "pre-registered", SWAPS.planned,
-      `${D.SWAP_PLANNED_FAILED} falsified`, { color: D.MISMATCH }),
+      head("Non-swap (≥ 0.9)"), head("Control (≥ 0.9)"), head("Pred. off, swap"), head("Criteria")],
+    swapRow("CIFAR-10, our reading of the Methods", "fixed in advance", SWAPS.planned,
+      `${D.SWAP_PLANNED_FAILED.split(" and ").length} of 4 falsified`, { color: D.MISMATCH }),
     swapRow("CIFAR-10, authors' notebook protocol", "post hoc", SWAPS.notebook, "all met"),
     swapRow("STL-10, authors' notebook protocol", "post hoc", SWAPS.stl10, "all met",
       { bold: true, color: D.LPL }),
@@ -354,7 +644,7 @@ function backupSwapTable() {
   s.addTable(zebra(rows), { x: 0.6, y: 1.5, w: 12.1, colW: [3.3, 1.5, 1.6, 1.6, 1.6, 1.4, 1.1],
     border: GRID, rowH: 0.5, valign: "middle" });
   bullets(s, [
-    `Highest seed at the swap position: ${f2(swapAt("planned").max)} (pre-registered), ` +
+    `Highest seed at the swap position: ${f2(swapAt("planned").max)} (fixed in advance), ` +
       `${f2(swapAt("notebook").max)} (CIFAR-10, notebook), ${f2(swapAt("stl10").max)} (STL-10)`,
     `Post hoc, Methods protocol with 100 / 400 dense epochs: ${f2(swapAt("dense100").mean)} / ` +
       `${f2(swapAt("dense400").mean)}`,
@@ -363,12 +653,12 @@ function backupSwapTable() {
 
 function backupStdp() {
   const s = content(D.SEC_X, "B4 · The STDP window turns positive at lower initial means",
-    "Backup. Left: frequency dependence at the pre-registered initial mean, for plus and minus " +
-    "10 ms pairings; this is criterion S2. Right: windows across initial variances and initial " +
-    "means, as in ED Fig. 7. At the pre-registered variance, low initial means give a positive " +
-    "causal peak; at the pre-registered mean the peak stays just below zero, which is why S1 " +
-    "fails. The overlapping line labels on the left panel are a plotting defect, not data.");
-  addFitted(s, path.join(D.STDP, "fig6_frequency.png"), { x: 0.4, y: 1.3, w: 4.6, h: 5.4 }, "our Fig 6 frequency");
+    "Backup. Left: dependence on the initial mean estimate. Right: windows across initial " +
+    "variances and initial means, as in ED Fig. 7. At the pre-registered variance, low initial " +
+    "means give a positive causal peak; at the pre-registered mean the peak stays just below " +
+    "zero, which is why the window criterion fails. One deterministic run: the three seeds give " +
+    "identical curves.");
+  addFitted(s, path.join(D.STDP, "fig6_initial_mean.png"), { x: 0.4, y: 1.3, w: 4.6, h: 5.4 }, "our Fig 6 initial mean");
   addFitted(s, path.join(D.STDP, "ed7_sigma2_windows.png"), { x: 5.1, y: 1.3, w: 7.9, h: 5.4 }, "our ED 7 windows");
 }
 
@@ -401,30 +691,185 @@ function spikingCriteriaRows() {
 }
 
 function backupSpiking() {
-  const s = content(D.SEC_X, `B5 · Fig. 5 network: K1–K7 hold in all ${SPK.nSeeds} seeds`,
+  const s = content(D.SEC_X, `B5 · Fig. 5 network: all ${SPK.total} criteria hold in all ${SPK.nSeeds} seeds`,
     "Backup. Our Fig. 5d–h from the 20 runs with the authors' simulator, last 100 s of 100 000 s; " +
-    "bars are means, dots the seeds 123 to 126. The table gives each pre-registered cutoff and " +
-    "the range over seeds, read from spiking_aggregates.csv; verdicts from spiking_verdicts.csv. " +
-    "The cutoffs are our reading of a qualitative figure, written before any simulation, and the " +
-    "researcher has not reviewed them. Seed 123, the paper's only seed, sits inside the others' " +
-    "range on selectivity and rates.");
+    "bars are means, dots the seeds 123 to 126. The table gives each cutoff and the range over " +
+    "seeds, read from spiking_aggregates.csv; verdicts from spiking_verdicts.csv. The cutoffs " +
+    "are our reading of a qualitative figure, written before any simulation, and reviewed and " +
+    "adopted by both of us on 2026-12-11. Seed 123, the paper's only seed, sits inside the " +
+    "others' range on selectivity and rates.");
   addFitted(s, path.join(SPIKING_FIGURES, "spiking_summary.png"), { x: 0.4, y: 1.2, w: 12.53, h: 3.1 },
     "our Fig 5d-h spiking summary");
   const verdictOf = Object.fromEntries(SPK.verdicts.map((row) => [row.criterion, row.supported === "True"]));
   const cell = (text, extra = {}) => tableCell(text, { fontSize: 12, ...extra });
-  const rows = [[cell("ID", TABLE_HEAD), cell("Cutoff, every seed", TABLE_HEAD),
+  const rows = [[cell("#", TABLE_HEAD), cell("Cutoff, every seed", TABLE_HEAD),
     cell(`Measured, range over ${SPK.nSeeds} seeds`, TABLE_HEAD), cell("Verdict", TABLE_HEAD)]];
-  for (const [id, cutoff, measured] of spikingCriteriaRows()) {
+  // The criterion keys stay internal: the slide face numbers the rows plainly.
+  spikingCriteriaRows().forEach(([id, cutoff, measured], index) => {
     const ok = verdictOf[id];
-    rows.push([cell(id), cell(cutoff), cell(measured),
+    rows.push([cell(String(index + 1)), cell(cutoff), cell(measured),
       cell(ok ? "supported" : "falsified", { bold: true, color: ok ? D.LPL : D.MISMATCH })]);
-  }
+  });
   s.addTable(zebra(rows), { x: 0.6, y: 4.45, w: 12.1, colW: [0.6, 4.4, 5.6, 1.5], border: GRID,
     rowH: 0.3, valign: "middle" });
 }
 
+function backupCollapse() {
+  const lplAct = (b) => agg("test/mean_act", "lpl", b).mean;
+  const hebbAct = (b) => agg("test/mean_act", "hebb_off", b).mean;
+  const s = content(D.SEC_X, "B6 · CIFAR-10: two ablations collapse; Pred. off stays below LPL in dimensionality",
+    "Backup, the CIFAR-10 collapse diagnostics on the test images. Decorr. off has a last-layer " +
+    `participation ratio of ${N.prDec.mean.toFixed(1)}. Hebb. off is ` +
+    `${Math.round(lplAct(8) / hebbAct(8))} times less active than LPL at block 8, with ` +
+    `${pct(agg("test/dead_frac", "hebb_off", 8).mean)} percent dead units. Two pre-registered ` +
+    `criteria fail: the dimensionality ordering, because Pred. off (${N.prPred.mean.toFixed(0)}) sits below LPL ` +
+    `(${N.prLpl.mean.toFixed(0)}) where the paper reads about ${PAPER_MORE.dimPred} against ${PAPER.dimLpl}; and the block-1 activity drop, ` +
+    `because block 1 of Hebb. off keeps ${pct(hebbAct(1) / lplAct(1))} percent of LPL's activity. ` +
+    "We measured both exactly as the paper's code does, and both match the output saved in the " +
+    "authors' notebook. On STL-10 (B7) the paper's ordering holds.");
+  addFitted(s, path.join(D.CONV, "collapse_diagnostics.png"), D.HERO, "our collapse diagnostics");
+  takeaway(s, [
+    { text: "Matches: ", options: { color: D.DECORR, bold: true } },
+    { text: `Decorr. off PR ${N.prDec.mean.toFixed(1)}, Hebb. off silent   ` },
+    { text: "Mismatch: ", options: { color: D.MISMATCH, bold: true } },
+    { text: `LPL PR ${N.prLpl.mean.toFixed(0)}, notebook ≈ ${NOTEBOOK_PR.lpl}, paper ≈ ${PAPER.dimLpl}` },
+  ]);
+}
+
+function backupStl10() {
+  const n = stlAcc("lpl").n;
+  const s = content(D.SEC_X, "B7 · STL-10, exploratory, modified protocol: each ablation fails its own way",
+    `Backup, exploratory. STL-10 layer-local under a modified protocol: batch ${STL_PROTOCOL.batch} ` +
+    `(paper ${PAPER_MORE.stl10Batch}), the full 100 000 unlabelled images, ${STL_PROTOCOL.epochs} ` +
+    `epochs (paper ${PAPER_MORE.stl10Epochs}), seeds 0–2; probe fitted on 4 000 labelled training ` +
+    "images, 1 000 held out for validation, scored once on the 8 000 test images. Source: " +
+    "stl10/config.yaml, stl10/figures/summary.csv and verdicts.json. Paper: Table 1 and the Fig. 3 " +
+    "text. Because the protocol differs, the LPL value is not claimed as a match or a difference. " +
+    "Hebb. off's participation ratio is undefined because its units do not vary across images. " +
+    `Pred. off is lower than the paper's (${pct(stlAcc("pred_off").mean)} against ` +
+    `${PAPER_MORE.stl10Pred} percent) and far more dimensional (PR ` +
+    `${STL.at("pred_off", "dim_pr").mean.toFixed(0)} against about 50); only the direction is claimed.`);
+  addFitted(s, STL.figure, { x: 0.4, y: 1.2, w: 12.53, h: 2.8 }, "our STL-10 Fig 3 summary");
+  statements(s, [`Modified protocol: batch ${STL_PROTOCOL.batch} (paper ${PAPER_MORE.stl10Batch}), ` +
+    `100k unlabelled images, 4k-image probe, ${STL_PROTOCOL.epochs} epochs (paper ` +
+    `${PAPER_MORE.stl10Epochs}), ${n} seeds.`], { x: 0.6, y: 4.08, w: 12.1, h: 0.35 }, 15);
+  const cell = (text, extra = {}) => tableCell(text, { fontSize: 12, ...extra });
+  const prOf = (condition) => (condition === "hebb_off" || condition === "pixels"
+    ? "–" : STL.at(condition, "dim_pr").mean.toFixed(1));
+  const accOf = (condition) => {
+    const block = condition === "pixels" ? "pixels" : "8";
+    const a = stlAcc(condition, block);
+    return `${pct(a.mean)} ± ${pct(a.sem)}`;
+  };
+  const rows = [[cell("Condition", TABLE_HEAD), cell(`Block 8, % (mean ± s.e.m., n = ${n})`, TABLE_HEAD),
+    cell("Block-8 PR", TABLE_HEAD), cell("Paper (its own protocol)", TABLE_HEAD)]];
+  const lines = [
+    ["LPL", "lpl", `${PAPER_MORE.stl10Lpl} ± ${PAPER_MORE.stl10LplSem} %; PR ≈ 15`, true],
+    ["Supervised, layer-local", "supervised_ll", `${PAPER_MORE.stl10Sup} %`],
+    ["Pixels", "pixels", `${PAPER_MORE.stl10Pix} %`],
+    ["Decorr. off", "decorr_off", "PR ≈ 1"],
+    ["Pred. off", "pred_off", `${PAPER_MORE.stl10Pred} %; PR ≈ 50`],
+    ["Hebb. off", "hebb_off", "chance"],
+    ["Random init", "random_init", "not in the paper"],
+  ];
+  for (const [name, condition, paper, bold] of lines) {
+    const extra = bold ? { bold: true, color: D.LPL } : {};
+    rows.push([cell(name, extra), cell(accOf(condition), extra), cell(prOf(condition)), cell(paper)]);
+  }
+  s.addTable(zebra(rows), { x: 0.6, y: 4.5, w: 12.1, colW: [3.2, 3.6, 1.6, 3.7], border: GRID,
+    rowH: 0.29, valign: "middle" });
+}
+
+function shapesRows() {
+  const cell = (text, extra = {}) => tableCell(text, { fontSize: 13, ...extra });
+  const both = (get) => `${pct(get("validation").mean)} / ${pct(get("test").mean)}`;
+  const rho = (condition) => ["validation", "test"]
+    .map((split) => SHAPES.hueRho(condition, split).mean.toFixed(3)).join(" / ");
+  const rows = [[cell("Condition", TABLE_HEAD), cell("Shape readout, %, val / test", TABLE_HEAD),
+    cell("Hue-only ρ, val / test", TABLE_HEAD), cell("Kim & Mnih, val", TABLE_HEAD), cell("Paper", TABLE_HEAD)]];
+  const lines = [
+    ["LPL", "lpl", `shape ≈ 100 %; K&M ${PAPER_MORE.shapesKmLpl}`, { bold: true, color: D.LPL }],
+    ["Pixels", "pixels", `K&M ${PAPER_MORE.shapesKmPix}`, {}],
+    ["Pred. off", "pred_off", "", {}],
+    ["Random", "random_init", "", {}],
+  ];
+  for (const [name, condition, paper, extra] of lines) {
+    rows.push([cell(name, extra), cell(both((split) => SHAPES.shape(condition, split)), extra),
+      cell(rho(condition), extra), cell(f2(SHAPES.km(condition).mean), extra), cell(paper)]);
+  }
+  return rows;
+}
+
+function backupShapes() {
+  const s = content(D.SEC_X, "B8 · 3D Shapes, exploratory: LPL tracks hue order, but pixels read shape best",
+    "Backup, exploratory, 78 epochs (the notebook trains 400), 4 seeds, 16 of 16 runs. Left: " +
+    "shape readout on validation, now with the pixel bar. Right: LPL's cosine similarity " +
+    "matrices per factor (validation). Table: validation and test rows of every run, from " +
+    "shapes3d_summary.csv. The shape cutoff fixed in advance (LPL at least 0.95 in every seed) " +
+    "is falsified on both splits: pixels read shape better than LPL. LPL is more disentangled " +
+    "than pixels and both controls in every seed. The hue-only rank correlation is descriptive: " +
+    "it covers the three hue factors only, while the planned topology test averaged all six " +
+    "factors, so that test stays unjudged. The Kim & Mnih estimator differs from the notebook's, " +
+    "so only the ordering is compared with the paper.");
+  addFitted(s, path.join(SHAPES_FIGURES, "edfig4c.png"), { x: 0.4, y: 1.2, w: 4.3, h: 3.0 }, "our 3D Shapes shape readout");
+  addFitted(s, path.join(SHAPES_FIGURES, "edfig5c.png"), { x: 4.85, y: 1.2, w: 8.08, h: 3.0 }, "our 3D Shapes LPL RSMs");
+  s.addTable(zebra(shapesRows()), { x: 0.6, y: 4.35, w: 12.1, colW: [1.7, 3.0, 2.6, 1.8, 3.0],
+    border: GRID, rowH: 0.36, valign: "middle" });
+  statements(s, [`${SHAPES.runs} of 16 runs · shape cutoff ${D1_CUTOFF} missed · ` +
+    "disentanglement ordering holds · six-factor topology test not judged"],
+    { x: 0.6, y: 6.3, w: 12.1, h: 0.4 }, 16);
+}
+
+function backupMnist() {
+  const s = content(D.SEC_X, "B9 · MNIST toy digits, exploratory: LPL follows whichever feature is slow",
+    "Backup, exploratory, a qualitative match to the paper's Supplementary Note S4, which states " +
+    "no numbers. One linear neuron on 56 × 56 canvases holding a 5 or a 6 in one of two " +
+    "quadrants; in one sequence the quadrant is slow, in the other the digit. LPL becomes " +
+    "selective for whichever feature is slow, although every single frame has the same " +
+    "distribution in both sequences. Without the predictive term, and with Oja's rule, the " +
+    "neuron picks location, the higher-variance feature, either way. " +
+    `${MNIST_SUPPORTED} of ${MNIST_VERDICTS.length} criteria fixed in advance hold, 4 seeds, run ` +
+    "mnist-s4-815120.");
+  addFitted(s, path.join(MNIST_RUN, "figures", "selectivity.png"), D.HERO, "our MNIST selectivity");
+}
+
+function vicregSeedRows() {
+  const cell = (text, extra = {}) => tableCell(text, { fontSize: 15, ...extra });
+  const rows = [[cell("Seed", TABLE_HEAD), cell("VICReg, %", TABLE_HEAD), cell("LPL, %", TABLE_HEAD),
+    cell("LPL − VICReg, pp", TABLE_HEAD)]];
+  for (const s of VIC10K.seeds) {
+    rows.push([cell(String(s.seed)), cell(s.vicreg.toFixed(2)), cell(s.lpl.toFixed(2)), cell(`+${s.gap.toFixed(2)}`)]);
+  }
+  const bold = { bold: true, color: D.LPL };
+  rows.push([cell("Mean, n = 3", bold), cell(VIC10K.vicregPct.toFixed(2), bold),
+    cell(VIC10K.lplPct.toFixed(2), bold), cell(`+${VIC10K.gapPp.toFixed(2)}`, bold)]);
+  return rows;
+}
+
+function backupVicreg() {
+  const s = content(D.SEC_X, "B10 · Extension #2: VICReg at default coefficients (25, 25, 1) scores lower",
+    "Backup. VGG-11, CIFAR-10, 800 epochs, seeds 0–2, every block trained layer-locally with " +
+    "VICReg at Bardes et al.'s default coefficients (25, 25, 1), no expander, and the same Adam " +
+    "schedule as LPL. Block 8, probe fitted on the same 10 000 validation images as LPL and " +
+    "scored on the 10 000 test images (test-eval-vicreg-val10k; summary_tables/" +
+    "vicreg_val10k_vs_lpl.csv). Our first harness fitted VICReg's probe on the 40 000 training " +
+    `images and gave ${pct(VIC40K.mean)} percent; re-scored on the identical 10k probe it is ` +
+    `${VIC10K.vicregPct.toFixed(2)}, which is the number we use. VICReg peaks at block ` +
+    `${VIC10K.peakBlock.replace("L", "")} (${VIC10K.peakPct.toFixed(1)} percent) and falls after ` +
+    "it. n = 3 and untuned: this is a statement about this setting, not about VICReg. The paper " +
+    "has no VICReg result.");
+  s.addTable(zebra(vicregSeedRows()), { x: 0.6, y: 1.5, w: 7.4, colW: [1.6, 1.9, 1.9, 2.0], border: GRID,
+    rowH: 0.5, valign: "middle" });
+  statements(s, [
+    "Same 10k validation probe as LPL, scored on the 10k test images.",
+    `First harness (probe fitted on 40k training images): ${pct(VIC40K.mean)} %, superseded.`,
+    `VICReg peaks at block ${VIC10K.peakBlock.replace("L", "")} (${VIC10K.peakPct.toFixed(1)} %), then falls.`,
+    "Untuned, no expander, n = 3: about this setting, not VICReg in general.",
+  ], { x: 8.3, y: 1.5, w: 4.5, h: 4.8 }, 17);
+}
+
 function backupTraining() {
-  const s = content(D.SEC_X, "B6 · Training curves: LPL is still rising slowly at epoch 800",
+  const s = content(D.SEC_X, "B11 · Training curves: LPL is still rising slowly at epoch 800",
     // Epoch-level values are in results.md §2.6; they are not in a recorded CSV, so not quoted here.
     "Backup. Block-8 readout during training, on the validation split only. Supervised rises " +
     "fastest and keeps improving slowly to the end. LPL climbs through the whole run and is " +
@@ -434,7 +879,7 @@ function backupTraining() {
 }
 
 function backupDifferences() {
-  const s = content(D.SEC_X, "B7 · Where text and code differ, we followed the code",
+  const s = content(D.SEC_X, "B12 · Where text and code differ, we followed the code",
     "Backup. The differences between the methods section and the official code that matter, " +
     "and which one we followed. The published numbers come from the code, so we followed the " +
     "code, except where it scores the test set during training. The last row is the swap " +
@@ -454,21 +899,25 @@ function backupDifferences() {
 }
 
 function backupCompute() {
-  const s = content(D.SEC_X, "B8 · Nothing was tuned: every hyperparameter is the paper's code value",
-    "Backup. Setup, splits and compute. Hyperparameters are the paper's code values; nothing was " +
-    "tuned. Every reported readout comes from the one completed test evaluation, at the end. An " +
-    "earlier CPU evaluation was aborted after scoring six checkpoints; it is kept in " +
-    "test-eval-aborted and none of its scores is used. The evaluation script refuses to " +
-    "overwrite a record.");
+  const s = content(D.SEC_X, "B13 · Nothing was tuned; where we left the paper's settings, we say so",
+    "Backup. Setup, splits and compute. Hyperparameters are the paper's code values and nothing " +
+    "was tuned. The protocol has two exceptions. The exploratory STL-10 Fig. 3 runs used " +
+    `batch ${STL_PROTOCOL.batch} instead of ${PAPER_MORE.stl10Batch}, the full 100 000 unlabelled ` +
+    `images and ${STL_PROTOCOL.epochs} epochs instead of ${PAPER_MORE.stl10Epochs}, because of the ` +
+    "GPU budget. 3D Shapes ran 78 epochs instead of the notebook's 400. Every reported readout " +
+    "comes from the one completed test evaluation, at the end. An earlier CPU evaluation was " +
+    "aborted after scoring six checkpoints; it is kept in test-eval-aborted and none of its " +
+    "scores is used.");
   bullets(s, [
     "CIFAR-10: 40k / 10k train / validation split; readouts from the one completed test evaluation (6 aborted CPU scores excluded)",
     "VGG-11 conv stack (8 blocks, no BN, ~9.2 M parameters); loss on each block's global-average-pooled output; the unpooled feature map is detached before the next block",
     "Adam (0.9, 0.999), lr 1e-3, 10-epoch warmup, cosine to 1e-6; weight decay 1.5e-6; batch 1 024 pairs; 800 epochs",
-    "λ_Hebb = 1, λ_decorr = 10, ε = 1e-4; SimCLR-style augmentations (crop, flip, jitter, grayscale, blur)",
+    `Exceptions: STL-10 Fig. 3 (exploratory): batch ${STL_PROTOCOL.batch}, 100k unlabelled images, 4k-image probe, ${STL_PROTOCOL.epochs} epochs; 3D Shapes (exploratory): 78 epochs`,
+    "λ_Hebb = 1, λ_decorr = 10, ε = 1e-4; SimCLR-style augmentations (crop, flip, jitter, grayscale, blur); VICReg at its published defaults (25, 25, 1), untuned",
     "Probe: logistic regression, Adam 1e-3, 20 epochs, batch 512, raw features; fitted on validation, scored on test",
-    "Compute: conv seeds 0–2 on NVIDIA H200, seed 3 and the swap networks on an A100 MIG slice; toy on a laptop CPU; STDP and spiking runs on the HPC",
+    "Compute: conv seeds 0–2 on NVIDIA H200, everything later on A100 MIG slices of the HPC; toy on a laptop CPU; MNIST, STDP and spiking runs on HPC CPUs; ImageNet-1k not run (disk quota)",
     "Seeds recorded for Python, NumPy, torch and loader workers in every run",
-  ], { x: 0.6, y: 1.4, w: 12.1, h: 5.5 }, 16);
+  ], { x: 0.6, y: 1.4, w: 12.1, h: 5.5 }, 15);
 }
 
 function references() {
@@ -492,10 +941,10 @@ function references() {
 
 module.exports = {
   addResultSlides() {
-    for (const make of [whatWeReproduced, mySingleNeuron, mySingleNeuronCollapse, myReadout,
-      collapse, mySwap, mySpikingStdp, limitations, takeaways, backupCrossover, backupTestTable,
-      backupSwapTable, backupStdp, backupSpiking, backupTraining, backupDifferences, backupCompute,
-      references]) {
+    for (const make of [pillars, mySingleNeuron, mySingleNeuronCollapse, myTable1, myCifarFindings,
+      mySwap, mySpikingStdp, myPhaseDiagram, takeaways, backupCrossover, backupTestTable,
+      backupSwapTable, backupStdp, backupSpiking, backupCollapse, backupStl10, backupShapes,
+      backupMnist, backupVicreg, backupTraining, backupDifferences, backupCompute, references]) {
       make();
     }
   },

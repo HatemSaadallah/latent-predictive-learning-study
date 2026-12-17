@@ -20,6 +20,7 @@ from matplotlib.axes import Axes
 from matplotlib.colors import ListedColormap
 from matplotlib.patches import Patch, Rectangle
 
+from neuroscience_project.lpl.stdp_figures import CHANGE_LABEL
 from neuroscience_project.lpl.stdp_regimes import (
     NO_CHANGE_TOLERANCE,
     PhaseCell,
@@ -53,6 +54,14 @@ REGIME_COLOURS: dict[Regime, str] = {
     Regime.ALL_LTD: "#56B4E9",
     Regime.ANTI_HEBBIAN: "#CC79A7",
     Regime.FLAT: LIGHT_FILL,
+}
+# Plain-English legend names; the CSV keeps the enum values, which other code reads.
+REGIME_NAMES: dict[Regime, str] = {
+    Regime.CLASSIC_HEBBIAN: "classic Hebbian",
+    Regime.ALL_LTP: "all LTP",
+    Regime.ALL_LTD: "all LTD",
+    Regime.ANTI_HEBBIAN: "anti-Hebbian",
+    Regime.FLAT: "no change",
 }
 
 
@@ -160,7 +169,7 @@ def plot_slice(ax: Axes, cells: list[PhaseCell]) -> None:
     ax.plot(means, causal, "-o", color=NEUTRAL, label=CAUSAL_LABEL)
     ax.plot(means, anticausal, "--s", color=NEUTRAL, label=ANTICAUSAL_LABEL)
     mark_sign_change(ax, slice_cells)
-    style_axes(ax, MEAN_LABEL, "Δw / w_init (seed mean)")
+    style_axes(ax, MEAN_LABEL, f"{CHANGE_LABEL} (seed mean)")
     ax.legend(frameon=False, fontsize=10, loc="lower left")
     ax.set_title(f"B  Slice at σ² = {SLICE_SIGMA2:g}", loc="left", fontsize=13)
 
@@ -173,7 +182,7 @@ def render_figure(cells: list[PhaseCell], out_dir: Path) -> list[Path]:
     present_regimes = {cell.regime for cell in cells}
     regimes = [regime for regime in Regime if regime in present_regimes]
     handles = [Patch(facecolor=REGIME_COLOURS[regime], edgecolor=MUTED) for regime in regimes]
-    names = [regime.value for regime in regimes]
+    names = [REGIME_NAMES[regime] for regime in regimes]
     fig.legend(
         handles,
         names,

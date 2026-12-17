@@ -88,7 +88,8 @@ PAPER_PRED_OFF_MIN_SIGMA = 0.75
 # shaded out to halfway (geometric for σ_y) to the nearest judged points.
 SIGMA_UNJUDGED = (0.829, 1.207)
 CROSSOVER_UNJUDGED = (0.439, 0.561)
-OVERLAP_NOTE = "σ_y < 0.9: the three rules coincide (LPL lies under them)"
+NOISE_AXIS_LABEL = "fast-feature noise $\\sigma_y$"
+OVERLAP_NOTE = "$\\sigma_y$ < 0.9: the three rules coincide (LPL lies under them)"
 
 
 @dataclass(frozen=True)
@@ -114,7 +115,7 @@ SWEEP_FIGURES = (
         "Fig. 2b: x-selectivity after training, P = 0",
         (Rule.PRED_OFF, Rule.LPL, Rule.OJA),
         "sigma_y",
-        "fast-feature noise σ_y",
+        NOISE_AXIS_LABEL,
         True,
         SIGMA_UNJUDGED,
         (("LPL", "fig2b-lpl.json"), ("Pred. off", "fig2b-predoff-gray.json")),
@@ -126,7 +127,7 @@ SWEEP_FIGURES = (
         "ED Fig. 8a: x-selectivity with 20% crossovers, P = 0.2",
         (Rule.PRED_OFF, Rule.LPL, Rule.OJA),
         "sigma_y",
-        "fast-feature noise σ_y",
+        NOISE_AXIS_LABEL,
         True,
         SIGMA_UNJUDGED,
         (("LPL", "edfig8a-lpl.json"), ("Pred. off", "edfig8a-predoff-gray.json")),
@@ -135,7 +136,7 @@ SWEEP_FIGURES = (
     SweepFigure(
         Panel.ED8B,
         "ed8b_selectivity_vs_crossover",
-        "ED Fig. 8b: LPL x-selectivity vs crossover probability, σ_y = 1",
+        "ED Fig. 8b: LPL x-selectivity vs crossover probability, $\\sigma_y$ = 1",
         (Rule.LPL,),
         "crossover_probability",
         "crossover probability P",
@@ -306,7 +307,7 @@ def draw_fig2c(trajectories: ToyTrajectories, digitized: Path, out_dir: Path) ->
     )
     fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.73, 0.5), frameon=False)
     subtitle = (
-        f"σ_y = 1, P = 0, {trajectories.seeds.size} seeds (run r4); "
+        f"$\\sigma_y$ = 1, P = 0, {trajectories.seeds.size} seeds (run r4); "
         "χ ignores the scale of w, so it stays high after Hebb. off collapses"
     )
     title_block(fig, "Fig. 2c: activity and selectivity over training", subtitle)

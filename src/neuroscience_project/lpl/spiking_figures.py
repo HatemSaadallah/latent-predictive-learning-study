@@ -169,7 +169,7 @@ def build_figure(results: SpikingResults, run_dirs: list[Path]) -> Figure:
     fig, axes = plt.subplots(1, 5, figsize=(22, 5.2))
     draw_condition_metric(axes[0], results, [SELECTIVITY_P1, SELECTIVITY_P2])
     axes[0].axhline(0.0, color=MUTED, linewidth=0.8, zorder=0)
-    style_axes(axes[0], "", "Selectivity to signal vs control\n(P1 solid, P2 hatched)")
+    style_axes(axes[0], "", "Selectivity vs control\n(P1 solid, P2 hatched)")
     axes[1].set_yscale("log")
     draw_condition_metric(axes[1], results, [RATE])
     style_axes(axes[1], "", "Excitatory firing rate (Hz)")
@@ -179,14 +179,14 @@ def build_figure(results: SpikingResults, run_dirs: list[Path]) -> Figure:
     axes[3].axhline(0.0, color=MUTED, linewidth=0.8, zorder=0)
     style_axes(axes[3], "", "Linear readout R² (LPL)")
     draw_relative_selectivity(axes[4], run_dirs)
-    style_axes(axes[4], "Relative selectivity (−1 = P1, +1 = P2)", "Neurons")
+    style_axes(axes[4], "Relative selectivity\n(−1 = P1, +1 = P2)", "Neurons")
     seeds = len(results.seeds())
     title_block(
         fig,
         "Spiking network (Fig. 5d–h), the authors' simulator",
         f"last 100 s of 100 000 s; bars are means, dots the {seeds} seeds",
     )
-    fig.subplots_adjust(top=0.8, bottom=0.2, left=0.04, right=0.99, wspace=0.32)
+    fig.subplots_adjust(top=0.8, bottom=0.24, left=0.07, right=0.99, wspace=0.34)
     return fig
 
 

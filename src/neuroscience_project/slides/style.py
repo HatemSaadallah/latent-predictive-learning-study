@@ -18,6 +18,8 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 PREDICTIVE = "#0072B2"
 HEBBIAN = "#D55E00"
 DECORRELATION = "#009E73"
+# LPL itself, in every results plot of ours (the paper draws it orange).
+LPL_PINK = "#CC79A7"
 NEUTRAL = "#333333"
 MUTED = "#999999"
 LIGHT_FILL = "#F2F2F2"

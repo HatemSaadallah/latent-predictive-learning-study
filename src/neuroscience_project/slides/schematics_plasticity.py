@@ -54,11 +54,11 @@ def _oja_panel(fig: Figure) -> None:
     panel.set_yticks([])
     panel.set_xlabel("input $x_1$")
     panel.set_ylabel("input $x_2$")
-    panel.set_title("Oja: $\\Delta w = \\eta\\, y\\,(x - y\\, w)$", fontsize=15)
+    panel.set_title("Oja: $\\Delta w = \\eta\\, z\\,(x - z\\, w)$", fontsize=15)
 
 
 def _bcm_panel(fig: Figure) -> None:
-    """phi(y, theta) = y (y - theta) for a low and a high sliding threshold."""
+    """phi(z, theta) = z (z - theta) for a low and a high sliding threshold."""
     panel = fig.add_axes((0.55, 0.14, 0.4, 0.66))
     activity = np.linspace(0, 3.2, 200)
     low_threshold = 1.2
@@ -89,13 +89,13 @@ def _bcm_panel(fig: Figure) -> None:
         arrowprops={"arrowstyle": "-|>", "color": HEBBIAN, "lw": 2.5},
     )
     panel.text(1.6, 0.35, "threshold slides up", color=HEBBIAN, fontsize=12, ha="center")
-    panel.set_xlabel("postsynaptic activity $y$")
-    panel.set_ylabel("$\\phi(y, \\theta_M)$")
+    panel.set_xlabel("postsynaptic activity $z$")
+    panel.set_ylabel("$\\phi(z, \\theta_M)$")
     panel.set_yticks([0])
     panel.set_xticks([])
     panel.set_ylim(-1.3, 3.3)
     panel.legend(frameon=False, fontsize=11, loc="upper left")
-    panel.set_title("BCM: $\\Delta w_j = \\eta\\, x_j\\, \\phi(y, \\theta_M)$", fontsize=15)
+    panel.set_title("BCM: $\\Delta w_j = \\eta\\, x_j\\, \\phi(z, \\theta_M)$", fontsize=15)
 
 
 def draw_hebbian_bcm(out_dir: Path) -> list[Path]:
@@ -106,7 +106,7 @@ def draw_hebbian_bcm(out_dir: Path) -> list[Path]:
     ax.text(
         0.3,
         5.25,
-        "Plain Hebb ($\\Delta w = \\eta\\, x\\, y$) is unstable; Oja and BCM "
+        "Plain Hebb ($\\Delta w = \\eta\\, x\\, z$) is unstable; Oja and BCM "
         "stabilise it in two different ways",
         fontsize=14,
     )
@@ -115,7 +115,7 @@ def draw_hebbian_bcm(out_dir: Path) -> list[Path]:
         0.15,
         "Oja 1982; Bienenstock, Cooper & Munro 1982. Illustration with "
         "synthetic points, not data. $\\theta_M$ tracks recent activity, e.g. "
-        "$E[y^2]$.",
+        "$E[z^2]$.",
         fontsize=11,
         color=MUTED,
     )

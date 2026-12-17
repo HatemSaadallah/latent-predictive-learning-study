@@ -29,6 +29,7 @@ VICREG_TEST_METRICS = Path("table_s2/runs/test-eval-vicreg-val10k/metrics.jsonl"
 VICREG_PROBE_FIT_SPLIT = "val_10k"
 CONDITIONS = (*LOCAL_EVAL, *END_TO_END_EVAL, "contrastive", VICREG)
 BAR_ORDER = ("supervised_e2e", "lpl_e2e", "contrastive", "lpl", VICREG)
+VICREG_BROWN = "#8C564B"
 
 
 @dataclass(frozen=True)
@@ -41,8 +42,9 @@ class PlotStyle:
 
 # Halvagal & Zenke (2023), Table 1, CIFAR-10 LPL linear classification means.
 STYLES = {
-    "lpl": PlotStyle("LPL (local)", slide_style.PREDICTIVE, "o", 59.4),
-    VICREG: PlotStyle("VICReg (local)", slide_style.HEBBIAN, "s"),
+    "lpl": PlotStyle("LPL (local)", slide_style.LPL_PINK, "o", 59.4),
+    # Brown: a colour no other condition has on the results slides.
+    VICREG: PlotStyle("VICReg (local)", VICREG_BROWN, "s"),
     "contrastive": PlotStyle("Contrastive (local)", "#00866A", "^"),
     "lpl_e2e": PlotStyle("LPL (end-to-end)", "#8752A3", "D", 70.4),
     "supervised_e2e": PlotStyle("Supervised (end-to-end)", "#56616B", "P"),
@@ -173,15 +175,15 @@ def add_layer_notes(ax: Axes, results: dict[str, dict[str, Summary]]) -> None:
     final = BLOCKS[-1]
     lpl = results["lpl"][final]
     note = f"VICReg peak {peak} {vicreg[peak].mean_pct:.1f}% → L8 {vicreg[final].mean_pct:.1f}%"
-    orange = STYLES[VICREG].colour
-    blue = STYLES["lpl"].colour
+    vicreg_colour = STYLES[VICREG].colour
+    lpl_colour = STYLES["lpl"].colour
     coords = ax.transAxes
-    ax.text(0.98, 0.13, note, ha="right", transform=coords, color=orange, fontsize=11)
+    ax.text(0.98, 0.13, note, ha="right", transform=coords, color=vicreg_colour, fontsize=11)
     note = f"LPL L8 {lpl.mean_pct:.1f}% (n={len(lpl.values_by_seed)})"
     if {0, 1, 2} <= lpl.values_by_seed.keys():
         matched = mean(lpl.values_by_seed[seed] for seed in range(3))
         note += f"  ·  {matched:.1f}% (seeds 0–2)"
-    ax.text(0.98, 0.07, note, ha="right", transform=coords, color=blue, fontsize=11)
+    ax.text(0.98, 0.07, note, ha="right", transform=coords, color=lpl_colour, fontsize=11)
 
 
 def plot_final(ax: Axes, results: dict[str, dict[str, Summary]]) -> None:

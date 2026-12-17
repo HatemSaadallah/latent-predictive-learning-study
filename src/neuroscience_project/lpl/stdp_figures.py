@@ -42,8 +42,8 @@ log = logging.getLogger(__name__)
 
 CURVES_CSV_NAME = "stdp_curves.csv"
 VERDICTS_CSV_NAME = "stdp_verdicts.csv"
-DELTA_T_LABEL = "Δt = t_post − t_pre (ms)"
-CHANGE_LABEL = "Δw / w_init"
+DELTA_T_LABEL = "Δt = $t_{\\mathrm{post}} - t_{\\mathrm{pre}}$ (ms)"
+CHANGE_LABEL = "$\\Delta w\\,/\\,w_{\\mathrm{init}}$"
 # The paper shades potentiation gray and depression purple-blue; the blue is the project's.
 POTENTIATION_FILL = MUTED
 DEPRESSION_FILL = PREDICTIVE
@@ -168,7 +168,6 @@ def plot_frequency(curves: StdpCurves, config: StdpConfig, out_dir: Path) -> lis
         values = offset_change_by_rate(curves, config, signed_offset)
         label = f"Δt = {signed_offset:+g} ms"
         ax.plot(rates, values.mean(axis=0), "-o", color=colour, linewidth=2, label=label)
-        ax.text(rates[-1], values[:, -1].mean(), f"  {label}", color=NEUTRAL, va="center")
     ax.axhline(0.0, color=MUTED, linewidth=0.8, zorder=0)
     style_axes(ax, "pairing frequency ρ (Hz)", CHANGE_LABEL)
     ax.legend(frameon=False, fontsize=11)

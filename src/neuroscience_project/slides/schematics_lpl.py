@@ -23,6 +23,9 @@ from neuroscience_project.slides.style import (
 
 TERM_BOX_WIDTH = 6.9
 TERM_BOX_HEIGHT = 1.55
+# The drawing below Eq. 1 spans 0..7.6; the equation band sits above it.
+EQUATION_BAND_BOTTOM = 6.75
+CANVAS_HEIGHT = 8.6
 
 
 def _draw_neuron(ax: Axes) -> None:
@@ -136,11 +139,15 @@ def _draw_objective(fig: Figure, ax: Axes) -> None:
 
 
 def _draw_single_neuron_rule(fig: Figure, ax: Axes) -> None:
-    ax.text(0.3, 7.2, "Single-neuron form (Eq. 1)", fontsize=13, color=MUTED)
+    # Eq. 1 is the talk's central equation, so it gets its own band across the top at a size
+    # that stays legible over a shared screen.
+    ax.text(
+        0.3, EQUATION_BAND_BOTTOM + 1.0, "Single-neuron form (Eq. 1)", fontsize=15, color=NEUTRAL
+    )
     coloured_line(
         fig,
         ax,
-        (0.3, 6.65),
+        (0.3, EQUATION_BAND_BOTTOM + 0.35),
         [
             TextSegment("$\\frac{dW_j}{dt} = \\eta\\, x_j\\, f'(a)\\, [$"),
             TextSegment("$-\\frac{dz}{dt}$", PREDICTIVE),
@@ -148,7 +155,7 @@ def _draw_single_neuron_rule(fig: Figure, ax: Axes) -> None:
             TextSegment("$\\frac{\\lambda}{\\sigma_z^2}(z - \\bar z)$", HEBBIAN),
             TextSegment("$]$"),
         ],
-        size=17,
+        size=32,
     )
 
 
@@ -157,7 +164,7 @@ def draw_lpl_rule(out_dir: Path, failure_tags: bool = False) -> list[Path]:
 
     With `failure_tags`, each term is labelled with the failure it prevents (takeaway slide).
     """
-    fig, ax = blank_canvas(13.2, 7.6)
+    fig, ax = blank_canvas(13.2, CANVAS_HEIGHT)
     _draw_neuron(ax)
     _draw_trace(ax)
     _draw_terms(ax, failure_tags)

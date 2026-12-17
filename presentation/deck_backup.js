@@ -18,7 +18,7 @@ const BACKUP_ORDER = [
   "hebbian", "ssl", "lplRule", "derivation", "mapping", "paperFig2", "paperDeep", "paperSwap",
   "collapseToy", "crossover", "testTable", "collapse", "vicreg", "training", "swapTable",
   "spiking", "stdpFreq", "stdpWindows", "phaseMap", "stl10", "shapes", "mnist", "differences",
-  "compute",
+  "compute", "methods",
 ];
 
 function bref(key) {
@@ -56,6 +56,24 @@ function backupLplRule() {
     "the full objective. Every quantity is local to the neuron or its layer: x_j, z_i, " +
     "z_i(t − Δt), the running mean and variance, and the neighbours' outputs.");
   addFitted(s, A("schematics", "lpl_rule.png"), D.HERO, "LPL rule schematic");
+}
+
+function backupMethods() {
+  const s = backup("methods", "How we tested it: criteria first, labels only at the end",
+    "Backup. Our pipeline is the paper's: two augmented views of one image stand in for two " +
+    "moments in time, LPL trains the network without labels, then the network is frozen and " +
+    "only a linear probe sees labels. Before every experiment we wrote down pass or fail " +
+    "criteria; three or four seeds wherever runs are random; choices on validation data, the " +
+    `test set scored once. Where text and code differ we followed the code (${bref("differences")}); ` +
+    `setup, seeds and compute: ${bref("compute")}. Nothing was tuned; STL-10 and 3D Shapes used ` +
+    "modified protocols and are reported as exploratory.");
+  addFitted(s, A("schematics", "methods_pipeline.png"), { x: 0.4, y: 1.35, w: 12.53, h: 2.7 }, "methods pipeline");
+  statements(s, ["Pass or fail criteria written down before every run",
+    "3–4 seeds wherever runs are random"], { x: 0.8, y: 4.35, w: 5.8, h: 2.0 }, 20);
+  statements(s, ["Choices on validation data; the test set scored once",
+    `Where text and code differ, we followed the code (${bref("differences")})`],
+  { x: 6.9, y: 4.35, w: 5.8, h: 2.0 }, 20);
+  takeaway(s, "Augmentations stand in for time: two views of one image are \"now\" and \"a moment ago\".");
 }
 
 function backupDerivation() {
@@ -523,7 +541,7 @@ function references() {
 
 const BUILDERS = {
   hebbian: backupHebbian, ssl: backupSsl, lplRule: backupLplRule, derivation: backupDerivation,
-  mapping: backupMapping, paperFig2: backupPaperFig2, paperDeep: backupPaperDeep,
+  mapping: backupMapping, methods: backupMethods, paperFig2: backupPaperFig2, paperDeep: backupPaperDeep,
   paperSwap: backupPaperSwap, collapseToy: backupCollapseToy, crossover: backupCrossover,
   testTable: backupTestTable, collapse: backupCollapse, vicreg: backupVicreg,
   training: backupTraining, swapTable: backupSwapTable, spiking: backupSpiking,

@@ -340,7 +340,39 @@ if (!(shapesLpl.max < D1_CUTOFF && shapesPix.min > shapesLpl.max &&
 if (MNIST_SUPPORTED !== MNIST_VERDICTS.length) throw new Error("MNIST verdicts changed: rewrite the MNIST backup");
 const range = (a, digits = 2) => `${a.min.toFixed(digits)}–${a.max.toFixed(digits)}`;
 
+// The single-neuron fixed point (slide 8), from the toy config. In expectation the loss is
+// c_u‖w‖² − log(v_u‖w‖²) + (η_w/2)‖w‖² along a unit direction u, so the weights point where
+// (c_u + η_w/2)/v_u is least and ‖w‖² = 1/(c_u + η_w/2). For the slow input x (clusters ±1,
+// jitter σ_x) c = σ_x², v = 1 + σ_x²; for the fast noise y, c = v = σ_y². Mean |z| ≈ ‖w‖, so
+// the predicted LPL activity must match the measured Fig. 2c plateau.
+function loadToyTheory() {
+  const config = fs.readFileSync(path.join(EXPERIMENTS, "toy", "config.yaml"), "utf8");
+  const value = (key) => {
+    const match = config.match(new RegExp(`^\\s*${key}:\\s*([0-9.eE+-]+)`, "m"));
+    if (!match) throw new Error(`toy config has no ${key}`);
+    return Number(match[1]);
+  };
+  const centre = value("cluster_centre");
+  const sigmaX = value("sigma_x");
+  const decay = value("weight_decay");
+  const half = decay / 2;
+  const theory = {
+    sigmaX, decay, half,
+    changeX: sigmaX ** 2,
+    varX: centre ** 2 + sigmaX ** 2,
+    costX: (sigmaX ** 2 + half) / (centre ** 2 + sigmaX ** 2),
+    norm: 1 / Math.sqrt(sigmaX ** 2 + half),
+    flipSigma: Math.sqrt(centre ** 2 + sigmaX ** 2),
+  };
+  if (Math.abs(theory.norm - D.TOYN.actLpl) / D.TOYN.actLpl > 0.02) {
+    throw new Error(`predicted LPL activity ${theory.norm} is not within 2 % of the measured ${D.TOYN.actLpl}`);
+  }
+  return theory;
+}
+const TOY_THEORY = loadToyTheory();
+
 module.exports = {
+  TOY_THEORY,
   pm, sci, TABLE_HEAD, tableCell, GRID, zebra, range, PAPER_MORE, NOTEBOOK_PR, EXPERIMENTS,
   TABLE1, T1, TABLE1_TOLERANCE, VIC10K, VIC, VIC40K, VIC_FIGURE, STL, stlAcc, STL_PROTOCOL,
   SHAPES, SHAPES_FIGURES, D1_CUTOFF, MNIST_RUN, MNIST_VERDICTS, MNIST_SUPPORTED, PHASE,

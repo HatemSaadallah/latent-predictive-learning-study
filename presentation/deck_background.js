@@ -6,7 +6,7 @@ const path = require("path");
 const D = require("./build_deck");
 const { bref } = require("./deck_backup");
 
-const { PAPER_MORE } = require("./deck_data");
+const { PAPER_MORE, TOY_THEORY } = require("./deck_data");
 const { pres, content, hero, takeaway, statements, mathBox, addFitted, PAPER } = D;
 const A = (...p) => path.join(D.ASSETS, ...p);
 const EQ = (stem) => A("schematics", `${stem}.png`);
@@ -143,16 +143,18 @@ function lplRule() {
       "this would collapse, as we just saw. The second, in orange, is Hebbian. It rewards each " +
       "neuron for keeping its output variance up. It's written as minus the log of the " +
       "variance, so the push gets stronger as the variance gets smaller, and that's what stops " +
-      "the collapse. The third, in green, decorrelates the neurons of a layer, so they don't " +
-      "all learn the same feature. The paper keeps the Hebbian weight at one and the " +
-      "decorrelation weight at ten. Two things to notice. First, the prediction happens in the " +
-      "neuron's own output space: there's no decoder and no reconstruction of the image. " +
-      "Second, everything is available at the neuron or its layer: its current and previous " +
-      "output, its running mean and variance, and its neighbours' outputs. And each term " +
-      "answers one failure from the last slide: prediction alone collapses, Hebbian learning " +
-      "alone chases variance, and without decorrelation the units become redundant.",
+      "the collapse. Why call it Hebbian? Its gradient is the input times the output minus " +
+      "its mean, divided by the variance: a covariance rule, as in the course. The third, in " +
+      "green, decorrelates the neurons of a layer, so they don't all learn the same feature. " +
+      "A small weight decay keeps the weights finite. Two things to notice. First, the " +
+      "prediction happens in the neuron's own output space: there's no decoder and no " +
+      "reconstruction of the image. Second, the rule only needs the neuron's current and " +
+      "previous output, its running mean and variance, and its neighbours' outputs. In the " +
+      "deep network, though, the mean and variance are taken over a batch of images rather " +
+      "than over time.",
     next: "There's a neat way to read this rule as a classic plasticity rule.",
-    math: "L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr, with λ1 = 1 and λ2 = 10 (λ: \"lambda\").\n" +
+    math: "L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr + (η_w/2)‖W‖², with λ1 = 1 and λ2 = 10 " +
+      "(λ: \"lambda\"; η_w: weight decay).\n" +
       "L_pred = 1/(2MB) Σ_b Σ_i (z_i(t) − SG[z_i(t − Δt)])², SG = stop-gradient on the past.\n" +
       "L_Hebb = −(1/M) Σ_i log σ_i²(t), σ_i² the running output variance (σ: \"sigma\").\n" +
       "L_decorr = 1/(M² − M) Σ_{i≠k} C_ik², C the covariance of the layer's outputs.\n" +
@@ -160,28 +162,35 @@ function lplRule() {
     graph: "Top box: the objective, one colour per term. Below: each term, what it does, its " +
       "formula, and what fails without it.",
     optional: "Why log variance? Its gradient is (1/σ²)(z − z̄) times the input, so the Hebbian " +
-      "push grows as the variance shrinks. The SI writes 1/(2M); constant factors only rescale " +
+      "push grows as the variance shrinks. Decorrelation's gradient is anti-Hebbian between " +
+      "neighbours (Földiák 1990); in the spiking model, inhibitory plasticity does this job. " +
+      "Locality caveats: batch statistics, convolutional weight sharing, and a layer-wide " +
+      "covariance in the deep network. The SI writes 1/(2M); constant factors only rescale " +
       "λ1. In the official code the predictive term is a symmetric MSE between both views " +
       `(backup ${bref("differences")}). The rule on one neuron, drawn: backup ${bref("lplRule")}.`,
   });
   mathBox(s, { x: 0.6, y: 1.3, w: 12.1, h: 2.0 }, {
     equation: EQ("eq_lpl_objective"), eqHeight: 0.72, accent: D.LPL, name: "LPL objective",
-    symbols: "λ₁ = 1, λ₂ = 10 · each term uses only a layer's own outputs z, now and a moment ago",
+    symbols: "λ₁ = 1, λ₂ = 10 · η_{w}: weight decay · SG: stop-gradient (the deep-net code uses a symmetric loss instead)",
     meaning: "Three local pressures on every layer: be slow, stay active, stay diverse. No labels.",
   });
   TERMS.forEach((term, i) => termColumn(s, i, term));
-  takeaway(s, "Every quantity is local: the neuron's output, its recent past, its neighbours.");
+  takeaway(s, [
+    { text: "Hebbian gradient ∝ (z − z̄)·x / σ²: ", options: { color: D.HEBB, bold: true } },
+    { text: "a covariance rule whose push is strongest when the variance is small" },
+  ]);
 }
 
 function bcmAndLayers() {
-  const s = content(D.SEC_B, "LPL acts like BCM, and each block learns with its own loss", {
+  const s = content(D.SEC_B, "LPL has a BCM-like sliding threshold; each block has its own loss", {
     speaker: "H", time: "1:15",
     say: "If you rearrange the single-neuron rule, LPL becomes a BCM rule. BCM says: activity " +
       "above a threshold strengthens the synapse, activity below it weakens it. In LPL, the " +
       "threshold sits at the neuron's average activity, shifted by how fast its output is " +
       "changing. If the output is rising quickly, the threshold rises too, the synapse " +
-      "weakens, and the neuron slows down. So slowness and a classic Hebbian threshold are the " +
-      "same rule. On the right is how this scales to a deep network, a VGG-11. Each block gets " +
+      "weakens, and the neuron slows down. Strictly, it's a covariance rule with a sliding " +
+      "threshold: BCM's threshold grows faster than linearly with activity. On the right is " +
+      "how this scales to a deep network, a VGG-11. Each block gets " +
       "its own LPL loss on its averaged output. Inside a block, we compute that local gradient " +
       "with ordinary automatic differentiation. But the output is detached before the next " +
       "block, so no gradient ever crosses between layers. That's much closer to what a real " +
@@ -191,7 +200,8 @@ function bcmAndLayers() {
     next: "So what did the paper find?",
     math: "dW_j/dt = (ηλ/σ_z²) x_j f′(a) (z − Θ), with Θ(t) = z̄ + (σ_z²/λ) dz/dt " +
       "(Θ: \"theta\").\nz̄, σ_z²: running mean and variance of the output; f′(a): the neuron's " +
-      "gain; η: learning rate; λ: Hebbian weight. Obtained from Eq. 1 by factoring out λ/σ_z² " +
+      "gain; η: learning rate; λ: Hebbian weight. In simulations dz/dt is a finite difference, " +
+      "(z(t) − z(t − Δt))/Δt. Obtained from Eq. 1 by factoring out λ/σ_z² " +
       `(backup ${bref("derivation")}).`,
     graph: "Left: the threshold. Right, top row: pink bars are stop-gradients, and each dashed " +
       "arrow shows a loss's gradient staying inside its block. Bottom row: the long arrow is " +
@@ -209,9 +219,9 @@ function bcmAndLayers() {
   });
   statements(s, [`Full derivation: ${bref("derivation")}`], { x: 0.5, y: 5.6, w: 4.1, h: 0.4 }, 15);
   hero(s, A("schematics", "layer_local.png"), "layer-local schematic", { x: 4.85, y: 1.3, w: 8.1, h: 4.55 });
-  statements(s, ["Inside a block, ordinary autodiff gives the local gradient; nothing crosses a stop-grad."],
+  statements(s, ["Inside a block, ordinary autodiff gives the local gradient; no gradient crosses between blocks."],
     { x: 4.95, y: 5.95, w: 7.9, h: 0.5 }, 15);
-  takeaway(s, "One rule, read two ways: a BCM-like threshold, and one local loss per block.");
+  takeaway(s, "One rule, read two ways: a BCM-like sliding threshold, and one local loss per block.");
 }
 
 // Each card: one finding of the paper, its headline number, the context, and the source figure.
@@ -243,7 +253,7 @@ function paperFindings() {
       "Third, exposed to the swap protocol, the network loses selectivity at the swapped " +
       `position only, down to about ${PAPER.swapEnd} of its starting value, like IT. Fourth, ` +
       "the same rule works with spiking neurons, and an STDP-like timing window emerges.",
-    next: "Before our results, a word on how we tested them.",
+    next: "Before our results, why does this rule work at all?",
     graph: "Four cards, one per finding; the blue number is the headline value the paper reports.",
     optional: `The paper's own figures are in backup ${bref("paperFig2")}–${bref("paperSwap")}. ` +
       `${PAPER.sup} % is supervised layer-local training; supervised end to end is ${PAPER_MORE.supE2e} % ` +
@@ -252,12 +262,14 @@ function paperFindings() {
   });
   [
     { heading: "A single neuron picks the slow feature", value: `χ ≈ ${PAPER.chi}`,
-      context: "at every noise level; Hebbian-only rules follow the variance", source: "Fig. 2" },
+      context: "selectivity χ (0 to 1) at every noise level; Hebbian-only rules follow the variance",
+      source: "Fig. 2" },
     { heading: "A layer-local deep net learns useful features", value: `${PAPER.lpl} %`,
       context: `CIFAR-10 linear readout; pixels ${PAPER.pix} %, supervised layer-local ${PAPER.sup} %`,
       source: "Table 1, ED Fig. 9" },
     { heading: "The model shows the IT swap effect", value: `≈ ${PAPER.swapEnd}`,
-      context: "selectivity left at the swap position; other positions unchanged", source: "Fig. 4" },
+      context: "selectivity left at the swap position (start = 1), like IT in monkeys; other positions unchanged",
+      source: "Fig. 4" },
     { heading: "It also works with spiking neurons", value: "STDP window",
       context: "a spiking LPL network learns slow features; an STDP-like window emerges",
       source: "Figs. 5–6" },
@@ -265,35 +277,85 @@ function paperFindings() {
   takeaway(s, "Next: we rebuilt each of these four findings ourselves.");
 }
 
-function methods() {
-  const s = content(D.SEC_B, "How we tested it: criteria first, labels only at the end", {
-    speaker: "H", time: "0:45",
-    say: "We reproduced these four findings from scratch. Our pipeline is the paper's: two " +
-      "augmented views of one image stand in for two moments in time, LPL trains the network " +
-      "without labels, and then the network is frozen. Only a linear probe sees labels, and " +
-      "only to measure what the features contain. Before every experiment we wrote down pass " +
-      "or fail criteria. We ran three or four seeds wherever runs are random, made choices on " +
-      "validation data, and scored the test set once.",
-    next: "Nour will now take you through what we found.",
-    graph: "Left to right: two views, LPL training without labels, frozen features, the linear " +
-      "probe (the only step with labels), readout accuracy.",
-    optional: `Where the paper's text and code differ we followed the code (backup ${bref("differences")}). ` +
-      `Setup, seeds and compute: backup ${bref("compute")}. Nothing was tuned; STL-10 and 3D Shapes ` +
-      "used modified protocols and are reported as exploratory.",
+// The single-neuron loss solved by hand: a direction with the least change per unit of
+// variance, and a length set by decay against the Hebbian push (deck_data TOY_THEORY).
+function costTable() {
+  const T = TOY_THEORY;
+  // A cell of runs: [text, subscript?] pairs, so σ_x and η_w render with real subscripts.
+  const runs = (parts, color = D.INK, bold = false, size = 18) => ({
+    text: parts.map(([text, sub]) => ({ text, options: { color, bold, fontSize: size, subscript: !!sub } })),
   });
-  hero(s, A("schematics", "methods_pipeline.png"), "methods pipeline", { x: 0.4, y: 1.35, w: 12.53, h: 2.7 });
-  statements(s, ["Pass or fail criteria written down before every run",
-    "3–4 seeds wherever runs are random"], { x: 0.8, y: 4.35, w: 5.8, h: 2.0 }, 20);
-  statements(s, ["Choices on validation data; the test set scored once",
-    `Where text and code differ, we followed the code (${bref("differences")})`],
-  { x: 6.9, y: 4.35, w: 5.8, h: 2.0 }, 20);
-  takeaway(s, "Augmentations stand in for time: two views of one image are \"now\" and \"a moment ago\".");
+  const head = (parts) => runs(parts, D.MUTED, true, 16);
+  return [
+    [head([["Input"]]), head([["change c"]]), head([["variance v"]]),
+      head([["(c + η"], ["w", true], ["/2) / v"]])],
+    [runs([["slow x"]], D.LPL, true), runs([["σ"], ["x", true], [`² = ${T.changeX.toFixed(2)}`]]),
+      runs([[T.varX.toFixed(2)]]), runs([[T.costX.toFixed(2)]], D.LPL, true)],
+    [runs([["fast y"]], D.MISMATCH, true), runs([["σ"], ["y", true], ["²"]]), runs([["σ"], ["y", true], ["²"]]),
+      runs([[`1 + ${T.half.toFixed(3)}/σ`], ["y", true], ["² > 1"]], D.MISMATCH, true)],
+  ];
+}
+
+function whyItWorks() {
+  const T = TOY_THEORY;
+  const norm = T.norm.toFixed(2);
+  const s = content(D.SEC_B, "Why it works: LPL picks the least change per unit of variance", {
+    speaker: "H", time: "1:20",
+    say: "Here's the answer, worked out for one neuron. Take " +
+      "its loss on average. The blue term costs change between consecutive moments, the " +
+      "orange term rewards variance, and the weight decay keeps the weights finite. " +
+      "Minimising it splits into two parts. The weights point along the input direction " +
+      "that changes least per unit of variance. That's slow feature analysis, for one neuron. " +
+      "The length is then set by the decay against the Hebbian push. Now the table. The slow " +
+      "feature x barely changes, so its cost is small, about " +
+      `${T.costX.toFixed(2)}. Fast noise y changes as much as it varies, so its cost stays ` +
+      "above one at any noise level. The noise is penalised as much as it is rewarded, so " +
+      "LPL picks x whatever sigma y is. Remove prediction, and only variance counts: the " +
+      "neuron flips to the noise once its variance passes x's, like Oja. Remove the Hebbian " +
+      "term, and nothing pays for activity, so the weights decay to zero. And the length " +
+      `predicts an activity of ${norm}.`,
+    next: "Nour will now show whether our simulations behave like this.",
+    math: "With the stop-gradient, the predictive gradient is on average that of " +
+      "½⟨(z(t) − z(t − 1))²⟩. Along a unit direction u, write c_u = ½⟨(Δz_u)²⟩ and v_u = Var z_u; " +
+      "then L(r u) = r² c_u − log(r² v_u) + (η_w/2) r². Minimising over r gives " +
+      "r² = 1/(c_u + η_w/2) and L = 1 + log((c_u + η_w/2)/v_u): a generalised eigenproblem, " +
+      "(½Ċ + (η_w/2) I) w = μ C w, i.e. SFA with decay. Numbers from the toy config: σ_x = " +
+      `${T.sigmaX}, clusters ±1, η_w = ${T.decay}. ‖w‖ = 1/√(${T.changeX.toFixed(2)} + ` +
+      `${T.half.toFixed(3)}) = ${norm}.`,
+    graph: "Left: the loss and its solution. Right: the cost per unit of variance of the two " +
+      "input directions; the smaller one wins. Below: what each ablation predicts.",
+    optional: "Pred. off has c = 0, so it maximises variance: it flips to y once σ_y² > " +
+      `${T.varX.toFixed(2)}, i.e. σ_y ≈ ${T.flipSigma.toFixed(1)}. Hebb. off has nothing ` +
+      "rewarding variance, so ‖w‖ → 0. The argument ignores batch noise and ε, and needs the " +
+      "noise to be uncorrelated with x. Our notes derive the same fixed point " +
+      "(research/papers/halvagal-zenke-2023-notes.md §2).",
+  });
+  mathBox(s, { x: 0.4, y: 1.3, w: 6.6, h: 3.75 }, {
+    equation: EQ("eq_why_works"), eqHeight: 1.6, accent: D.LPL, name: "single-neuron solution",
+    symbols: "Δz: change between consecutive steps · along a unit direction u: c_{u} = ½⟨Δz²⟩, " +
+      `v_{u} = Var z · η_{w} = ${T.decay}: weight decay`,
+    meaning: "Prediction makes change costly and Hebb makes variance valuable: the neuron " +
+      "picks the direction that changes least per unit of variance.",
+  });
+  s.addTable(costTable(), { x: 7.3, y: 1.35, w: 5.65, colW: [1.0, 1.45, 1.2, 2.0], rowH: 0.5,
+    fontFace: D.BODY, border: { type: "none" }, valign: "middle", margin: 0 });
+  statements(s, [
+    "LPL: x wins at every noise level",
+    `No prediction: largest variance wins, so it flips at σ_y ≈ ${T.flipSigma.toFixed(1)}, like Oja`,
+    "No Hebb: nothing rewards variance, so w → 0 and the neuron goes silent",
+  ], { x: 7.3, y: 3.15, w: 5.65, h: 3.3 }, 18);
+  s.addText([
+    { text: "Predicted LPL activity: ", options: { color: D.INK, bold: true } },
+    { text: `‖w‖ = 1/√(${T.changeX.toFixed(2)} + ${T.half.toFixed(3)}) = ${norm}`, options: { color: D.LPL, bold: true } },
+  ], { x: 0.5, y: 5.3, w: 6.5, h: 0.6, fontFace: D.BODY, fontSize: 20, margin: 0, valign: "middle",
+    isTextBox: true });
+  takeaway(s, "Hebb keeps the neuron active; prediction decides what it codes.");
 }
 
 module.exports = {
   addSlides() {
     for (const make of [titleSlide, ventralStream, slowness, whyFail, lplRule, bcmAndLayers,
-      paperFindings, methods]) {
+      paperFindings, whyItWorks]) {
       make();
     }
   },

@@ -15,19 +15,19 @@ for Zoom, the handover and pauses. Only SAY and → NEXT are spoken; the build c
 | 2 | Along the ventral stream, objects become linearly separable | Hatem | 1:00 | 1:30 | 125 | 125 |
 | 3 | Identity changes slowly, pixels change fast: a free teaching signal | Hatem | 1:00 | 2:30 | 127 | 127 |
 | 4 | Hebbian learning chases variance; "make two views agree" collapses | Hatem | 1:10 | 3:40 | 146 | 125 |
-| 5 | LPL: stay predictable, keep variance, decorrelate | Hatem | 1:40 | 5:20 | 210 | 126 |
-| 6 | LPL acts like BCM, and each block learns with its own loss | Hatem | 1:15 | 6:35 | 161 | 129 |
+| 5 | LPL: stay predictable, keep variance, decorrelate | Hatem | 1:40 | 5:20 | 221 | 133 |
+| 6 | LPL has a BCM-like sliding threshold; each block has its own loss | Hatem | 1:15 | 6:35 | 167 | 134 |
 | 7 | What the paper shows: four findings | Hatem | 1:00 | 7:35 | 123 | 123 |
-| 8 | How we tested it: criteria first, labels only at the end | Hatem | 0:45 | 8:20 | 91 | 121 |
-| 9 | Our single neuron picks the slow feature; predictive-only goes silent | Nour | 1:25 | 9:45 | 180 | 127 |
-| 10 | CIFAR-10: all four Table 1 rows land within 1.5 points of the paper | Nour | 1:30 | 11:15 | 180 | 120 |
-| 11 | Our extension: default layer-local VICReg reads out below LPL | Nour | 1:05 | 12:20 | 132 | 122 |
-| 12 | Swap: our planned protocol failed; the authors' protocol works, post hoc | Nour | 1:35 | 13:55 | 191 | 121 |
-| 13 | Spiking network: 7 of 7 criteria; STDP: two effects of three | Nour | 1:35 | 15:30 | 184 | 116 |
-| 14 | Extension: the causal weight change flips sign between 15 and 20 Hz | Nour | 1:15 | 16:45 | 154 | 123 |
-| 15 | What reproduced and what diverged | Nour | 1:05 | 17:50 | 131 | 121 |
+| 8 | Why it works: LPL picks the least change per unit of variance | Hatem | 1:20 | 8:55 | 178 | 134 |
+| 9 | Our single neuron picks the slow feature; predictive-only goes silent | Nour | 1:15 | 10:10 | 162 | 130 |
+| 10 | CIFAR-10: all four Table 1 rows land within 1.5 points of the paper | Nour | 1:30 | 11:40 | 180 | 120 |
+| 11 | Our extension: default layer-local VICReg reads out below LPL | Nour | 1:05 | 12:45 | 132 | 122 |
+| 12 | Swap: selectivity falls only at the swap position, half the paper's drop | Nour | 1:20 | 14:05 | 170 | 128 |
+| 13 | Spiking LPL learns the slow signals; STDP reproduces two of three effects | Nour | 1:25 | 15:30 | 174 | 123 |
+| 14 | Extension: the causal weight change flips sign between 15 and 20 Hz | Nour | 1:15 | 16:45 | 165 | 132 |
+| 15 | The core claims reproduce; three details diverge | Nour | 1:05 | 17:50 | 131 | 121 |
 | 16 | Take-home messages | Nour | 0:40 | 18:30 | 83 | 125 |
-| | **Total** | Hatem 8:20, Nour 10:10 | **18:30** | | | |
+| | **Total** | Hatem 8:55, Nour 9:35 | **18:30** | | | |
 
 ## 1. Title
 
@@ -119,7 +119,7 @@ Dimensional collapse: units stay active but all code one or two directions (back
 
 **SAY**
 
-> LPL, latent predictive learning, puts three terms in one objective, and every term is local to a layer. The first, in blue, is predictive. It pulls the output at one moment towards the output a moment earlier, so the neuron becomes slow, or invariant. Alone, this would collapse, as we just saw. The second, in orange, is Hebbian. It rewards each neuron for keeping its output variance up. It's written as minus the log of the variance, so the push gets stronger as the variance gets smaller, and that's what stops the collapse. The third, in green, decorrelates the neurons of a layer, so they don't all learn the same feature. The paper keeps the Hebbian weight at one and the decorrelation weight at ten. Two things to notice. First, the prediction happens in the neuron's own output space: there's no decoder and no reconstruction of the image. Second, everything is available at the neuron or its layer: its current and previous output, its running mean and variance, and its neighbours' outputs. And each term answers one failure from the last slide: prediction alone collapses, Hebbian learning alone chases variance, and without decorrelation the units become redundant.
+> LPL, latent predictive learning, puts three terms in one objective, and every term is local to a layer. The first, in blue, is predictive. It pulls the output at one moment towards the output a moment earlier, so the neuron becomes slow, or invariant. Alone, this would collapse, as we just saw. The second, in orange, is Hebbian. It rewards each neuron for keeping its output variance up. It's written as minus the log of the variance, so the push gets stronger as the variance gets smaller, and that's what stops the collapse. Why call it Hebbian? Its gradient is the input times the output minus its mean, divided by the variance: a covariance rule, as in the course. The third, in green, decorrelates the neurons of a layer, so they don't all learn the same feature. A small weight decay keeps the weights finite. Two things to notice. First, the prediction happens in the neuron's own output space: there's no decoder and no reconstruction of the image. Second, the rule only needs the neuron's current and previous output, its running mean and variance, and its neighbours' outputs. In the deep network, though, the mean and variance are taken over a batch of images rather than over time.
 
 **→ NEXT**
 
@@ -127,7 +127,7 @@ There's a neat way to read this rule as a classic plasticity rule.
 
 **MATH BOX (reference)**
 
-L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr, with λ1 = 1 and λ2 = 10 (λ: "lambda").
+L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr + (η_w/2)‖W‖², with λ1 = 1 and λ2 = 10 (λ: "lambda"; η_w: weight decay).
 L_pred = 1/(2MB) Σ_b Σ_i (z_i(t) − SG[z_i(t − Δt)])², SG = stop-gradient on the past.
 L_Hebb = −(1/M) Σ_i log σ_i²(t), σ_i² the running output variance (σ: "sigma").
 L_decorr = 1/(M² − M) Σ_{i≠k} C_ik², C the covariance of the layer's outputs.
@@ -139,15 +139,15 @@ Top box: the objective, one colour per term. Below: each term, what it does, its
 
 **OPTIONAL: if asked**
 
-Why log variance? Its gradient is (1/σ²)(z − z̄) times the input, so the Hebbian push grows as the variance shrinks. The SI writes 1/(2M); constant factors only rescale λ1. In the official code the predictive term is a symmetric MSE between both views (backup B23). The rule on one neuron, drawn: backup B3.
+Why log variance? Its gradient is (1/σ²)(z − z̄) times the input, so the Hebbian push grows as the variance shrinks. Decorrelation's gradient is anti-Hebbian between neighbours (Földiák 1990); in the spiking model, inhibitory plasticity does this job. Locality caveats: batch statistics, convolutional weight sharing, and a layer-wide covariance in the deep network. The SI writes 1/(2M); constant factors only rescale λ1. In the official code the predictive term is a symmetric MSE between both views (backup B23). The rule on one neuron, drawn: backup B3.
 
-## 6. LPL acts like BCM, and each block learns with its own loss
+## 6. LPL has a BCM-like sliding threshold; each block has its own loss
 
 **Hatem**, 1:15
 
 **SAY**
 
-> If you rearrange the single-neuron rule, LPL becomes a BCM rule. BCM says: activity above a threshold strengthens the synapse, activity below it weakens it. In LPL, the threshold sits at the neuron's average activity, shifted by how fast its output is changing. If the output is rising quickly, the threshold rises too, the synapse weakens, and the neuron slows down. So slowness and a classic Hebbian threshold are the same rule. On the right is how this scales to a deep network, a VGG-11. Each block gets its own LPL loss on its averaged output. Inside a block, we compute that local gradient with ordinary automatic differentiation. But the output is detached before the next block, so no gradient ever crosses between layers. That's much closer to what a real synapse can know. This is layer-local LPL, the version we reproduce. End-to-end LPL, at the bottom, backpropagates through everything and is only a comparison.
+> If you rearrange the single-neuron rule, LPL becomes a BCM rule. BCM says: activity above a threshold strengthens the synapse, activity below it weakens it. In LPL, the threshold sits at the neuron's average activity, shifted by how fast its output is changing. If the output is rising quickly, the threshold rises too, the synapse weakens, and the neuron slows down. Strictly, it's a covariance rule with a sliding threshold: BCM's threshold grows faster than linearly with activity. On the right is how this scales to a deep network, a VGG-11. Each block gets its own LPL loss on its averaged output. Inside a block, we compute that local gradient with ordinary automatic differentiation. But the output is detached before the next block, so no gradient ever crosses between layers. That's much closer to what a real synapse can know. This is layer-local LPL, the version we reproduce. End-to-end LPL, at the bottom, backpropagates through everything and is only a comparison.
 
 **→ NEXT**
 
@@ -156,7 +156,7 @@ So what did the paper find?
 **MATH BOX (reference)**
 
 dW_j/dt = (ηλ/σ_z²) x_j f′(a) (z − Θ), with Θ(t) = z̄ + (σ_z²/λ) dz/dt (Θ: "theta").
-z̄, σ_z²: running mean and variance of the output; f′(a): the neuron's gain; η: learning rate; λ: Hebbian weight. Obtained from Eq. 1 by factoring out λ/σ_z² (backup B4).
+z̄, σ_z²: running mean and variance of the output; f′(a): the neuron's gain; η: learning rate; λ: Hebbian weight. In simulations dz/dt is a finite difference, (z(t) − z(t − Δt))/Δt. Obtained from Eq. 1 by factoring out λ/σ_z² (backup B4).
 
 **GRAPH: what to point at**
 
@@ -176,7 +176,7 @@ BCM's threshold is supralinear in mean activity (for example E[z²]); LPL's is l
 
 **→ NEXT**
 
-Before our results, a word on how we tested them.
+Before our results, why does this rule work at all?
 
 **GRAPH: what to point at**
 
@@ -186,33 +186,37 @@ Four cards, one per finding; the blue number is the headline value the paper rep
 
 The paper's own figures are in backup B6–B8. 81.7 % is supervised layer-local training; supervised end to end is 87.1 % (slide 10). The swap network is the STL-10 network plus one dense layer trained with LPL during the swap.
 
-## 8. How we tested it: criteria first, labels only at the end
+## 8. Why it works: LPL picks the least change per unit of variance
 
-**Hatem**, 0:45
+**Hatem**, 1:20
 
 **SAY**
 
-> We reproduced these four findings from scratch. Our pipeline is the paper's: two augmented views of one image stand in for two moments in time, LPL trains the network without labels, and then the network is frozen. Only a linear probe sees labels, and only to measure what the features contain. Before every experiment we wrote down pass or fail criteria. We ran three or four seeds wherever runs are random, made choices on validation data, and scored the test set once.
+> Here's the answer, worked out for one neuron. Take its loss on average. The blue term costs change between consecutive moments, the orange term rewards variance, and the weight decay keeps the weights finite. Minimising it splits into two parts. The weights point along the input direction that changes least per unit of variance. That's slow feature analysis, for one neuron. The length is then set by the decay against the Hebbian push. Now the table. The slow feature x barely changes, so its cost is small, about 0.08. Fast noise y changes as much as it varies, so its cost stays above one at any noise level. The noise is penalised as much as it is rewarded, so LPL picks x whatever sigma y is. Remove prediction, and only variance counts: the neuron flips to the noise once its variance passes x's, like Oja. Remove the Hebbian term, and nothing pays for activity, so the weights decay to zero. And the length predicts an activity of 3.43.
 
 **→ NEXT**
 
-Nour will now take you through what we found.
+Nour will now show whether our simulations behave like this.
+
+**MATH BOX (reference)**
+
+With the stop-gradient, the predictive gradient is on average that of ½⟨(z(t) − z(t − 1))²⟩. Along a unit direction u, write c_u = ½⟨(Δz_u)²⟩ and v_u = Var z_u; then L(r u) = r² c_u − log(r² v_u) + (η_w/2) r². Minimising over r gives r² = 1/(c_u + η_w/2) and L = 1 + log((c_u + η_w/2)/v_u): a generalised eigenproblem, (½Ċ + (η_w/2) I) w = μ C w, i.e. SFA with decay. Numbers from the toy config: σ_x = 0.1, clusters ±1, η_w = 0.15. ‖w‖ = 1/√(0.01 + 0.075) = 3.43.
 
 **GRAPH: what to point at**
 
-Left to right: two views, LPL training without labels, frozen features, the linear probe (the only step with labels), readout accuracy.
+Left: the loss and its solution. Right: the cost per unit of variance of the two input directions; the smaller one wins. Below: what each ablation predicts.
 
 **OPTIONAL: if asked**
 
-Where the paper's text and code differ we followed the code (backup B23). Setup, seeds and compute: backup B24. Nothing was tuned; STL-10 and 3D Shapes used modified protocols and are reported as exploratory.
+Pred. off has c = 0, so it maximises variance: it flips to y once σ_y² > 1.01, i.e. σ_y ≈ 1.0. Hebb. off has nothing rewarding variance, so ‖w‖ → 0. The argument ignores batch noise and ε, and needs the noise to be uncorrelated with x. Our notes derive the same fixed point (research/papers/halvagal-zenke-2023-notes.md §2).
 
 ## 9. Our single neuron picks the slow feature; predictive-only goes silent
 
-**Nour**, 1:25
+**Nour**, 1:15
 
 **SAY**
 
-> Thanks, Hatem. First question: does our single neuron pick the slow feature? This is the simplest test, the paper's Figure 2. The input has two dimensions. x is the slow feature: it sits at plus or minus one and rarely switches. y is fast noise, redrawn at every step, and we sweep its size, sigma y, over 4 orders of magnitude. On the x-axis is that noise level; on the y-axis, selectivity for the slow feature. LPL, in pink, stays between 0.70 and 0.74 at every noise level, matching the paper's 0.73, the hollow markers. The Hebbian-only rule and Oja drop to zero near sigma y of one, exactly where the noise variance overtakes the signal. And with the predictive term alone, the neuron goes silent: its activity falls to about ten to the minus 8. One lesson for us: selectivity is scale-free, so the silent neuron still scores well. You have to look at activity to see the collapse. So the Hebbian term keeps the neuron alive, and the predictive term decides what it codes.
+> Thanks, Hatem. For every experiment we fixed pass or fail criteria in advance and ran several seeds. First question: does our single neuron behave as predicted? This is the paper's Figure 2. x sits at plus or minus one; y is fast noise, redrawn at every step, and we sweep sigma y over 4 orders of magnitude. On the x-axis is that noise level; on the y-axis, selectivity for the slow feature. LPL, in pink, stays between 0.70 and 0.74 at every noise level, matching the paper's 0.73, the hollow markers. The Hebbian-only rule and Oja flip to the noise near sigma y of one, as Hatem's argument said. With the predictive term alone, the neuron goes silent: its activity falls to about ten to the minus 8. LPL's activity ends at 3.41, against 3.43 predicted. One lesson: selectivity is scale-free, so a silent neuron still scores well. You have to look at activity to see the collapse.
 
 **→ NEXT**
 
@@ -272,15 +276,15 @@ A: x-axis block 1 to 8, y-axis readout accuracy; pink LPL, brown VICReg. B: bloc
 
 **OPTIONAL: if asked**
 
-Per-seed numbers and the superseded first probe: backup B13. VICReg peaks at block 5 (57.1 %) and then falls. Dimensionality mismatch, in the footer: the paper's ED Fig. 9c gives LPL's last layer ≈ 14.5, below Pred. off (≈ 27); we measure 34.2 and 23.4, the opposite order, as does the authors' notebook (≈ 34 and ≈ 23). Backup B12.
+Per-seed numbers and the superseded first probe: backup B13. VICReg peaks at block 5 (57.1 %) and then falls. Dimensionality mismatch (slide 15): the paper's ED Fig. 9c gives LPL's last layer ≈ 14.5, below Pred. off (≈ 27); we measure 34.2 and 23.4, the opposite order, as does the authors' notebook (≈ 34 and ≈ 23). Backup B12.
 
-## 12. Swap: our planned protocol failed; the authors' protocol works, post hoc
+## 12. Swap: selectivity falls only at the swap position, half the paper's drop
 
-**Nour**, 1:35
+**Nour**, 1:20
 
 **SAY**
 
-> Third question: does LPL show the swap effect? Here's the protocol, on the left. During training, an object seen at one position is swapped for a different object, as in Li and DiCarlo's monkeys. If LPL links things that follow each other in time, it should start treating the two objects as one at that position, so selectivity there should drop, and only there. We fixed this protocol and its pass criteria in advance, reading the training of the added layer from the paper's Methods. That run failed: selectivity at the swap position ended at 1.10 of its starting value, where the paper shows about 0.3. That verdict stands. Afterwards, we found the authors' notebook, which trains the added layer differently. With their protocol, every criterion holds in every seed: 0.67 on CIFAR-10, and 0.55 on STL-10, the paper's dataset, shown below. In the first panel, the swap position, the pink line falls; the next two panels, the other position and the control objects, stay flat. Two caveats: this success is post hoc, and our drop is about half the paper's, 33 to 45 percent against about 70.
+> Third question: does LPL show the swap effect? The protocol is on the left. When the network looks at an object at one position, it is swapped for a different object, as in Li and DiCarlo's monkeys. Why should anything change? The predictive term makes responses to consecutive images similar. At the swap position, the preferred object is always followed by the other one, so the response to the preferred object is pulled down and the response to the other one is pulled up. Selectivity should fall there, and only there. And it does. In the first panel, the swap position, the pink line falls; the other position and the control objects stay flat. Every criterion holds in every seed: 0.67 on CIFAR-10, and 0.55 on STL-10, the paper's dataset. Two caveats. Our drop, 33 to 45 percent, is about half the paper's 70. And this is the authors' protocol, which we found after our own pre-set protocol failed, at 1.10. So the success is post hoc.
 
 **→ NEXT**
 
@@ -298,13 +302,13 @@ Bottom figure, first panel: x-axis swap exposures, y-axis selectivity relative t
 
 All runs and criteria: backup B15. Without the predictive term, selectivity at the swap position stays near 0.93. The protocols differ in how the added dense layer is trained (optimiser, batch, bias; backup B23). The paper's Fig. 4: backup B8.
 
-## 13. Spiking network: 7 of 7 criteria; STDP: two effects of three
+## 13. Spiking LPL learns the slow signals; STDP reproduces two of three effects
 
-**Nour**, 1:35
+**Nour**, 1:25
 
 **SAY**
 
-> Fourth question: does the rule still work with spiking neurons? We ran both of the paper's spiking experiments with the authors' own simulator, unchanged. On top is the network of Figure 5: 20 runs, five conditions times 4 seeds. The panels show selectivity, firing rate, dimensionality, readout and a histogram of selectivity. All 7 criteria we fixed in advance hold in every seed. With LPL, neurons become selective to the slow input signals. Without the Hebbian term, the network falls silent. Without inhibition, it fires about 6 times faster and loses dimensionality. Below is spike-timing-dependent plasticity. Usually, an input spike just before the output spike strengthens the synapse, and the reverse order weakens it. Of the paper's three STDP effects, frequency dependence and metaplasticity replicate. The timing window does not. At the default initial rate estimate of 20 hertz, both orders weaken the synapse. You can see it in the window on the bottom left: its peak, at about 13 milliseconds, stays just below zero. So that criterion is falsified.
+> Fourth question: does the rule still work with spiking neurons? We ran the paper's spiking experiments with the authors' own simulator, unchanged. The network has 100 excitatory and 25 inhibitory leaky integrate-and-fire neurons, driven by 500 Poisson inputs. Two input groups, P1 and P2, carry slowly changing signals; their controls carry the same signals shuffled in time. Each neuron tracks its own mean rate and variance online, and inhibitory plasticity takes the place of the decorrelation term. On the left, selectivity for the slow signals: clear with LPL, near zero without the predictive term. Without the Hebbian term, the network falls almost silent. Without inhibition, it fires about 6 times faster and its dimensionality collapses. All 7 criteria hold in all 4 seeds. On the right is spike-timing-dependent plasticity. Of the paper's three STDP effects, frequency dependence and metaplasticity replicate. The timing window does not: at the default initial rate estimate of 20 hertz, both spike orders weaken the synapse.
 
 **→ NEXT**
 
@@ -312,15 +316,15 @@ We wanted to know why the window fails, which led to our second extension.
 
 **MATH BOX (reference)**
 
-Pre before post (Δt > 0): usually potentiation (LTP). Post before pre (Δt < 0): usually depression (LTD). Δt = t_post − t_pre; y-axis Δw / w_init.
+Spiking LPL (Eq. 18): SuperSpike with the LPL loss, no decorrelation term; filtered spike trains, a voltage-dependent surrogate derivative, and S̄, σ² as exponential moving averages (τ_mean 600 s, τ_var 20 s). Inhibitory plasticity: inhibitory STDP of Vogels et al. 2011 on I→E synapses, target 10 Hz. STDP sign: Δt = t_post − t_pre; Δt > 0 usually potentiates.
 
 **GRAPH: what to point at**
 
-Top, five panels: selectivity, firing rate, dimensionality, linear readout, selectivity histogram; bars are means, dots seeds. Bottom left: our STDP window, x-axis Δt, y-axis weight change; its peak, at +12.63 ms, stays just below zero.
+Left, three panels: selectivity for P1 (solid) and P2 (hatched), excitatory firing rate (log scale), dimensionality; bars are means, dots seeds. Right: our STDP window, x-axis Δt, y-axis weight change; its peak, at +12.63 ms, stays just below zero.
 
 **OPTIONAL: if asked**
 
-The STDP simulation is deterministic: the 3 seeds give identical curves, so it counts as one run. Criteria table: backup B16. Frequency and initial-mean panels: backup B17.
+The STDP simulation is deterministic: the 3 seeds give identical curves, so it counts as one run. Criteria table: backup B16. Readout and selectivity histogram: backup B16. Frequency and initial-mean panels: backup B17.
 
 ## 14. Extension: the causal weight change flips sign between 15 and 20 Hz
 
@@ -328,7 +332,7 @@ The STDP simulation is deterministic: the 3 seeds give identical curves, so it c
 
 **SAY**
 
-> We ran no new simulations here. We took the authors' own sweep, 56 settings, and sorted each by the sign of the weight change after causal and anti-causal pairing. This is the simplest slice. The x-axis is the neuron's initial estimate of its own mean firing rate; the y-axis is the weight change. The solid line is causal pairing, pre before post. Its weight change falls as the initial rate estimate rises, and crosses zero between 15 and 20 hertz. In the green region we get the textbook window: causal strengthens, anti-causal weakens. The dashed line, anti-causal pairing, stays negative over most of the range. The default, 20 hertz, sits just past the crossing. Our hypothesis is that a higher initial rate estimate raises the BCM-like threshold, so causal activity falls below it, and potentiation turns into depression. This is plausible but unverified, and the analysis is post hoc.
+> Why does the window fail? Our reading follows from Hatem's BCM threshold. The threshold sits at the neuron's estimate of its own mean rate. If that estimate starts high, even causal pairing leaves the neuron below it, and the synapse weakens. We ran no new simulations here. We took the authors' own sweep, 56 settings, and sorted each by the sign of the weight change. The x-axis is the initial estimate of the mean rate; the y-axis, the weight change. The solid line is causal pairing, pre before post. It falls as the initial estimate rises, and crosses zero between 15 and 20 hertz. In the green region we get the textbook window: causal strengthens, anti-causal weakens. The dashed line, anti-causal pairing, stays negative over most of the range. The default, 20 hertz, sits just past the crossing. It's the same mechanism as the metaplasticity effect that did replicate. This reading is post hoc, and we haven't tested it directly.
 
 **→ NEXT**
 
@@ -346,7 +350,7 @@ Solid line: causal band, Δt from +5 to +20 ms. Dashed: anti-causal, −40 to �
 
 The paper already derives the BCM-like threshold; our contribution is the map of where each regime occurs, not a new mechanism. Across most variance settings, 10, 12 and 15 Hz are classic Hebbian; 5 Hz is only at σ² = 0.1 and 0.2. At σ² = 100 the whole row is anti-Hebbian. Full map: backup B19. The falsified verdict on the window stands.
 
-## 15. What reproduced and what diverged
+## 15. The core claims reproduce; three details diverge
 
 **Nour**, 1:05
 
@@ -372,7 +376,7 @@ Dimensionality: backup B12. Swap runs: backup B15. STL-10 and 3D Shapes used mod
 
 **SAY**
 
-> Three take-home messages. First, one local rule that combines prediction with Hebbian plasticity learns invariant features without labels, and most of the paper's core results hold up when rebuilt from scratch. Second, the Hebbian term is what prevents collapse, in the single neuron, in the deep network and in the spiking network. Third, where results diverged, we reported it, and our STDP map suggests one testable explanation. One limitation: augmentations still stand in for real time.
+> Three take-home messages. First, one local rule that combines prediction with Hebbian plasticity learns invariant features without labels, and the paper's core results held up when we rebuilt them from scratch. Second, the two terms split the work: prediction decides what a neuron codes, and the Hebbian term keeps it active. Third, read as a sliding threshold, the rule links slowness learning to BCM, STDP and metaplasticity. One limitation: augmentations still stand in for real time.
 
 **→ NEXT**
 
@@ -380,4 +384,4 @@ Thank you, we're happy to take questions.
 
 **OPTIONAL: if asked**
 
-If asked what we would do next: test the threshold hypothesis directly in the spiking simulator; train on real video instead of augmentations.
+If asked what we would do next: test the threshold hypothesis directly in the spiking simulator; train on real video instead of augmentations. Evidence that temporal order matters: in our MNIST test (backup B22), LPL follows whichever factor stays constant over time, while Oja and Pred. off follow the largest variance.

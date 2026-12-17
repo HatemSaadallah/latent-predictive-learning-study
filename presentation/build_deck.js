@@ -378,6 +378,16 @@ function heroRow(slide, figures, y, h, gap = 0.3) {
   });
 }
 
+// Text runs from a string in which "_{...}" marks a subscript, e.g. "η_{w}: weight decay".
+function subscriptRuns(text, options) {
+  return text.split(/(_\{[^}]*\})/).filter((part) => part !== "").map((part) => {
+    const sub = part.match(/^_\{([^}]*)\}$/);
+    return sub
+      ? { text: sub[1], options: { ...options, subscript: true } }
+      : { text: part, options: { ...options } };
+  });
+}
+
 // A math box: a white card with an accent border holding an equation image, a line that
 // defines the symbols, and a one-sentence reading. Text on the card is dark, like the figures.
 const CARD_INK = "1E293B";
@@ -393,8 +403,11 @@ function mathBox(slide, box, { equation, eqHeight, symbols, meaning, accent = MU
   slide.addImage({ path: equation, x: box.x + (box.w - eqWidth) / 2, y: box.y + 0.2, w: eqWidth,
     h: eqWidth * (h / w), altText: name, objectName: name });
   const textTop = box.y + 0.3 + eqWidth * (h / w);
+  const symbolRuns = subscriptRuns(symbols, { color: CARD_MUTED, fontSize: 14 });
+  symbolRuns[symbolRuns.length - 1].options.breakLine = true;
+  symbolRuns[symbolRuns.length - 1].options.paraSpaceAfter = 6;
   slide.addText([
-    { text: symbols, options: { color: CARD_MUTED, fontSize: 14, breakLine: true, paraSpaceAfter: 6 } },
+    ...symbolRuns,
     { text: meaning, options: { color: CARD_INK, fontSize: 17, bold: true } },
   ], { x: inner.x, y: textTop, w: inner.w, h: box.y + box.h - textTop - 0.1, fontFace: BODY,
     valign: "top", margin: 0, isTextBox: true });

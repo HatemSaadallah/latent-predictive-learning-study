@@ -7,7 +7,7 @@ const path = require("path");
 const D = require("./build_deck");
 const {
   sci, PAPER_MORE, NOTEBOOK_PR, T1, TABLE1_TOLERANCE, VIC10K, VIC_FIGURE, PHASE, SPIKING_FIGURES,
-  SPK, swapDrop, PAPER_SWAP_DROP,
+  SPK, swapDrop, PAPER_SWAP_DROP, TOY_THEORY,
 } = require("./deck_data");
 const { bref } = require("./deck_backup");
 
@@ -18,21 +18,20 @@ const sigmaOrders = Math.round(Math.log10(TOYN.sigmaMax / TOYN.sigmaMin));
 
 function singleNeuron() {
   const s = content(D.SEC_C, "Our single neuron picks the slow feature; predictive-only goes silent", {
-    speaker: "N", time: "1:25",
-    say: "Thanks, Hatem. First question: does our single neuron pick the slow feature? This is " +
-      "the simplest test, the paper's Figure 2. The " +
-      "input has two dimensions. x is the slow feature: it sits at plus or minus one and " +
-      "rarely switches. y is fast noise, redrawn at every step, and we sweep its size, sigma y, " +
-      `over ${sigmaOrders} orders of magnitude. On the x-axis is that noise level; on the y-axis, ` +
-      "selectivity for the slow feature. LPL, in pink, stays between " +
-      `${f2(TOYN.chiMin)} and ${f2(TOYN.chiMax)} at every noise level, matching the paper's ` +
-      `${PAPER.chi}, the hollow markers. The Hebbian-only rule and Oja drop to zero near sigma y ` +
-      "of one, exactly where the noise variance overtakes the signal. And with the predictive " +
-      `term alone, the neuron goes silent: its activity falls to about ten to the minus ` +
-      `${-Math.round(Math.log10(TOYN.actHebbOff))}. ` +
-      "One lesson for us: selectivity is scale-free, so the silent neuron still scores well. " +
-      "You have to look at activity to see the collapse. So the Hebbian term keeps the neuron " +
-      "alive, and the predictive term decides what it codes.",
+    speaker: "N", time: "1:15",
+    say: "Thanks, Hatem. For every experiment we fixed pass or fail criteria in advance and ran " +
+      "several seeds. First question: does our single neuron behave as predicted? This is the " +
+      "paper's Figure 2. x sits at plus or minus one; y is fast noise, redrawn at every step, " +
+      `and we sweep sigma y over ${sigmaOrders} orders of magnitude. On the x-axis is that ` +
+      "noise level; on the y-axis, selectivity for the slow feature. LPL, in pink, stays " +
+      `between ${f2(TOYN.chiMin)} and ${f2(TOYN.chiMax)} at every noise level, matching the ` +
+      `paper's ${PAPER.chi}, the hollow markers. The Hebbian-only rule and Oja flip to the ` +
+      "noise near sigma y of one, as Hatem's argument said. With the predictive term alone, " +
+      "the neuron goes silent: its activity falls to about ten to the minus " +
+      `${-Math.round(Math.log10(TOYN.actHebbOff))}. LPL's activity ends at ` +
+      `${f2(TOYN.actLpl)}, against ${TOY_THEORY.norm.toFixed(2)} predicted. One lesson: ` +
+      "selectivity is scale-free, so a silent neuron still scores well. You have to look at " +
+      "activity to see the collapse.",
     next: "Next, the deep network.",
     math: "Selectivity (Eq. 9): χ = |⟨z⟩ at x = +1 − ⟨z⟩ at x = −1| / (z_max − z_min) " +
       `(χ: "chi"). ${PAPER.chi} is the ceiling for this input, not a shortfall: with the ` +
@@ -49,8 +48,9 @@ function singleNeuron() {
     { x: 0.4, y: 1.3, w: 8.4, h: 5.2 });
   statements(s, [
     `LPL stays selective: χ ${f2(TOYN.chiMin)}–${f2(TOYN.chiMax)} at every noise level (paper ≈ ${PAPER.chi})`,
-    "Hebbian-only and Oja flip to the noise once its variance overtakes the signal",
-    `Predictive-only goes silent: activity ${sci(TOYN.actHebbOff)} vs LPL ${f2(TOYN.actLpl)}`,
+    "Hebbian-only and Oja flip to the noise near σ_y ≈ 1, as predicted",
+    `Predictive-only goes silent: activity ${sci(TOYN.actHebbOff)}`,
+    `LPL activity ${f2(TOYN.actLpl)}; predicted ${TOY_THEORY.norm.toFixed(2)} (slide 8)`,
   ], { x: 9.1, y: 1.6, w: 3.85, h: 4.8 }, 19);
   takeaway(s, "Collapse shows in activity, not in selectivity: we always report both.");
 }
@@ -137,7 +137,7 @@ function vicreg() {
       "only, dots are seeds.",
     optional: `Per-seed numbers and the superseded first probe: backup ${bref("vicreg")}. ` +
       `VICReg peaks at block ${VIC10K.peakBlock.replace("L", "")} (${VIC10K.peakPct.toFixed(1)} %) ` +
-      "and then falls. Dimensionality mismatch, in the footer: the paper's ED Fig. 9c gives LPL's " +
+      "and then falls. Dimensionality mismatch (slide 15): the paper's ED Fig. 9c gives LPL's " +
       `last layer ≈ ${PAPER.dimLpl}, below Pred. off (≈ ${PAPER_MORE.dimPred}); we measure ` +
       `${N.prLpl.mean.toFixed(1)} and ${N.prPred.mean.toFixed(1)}, the opposite order, as does ` +
       `the authors' notebook (≈ ${NOTEBOOK_PR.lpl} and ≈ ${NOTEBOOK_PR.pred}). Backup ${bref("collapse")}.`,
@@ -145,34 +145,30 @@ function vicreg() {
   hero(s, VIC_FIGURE, "VICReg against LPL, CIFAR-10");
   // Non-breaking spaces keep each unit on the line of its number.
   takeaway(s, [
-    { text: "VICReg (25, 25, 1): ", options: { color: D.VICREG, bold: true } },
-    { text: `${vic} % vs LPL ${lpl} %, untuned   ·   ` },
-    { text: `Dimensionality (${bref("collapse")}): `, options: { color: D.MISMATCH, bold: true } },
-    { text: `ours ${N.prLpl.mean.toFixed(1)}, paper ≈ ${PAPER.dimLpl}` },
+    { text: "VICReg, default weights: ", options: { color: D.VICREG, bold: true } },
+    { text: `${vic} % vs LPL ${lpl} %, LPL ahead in all three seeds (untuned)` },
   ]);
 }
 
 function swap() {
   const planned = swapAt("planned");
   const dropPct = (run) => Math.round(100 * swapDrop(swapAt(run).mean));
-  const s = content(D.SEC_C, "Swap: our planned protocol failed; the authors' protocol works, post hoc", {
-    speaker: "N", time: "1:35",
-    say: "Third question: does LPL show the swap effect? Here's the protocol, on the left. " +
-      "During training, an object seen at one position is swapped for a different object, as " +
-      "in Li and DiCarlo's monkeys. If LPL links things that follow each other in time, it " +
-      "should start treating the two objects as one at that position, so selectivity there " +
-      "should drop, and only there. We fixed this protocol and its pass criteria in advance, " +
-      "reading the training of the added layer from the paper's Methods. That run failed: " +
-      `selectivity at the swap position ended at ${f2(planned.mean)} of its starting value, ` +
-      `where the paper shows about ${PAPER.swapEnd}. That verdict stands. Afterwards, we found ` +
-      "the authors' notebook, which trains the added layer differently. With their protocol, " +
-      `every criterion holds in every seed: ${f2(swapAt("notebook").mean)} on CIFAR-10, and ` +
-      `${f2(swapAt("stl10").mean)} on STL-10, the paper's dataset, shown below. In the first ` +
-      "panel, the swap position, the pink line falls; the next two panels, the other position " +
-      "and the control objects, stay flat. Two caveats: " +
-      "this success is post hoc, and our drop is about half the paper's, " +
-      `${dropPct("notebook")} to ${dropPct("stl10")} percent against about ` +
-      `${Math.round(100 * PAPER_SWAP_DROP)}.`,
+  const s = content(D.SEC_C, "Swap: selectivity falls only at the swap position, half the paper's drop", {
+    speaker: "N", time: "1:20",
+    say: "Third question: does LPL show the swap effect? The protocol is on the left. When the " +
+      "network looks at an object at one position, it is swapped for a different object, as " +
+      "in Li and DiCarlo's monkeys. Why should anything change? The predictive term makes " +
+      "responses to consecutive images similar. At the swap position, the preferred object is " +
+      "always followed by the other one, so the response to the preferred object is pulled " +
+      "down and the response to the other one is pulled up. Selectivity should fall there, and " +
+      "only there. And it does. In the first panel, the swap position, the pink line falls; " +
+      "the other position and the control objects stay flat. Every criterion holds in every " +
+      `seed: ${f2(swapAt("notebook").mean)} on CIFAR-10, and ${f2(swapAt("stl10").mean)} on ` +
+      "STL-10, the paper's dataset. Two caveats. Our drop, " +
+      `${dropPct("notebook")} to ${dropPct("stl10")} percent, is about half the paper's ` +
+      `${Math.round(100 * PAPER_SWAP_DROP)}. And this is the authors' protocol, which we ` +
+      `found after our own pre-set protocol failed, at ${f2(planned.mean)}. So the success is ` +
+      "post hoc.",
     next: "Last, spiking neurons.",
     math: "Object selectivity = P − N: response to the preferred minus the non-preferred object, " +
       "relative to its value before the swap exposure. Pass criteria: swap position ≤ 0.8, " +
@@ -187,58 +183,66 @@ function swap() {
   });
   hero(s, A("schematics", "swap_compact.png"), "swap exposure schematic", { x: 0.4, y: 1.2, w: 4.6, h: 2.0 });
   statements(s, [
-    `Fixed in advance: ${f2(planned.mean)}, failed`,
-    `Authors' protocol, post hoc: ${f2(swapAt("notebook").mean)} CIFAR-10 · ${f2(swapAt("stl10").mean)} STL-10`,
+    `Swap position: ${f2(swapAt("notebook").mean)} CIFAR-10 · ${f2(swapAt("stl10").mean)} STL-10 (start = 1)`,
     `Paper ≈ ${PAPER.swapEnd}: our drop is about half`,
+    `Authors' protocol, post hoc; our pre-set one failed (${f2(planned.mean)})`,
   ], { x: 5.4, y: 1.3, w: 7.5, h: 1.9 }, 18);
   hero(s, path.join(D.SWAP_STL10_DIR, "swap_selectivity.png"),
     "our swap figure, STL-10, authors' notebook protocol", { x: 0.4, y: 3.2, w: 12.53, h: 3.4 });
   takeaway(s, [
-    { text: "Fixed in advance: failed   ·   ", options: { color: D.MISMATCH, bold: true } },
-    { text: "authors' protocol: every criterion, every seed, post hoc", options: { color: D.LPL, bold: true } },
+    { text: "Position-specific, every seed: ", options: { color: D.LPL, bold: true } },
+    { text: "prediction links the swapped objects   ·   " },
+    { text: "post hoc, authors' protocol", options: { color: D.MISMATCH, bold: true } },
   ]);
 }
 
 function spiking() {
   const rateRatio = Math.round(SPK.at("inhib_off", "rate/exc_mean").mean / SPK.at("lpl", "rate/exc_mean").mean);
-  const s = content(D.SEC_C, `Spiking network: ${SPK.supported} of ${SPK.total} criteria; STDP: two effects of three`, {
-    speaker: "N", time: "1:35",
-    say: "Fourth question: does the rule still work with spiking neurons? We ran both of the " +
-      "paper's spiking experiments with the authors' own simulator, unchanged. On top is the " +
-      `network of Figure 5: ${SPIKES.done} runs, five conditions times ${SPK.nSeeds} seeds. The ` +
-      "panels show selectivity, firing rate, dimensionality, readout and a histogram of " +
-      "selectivity. All " +
-      `${SPK.total} criteria we fixed in advance hold in every seed. With LPL, neurons become ` +
-      "selective to the slow input signals. Without the Hebbian term, the network falls silent. " +
-      `Without inhibition, it fires about ${rateRatio} times faster and loses dimensionality. ` +
-      "Below is spike-timing-dependent plasticity. Usually, an input spike just before the " +
-      "output spike strengthens the synapse, and the reverse order weakens it. Of the paper's " +
-      "three STDP effects, frequency dependence and metaplasticity replicate. The timing window " +
-      `does not. At the default initial rate estimate of ${STDPN.s1Mean} hertz, both orders ` +
-      "weaken the synapse. You can see it in the window on the bottom left: its peak, at about " +
-      `${Math.round(STDPN.peakMs)} milliseconds, stays just below zero. So that criterion is falsified.`,
+  const s = content(D.SEC_C, "Spiking LPL learns the slow signals; STDP reproduces two of three effects", {
+    speaker: "N", time: "1:25",
+    say: "Fourth question: does the rule still work with spiking neurons? We ran the paper's " +
+      "spiking experiments with the authors' own simulator, unchanged. The network has 100 " +
+      "excitatory and 25 inhibitory leaky integrate-and-fire neurons, driven by 500 Poisson " +
+      "inputs. Two input groups, P1 and P2, carry slowly changing signals; their controls carry " +
+      "the same signals shuffled in time. Each neuron tracks its own mean rate and variance " +
+      "online, and inhibitory plasticity takes the place of the decorrelation term. On the " +
+      "left, selectivity for the slow signals: clear with LPL, near zero without the " +
+      "predictive term. Without the Hebbian term, the network falls almost silent. Without " +
+      `inhibition, it fires about ${rateRatio} times faster and its dimensionality collapses. ` +
+      `All ${SPK.total} criteria hold in all ${SPK.nSeeds} seeds. On the right is ` +
+      "spike-timing-dependent plasticity. Of the paper's three STDP effects, frequency " +
+      "dependence and metaplasticity replicate. The timing window does not: at the default " +
+      `initial rate estimate of ${STDPN.s1Mean} hertz, both spike orders weaken the synapse.`,
     next: "We wanted to know why the window fails, which led to our second extension.",
-    math: "Pre before post (Δt > 0): usually potentiation (LTP). Post before pre (Δt < 0): " +
-      "usually depression (LTD). Δt = t_post − t_pre; y-axis Δw / w_init.",
-    graph: "Top, five panels: selectivity, firing rate, dimensionality, linear readout, " +
-      "selectivity histogram; bars are means, dots seeds. Bottom left: our STDP window, x-axis " +
-      `Δt, y-axis weight change; its peak, at ${STDPN.peakMs} ms, stays just below zero.`,
+    math: "Spiking LPL (Eq. 18): SuperSpike with the LPL loss, no decorrelation term; filtered " +
+      "spike trains, a voltage-dependent surrogate derivative, and S̄, σ² as exponential moving " +
+      "averages (τ_mean 600 s, τ_var 20 s). Inhibitory plasticity: inhibitory STDP of Vogels et " +
+      "al. 2011 on I→E synapses, target 10 Hz. STDP sign: Δt = t_post − t_pre; Δt > 0 usually " +
+      "potentiates.",
+    graph: "Left, three panels: selectivity for P1 (solid) and P2 (hatched), excitatory firing " +
+      "rate (log scale), dimensionality; bars are means, dots seeds. Right: our STDP window, " +
+      `x-axis Δt, y-axis weight change; its peak, at ${STDPN.peakMs} ms, stays just below zero.`,
     optional: `The STDP simulation is deterministic: the ${STDPN.nSeeds} seeds give identical ` +
-      `curves, so it counts as one run. Criteria table: backup ${bref("spiking")}. Frequency ` +
-      `and initial-mean panels: backup ${bref("stdpFreq")}.`,
+      `curves, so it counts as one run. Criteria table: backup ${bref("spiking")}. Readout and ` +
+      `selectivity histogram: backup ${bref("spiking")}. Frequency and initial-mean panels: ` +
+      `backup ${bref("stdpFreq")}.`,
   });
-  hero(s, path.join(SPIKING_FIGURES, "spiking_summary.png"), "our Fig 5d-h spiking summary",
-    { x: 0.4, y: 1.2, w: 12.53, h: 3.0 });
-  hero(s, path.join(D.STDP, "fig6a_stdp_window.png"), "our Fig 6a STDP window", { x: 0.4, y: 4.3, w: 3.6, h: 2.3 });
+  hero(s, path.join(SPIKING_FIGURES, "spiking_talk.png"), "our Fig 5 spiking summary",
+    { x: 0.4, y: 1.2, w: 9.1, h: 3.55 });
+  hero(s, path.join(D.STDP, "fig6a_stdp_window.png"), "our Fig 6a STDP window",
+    { x: 9.6, y: 1.2, w: 3.35, h: 3.55 });
+  statements(s, [
+    "P1, P2: slow input signals; controls: the same, shuffled in time",
+    "Mean and variance tracked online; inhibitory plasticity replaces decorrelation",
+  ], { x: 0.6, y: 4.95, w: 6.3, h: 1.6 }, 17);
   statements(s, [
     "STDP: frequency dependence ✓  ·  metaplasticity ✓",
     `Timing window at the default ${STDPN.s1Mean} Hz ✗: both orders depress`,
-    `One deterministic run (${STDPN.nSeeds} seeds, identical curves)`,
-  ], { x: 4.3, y: 4.45, w: 8.6, h: 2.1 }, 19);
+  ], { x: 7.1, y: 4.95, w: 5.8, h: 1.6 }, 17);
   takeaway(s, [
     { text: "Spiking network: ", options: { color: D.LPL, bold: true } },
     { text: `${SPK.supported} of ${SPK.total} criteria, ${SPK.nSeeds} seeds   ·   ` },
-    { text: `STDP window at ${STDPN.s1Mean} Hz: falsified`, options: { color: D.MISMATCH, bold: true } },
+    { text: `STDP window at ${STDPN.s1Mean} Hz: not reproduced`, options: { color: D.MISMATCH, bold: true } },
   ]);
 }
 
@@ -247,18 +251,18 @@ function phaseSlice() {
   const hebbianHigh = Math.max(...PHASE.sliceHebbian);
   const s = content(D.SEC_C, "Extension: the causal weight change flips sign between 15 and 20 Hz", {
     speaker: "N", time: "1:15",
-    say: `We ran no new simulations here. We took the authors' own sweep, ${PHASE.cells} ` +
-      "settings, and sorted each by the sign of the weight change after causal and anti-causal " +
-      "pairing. This is the simplest slice. The x-axis is the neuron's initial estimate of its " +
-      "own mean firing rate; the y-axis is the weight change. The solid line is causal pairing, " +
-      "pre before post. Its weight change falls as the initial rate estimate rises, and crosses " +
-      `zero between ${PHASE.lastPositive} and ${PHASE.firstNegative} hertz. In the green region ` +
-      "we get the textbook window: causal strengthens, anti-causal weakens. The dashed line, " +
-      "anti-causal pairing, stays negative over most of the range. The default, " +
-      `${STDPN.s1Mean} hertz, sits just past the crossing. Our hypothesis is that a higher ` +
-      "initial rate estimate raises the BCM-like threshold, so causal activity falls below it, " +
-      "and potentiation turns into depression. This is plausible but unverified, and the " +
-      "analysis is post hoc.",
+    say: "Why does the window fail? Our reading follows from Hatem's BCM threshold. The " +
+      "threshold sits at the neuron's estimate of its own mean rate. If that estimate starts " +
+      "high, even causal pairing leaves the neuron below it, and the synapse weakens. We ran no " +
+      `new simulations here. We took the authors' own sweep, ${PHASE.cells} settings, and ` +
+      "sorted each by the sign of the weight change. The x-axis is the initial estimate of the " +
+      "mean rate; the y-axis, the weight change. The solid line is causal pairing, pre before " +
+      "post. It falls as the initial estimate rises, and crosses zero between " +
+      `${PHASE.lastPositive} and ${PHASE.firstNegative} hertz. In the green region we get the ` +
+      "textbook window: causal strengthens, anti-causal weakens. The dashed line, anti-causal " +
+      `pairing, stays negative over most of the range. The default, ${STDPN.s1Mean} hertz, ` +
+      "sits just past the crossing. It's the same mechanism as the metaplasticity effect that " +
+      "did replicate. This reading is post hoc, and we haven't tested it directly.",
     next: "Let me pull everything together.",
     math: "From slide 6: Θ(t) = z̄ + (σ_z²/λ) dz/dt. A higher initial estimate of the mean " +
       "rate z̄ raises Θ, so the same causal pairing can fall below Θ and depress.",
@@ -274,8 +278,8 @@ function phaseSlice() {
   hero(s, path.join(D.STDP, "stdp_phase_slice.png"), "our STDP slice (Extension 1)",
     { x: 0.4, y: 1.25, w: 12.53, h: 5.3 });
   takeaway(s, [
-    { text: "Hypothesis, unverified: ", options: { color: D.HEBB, bold: true } },
-    { text: "a higher initial rate estimate raises the BCM-like threshold · post hoc" },
+    { text: "Slide 6's threshold: ", options: { color: D.HEBB, bold: true } },
+    { text: "higher initial rate → higher Θ → causal pairing depresses (post hoc, untested)" },
   ]);
 }
 
@@ -296,7 +300,7 @@ function summaryColumn(slide, index, heading, colour, items) {
 }
 
 function summary() {
-  const s = content(D.SEC_D, "What reproduced and what diverged", {
+  const s = content(D.SEC_D, "The core claims reproduce; three details diverge", {
     speaker: "N", time: "1:05",
     say: "To sum up. What reproduced: the single neuron picks the slow feature, the deep " +
       `network matches all four rows of Table 1 within ${TABLE1_TOLERANCE} points, and the ` +
@@ -319,14 +323,14 @@ function summary() {
     ["Spiking network", `${SPK.supported} of ${SPK.total} criteria, ${SPK.nSeeds} seeds`],
   ]);
   summaryColumn(s, 1, "Diverged", D.MISMATCH, [
-    ["Dimensionality", `ours ${N.prLpl.mean.toFixed(0)}, notebook ≈ ${NOTEBOOK_PR.lpl}, paper ≈ ${PAPER.dimLpl}`],
-    ["STDP window", `falsified at ${STDPN.s1Mean} Hz; post hoc map, hypothesis only`],
-    ["Swap", "authors' protocol only, post hoc, about half the paper's drop"],
+    ["Dimensionality", `ours ${N.prLpl.mean.toFixed(0)}, paper ≈ ${PAPER.dimLpl}; the authors' notebook agrees with us`],
+    ["STDP window", `not reproduced at ${STDPN.s1Mean} Hz; the threshold explains it, post hoc`],
+    ["Swap", "about half the paper's drop, with the authors' protocol (post hoc)"],
   ]);
   summaryColumn(s, 2, "In backup", D.MUTED, [
     ["MNIST", "sound"],
     ["STL-10, 3D Shapes", "exploratory, modified protocols"],
-    [`B1–${bref("compute")}`, "derivations, every table, protocol and difference"],
+    [`B1–${bref("methods")}`, "derivations, every table, protocol and difference"],
   ]);
 }
 
@@ -334,18 +338,22 @@ function conclusion() {
   const s = content(D.SEC_D, "Take-home messages", {
     speaker: "N", time: "0:40",
     say: "Three take-home messages. First, one local rule that combines prediction with Hebbian " +
-      "plasticity learns invariant features without labels, and most of the paper's core " +
-      "results hold up when rebuilt from scratch. Second, the Hebbian term is what prevents " +
-      "collapse, in the single neuron, in the deep network and in the spiking network. Third, where results diverged, we reported it, and our STDP map suggests one " +
-      "testable explanation. One limitation: augmentations still stand in for real time.",
+      "plasticity learns invariant features without labels, and the paper's core results " +
+      "held up when we rebuilt them from scratch. Second, the two terms split the work: " +
+      "prediction decides what a neuron codes, and the Hebbian term keeps it active. Third, " +
+      "read as a sliding " +
+      "threshold, the rule links slowness learning to BCM, STDP and metaplasticity. One " +
+      "limitation: augmentations still stand in for real time.",
     next: "Thank you, we're happy to take questions.",
     optional: "If asked what we would do next: test the threshold hypothesis directly in the " +
-      "spiking simulator; train on real video instead of augmentations.",
+      "spiking simulator; train on real video instead of augmentations. Evidence that temporal " +
+      `order matters: in our MNIST test (backup ${bref("mnist")}), LPL follows whichever factor ` +
+      "stays constant over time, while Oja and Pred. off follow the largest variance.",
   });
   statements(s, [
     "1   A local rule, predictive + Hebbian, learns invariant features without labels",
-    "2   The Hebbian term is what prevents collapse",
-    "3   Most core results reproduce; where they diverge, we say so",
+    "2   Prediction decides what a neuron codes; the Hebbian term keeps it active",
+    "3   Its sliding threshold links slowness learning to BCM and STDP",
   ], { x: 0.9, y: 1.6, w: 11.6, h: 3.2 }, 26);
   s.addText("Thanks, questions?", {
     x: 0.6, y: 5.2, w: 12.1, h: 1.0, fontFace: D.HEAD, fontSize: 40, bold: true, color: D.INK,

@@ -15,3 +15,7 @@ research/experiments/stdp/runs/*/outputs/
 node_modules/
 
 .rlab/
+
+# Third-party agent skills, kept local
+.claude/skills/
+skills-lock.json

@@ -422,3 +422,18 @@ Everything that shaped this project, newest at the bottom. Early entries were wr
   values); the closing slide is a three-column summary with "Thanks, questions?".
 - The PDF was exported with LibreOffice using Carlito and Caladea, the metric-compatible
   open versions of Calibri and Cambria, because this machine lacks the originals.
+- Talk restructured after a second brief: 16 main slides in 18:30 (was 20 in 19:00), leaving
+  1:30 for Zoom, the handover and pauses. Researchers' decisions: Hatem presents slides 1–8,
+  Nour 9–16; total 18:30. The background is merged into slides 2–6, the paper's results into
+  one slide (its figures move to backups B6–B8), a methods slide is added, and our results get
+  8:25 instead of 7:20. Math boxes show the colour-coded LPL objective and the BCM threshold
+  Θ(t) = z̄ + (σ_z²/λ) dz/dt; the derivation is backup B4.
+- Speaker notes are now structured (speaker, time, SAY, → NEXT, MATH BOX, GRAPH, OPTIONAL) and
+  the build writes them to `presentation/script.md` as well as the PowerPoint notes, so the
+  two cannot drift. The pace check counts only the spoken parts; the build also checks the
+  speaker order.
+- The STDP extension's main slide shows only the σ² = 0.1 slice of the phase map (new figure
+  `stdp_phase_slice`, drawn from the same CSV; no new simulation); the full map is backup B19.
+  The threshold explanation stays labelled as a hypothesis, post hoc and unverified.
+- No number changed and nothing was re-run. One build guard added: slide 11 says LPL is ahead
+  of VICReg in every seed, and the build now checks it against the per-seed CSV.

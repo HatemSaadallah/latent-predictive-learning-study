@@ -17,32 +17,39 @@ cuts through ink at its edge.
 
 ## Slide map
 
+Current deck (2026-12-17: 16 main slides, backups B1–B24; see `../outline.md`). Our own result
+figures come from the experiment folders and are listed in `../deck_data.js`; only the assets
+in this folder are listed here.
+
 | Slide | Asset | What it shows |
 |---|---|---|
-| 1 | `schematics/lpl_rule.png` (thumbnail) | optional small LPL schematic on the title slide |
 | 2 | `schematics/ventral_stream.png` | V1→V2→V4→IT, receptive fields grow, selectivity and tolerance both rise; tangled vs untangled object manifolds with a linear readout |
 | 3 | `schematics/slowness.png` | identity changes slowly while pixels change fast (trace rule, SFA) |
-| 3 | `schematics/swap_protocol.png` | Li & DiCarlo (2008) normal vs swap exposure, with a **sketch** of the result (labelled "not data") |
-| 4 | `schematics/hebbian_bcm.png` | Oja's rule converges to PC1 (synthetic points); BCM φ(z, θ_M) with LTD/LTP and the sliding threshold; the output is written z, as in the LPL schematic |
-| 5 | `schematics/ssl_collapse.png` | two views, shared encoder, "make them agree"; healthy vs complete vs dimensional collapse; VICReg's three terms in the LPL term colours |
-| 6 | `schematics/lpl_rule.png` | **the LPL rule**: Eq. 1, large across the top, with the predictive and Hebbian terms coloured; the three objective terms (predictive, Hebbian, decorrelation) with their losses; L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr, λ1 = 1, λ2 = 10; what is local to the neuron or layer |
-| 7 | `schematics/lpl_mapping.png` | Eq. 2 (BCM-like threshold shifted by dz/dt) and the SFA / VICReg / LPL term mapping |
-| 7 | `schematics/layer_local.png` | layer-local LPL (a loss on each block's GAP output, stop-gradient between blocks) vs end-to-end |
-| 8 | `paper/paper_fig2abc_single_neuron.png` | Fig. 2a–c |
-| 9 | `paper/paper_edfig9b_cifar10_readout_by_layer.png` | ED Fig. 9b (CIFAR-10, the dataset I reproduce) |
-| 9 | `paper/paper_table1_readout.png` | Table 1 with its footnote (s.e.m., n = 4) |
-| 10 | `paper/paper_fig4_swap.png` | Fig. 4a–c, model vs monkey IT |
-| 11 | `paper/paper_fig6a_stdp.png` | Fig. 6a, STDP window from spiking LPL |
-| 15 | `paper/paper_edfig9_cifar10_full.png` | ED Fig. 9a–d; c–d are the paper's dimensionality and activity to set beside my collapse diagnostics |
-| – | `schematics/lpl_rule_takeaways.png` | the slide-6 schematic with each term tagged by what it does: learns invariant features / prevents complete collapse / prevents dimensional collapse. Not used since 2026-12-17: the closing slide is a text summary |
-| 11 backup | `paper/paper_fig5_snn.png` | Fig. 5a–h, the spiking network (Hebb. off collapses activity) |
-| B1 | `paper/paper_edfig8ab_noise.png` | ED Fig. 8a–b, noisy cluster transitions |
+| 4 | `schematics/why_fail.png` | left: Oja's rule follows the largest variance (synthetic points); right: healthy vs collapsed embeddings |
+| 5 | `schematics/eq_lpl_objective.png` | math box: L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr, one colour per term |
+| 5 | `schematics/eq_term_pred.png`, `eq_term_hebb.png`, `eq_term_decorr.png` | each term's loss, in its colour |
+| 6 | `schematics/eq_bcm_threshold.png` | math box: the BCM form of LPL and Θ(t) = z̄ + (σ_z²/λ) dz/dt |
+| 6 | `schematics/layer_local.png` | layer-local LPL (a loss on each block's GAP output, stop-gradient between blocks) vs end-to-end |
+| 8 | `schematics/methods_pipeline.png` | two views → LPL without labels → frozen features → linear probe (labels only here) → readout accuracy |
+| 12 | `schematics/swap_compact.png` | one swap-position row of the Li & DiCarlo protocol: the object is swapped during the saccade |
+| B1 | `schematics/hebbian_bcm.png` | Oja's rule converges to PC1; BCM φ(z, θ_M) with LTD/LTP and the sliding threshold |
+| B2 | `schematics/ssl_collapse.png` | two views, shared encoder, "make them agree"; healthy vs complete vs dimensional collapse |
+| B3 | `schematics/lpl_rule.png` | the LPL rule on one neuron: Eq. 1, the three terms with their losses, what is local |
+| B4 | `schematics/eq_derivation.png` | Eq. 1 → Eq. 2 in four lines, ending with Θ(t) |
+| B5 | `schematics/lpl_mapping.png` | Eq. 2 and the SFA / VICReg / LPL term mapping |
+| B6 | `paper/paper_fig2abc_single_neuron.png` | Fig. 2a–c |
+| B7 | `paper/paper_edfig9b_cifar10_readout_by_layer.png` | ED Fig. 9b (CIFAR-10, the dataset we reproduce) |
+| B8 | `paper/paper_fig4_swap.png` | Fig. 4a–c, model vs monkey IT |
+| B12 | `schematics/eq_participation_ratio.png` | the participation ratio (Eq. 11) |
+| – | `schematics/swap_protocol.png`, `lpl_rule_takeaways.png`, `paper/paper_table1_readout.png`, `paper/paper_fig6a_stdp.png`, `paper/paper_edfig9_cifar10_full.png`, `paper/paper_fig5_snn.png`, `paper/paper_edfig8ab_noise.png` | built and tested, not on a slide of the current deck |
 
 Every schematic is in two formats: SVG, with text stored as paths so it does not depend on
 installed fonts, and PNG at 200 dpi. `paper/panels.json` records each crop's page, box
 (fractions of the page), figure label, slide and credit line.
 
 ### Why these panels
+
+The reasoning from the first outline (r0018); its slide numbers are those of that outline.
 
 - **Fig. 2a–c (slide 8):** this is the experiment I reproduce first (r0011/r0015). Panel a
   explains the task, so the slide needs no extra drawing.

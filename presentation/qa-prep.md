@@ -5,7 +5,7 @@ Hatem Saadallah & Nour Jennane.
 Ten minutes of questions after the talk. Each answer is meant to be about 30–60 s spoken.
 Our numbers come from `research/experiments/results.md` (which names the run and the file for
 each); paper numbers from `research/papers/halvagal-zenke-2023-notes.md`. The slide numbers
-are those of `lpl_talk.pptx`.
+are those of `lpl_talk.pptx` (16 main slides, backups B1–B24).
 
 ---
 
@@ -45,8 +45,8 @@ accuracy or which ablation fails how.
     from the 1.0 of Decorr. off, while its augmentation invariance is near zero (0.02 vs
     LPL's 0.59). So Pred. off fails for lack of invariance, not collapse, as the paper says.
     What does not reproduce is the ordering between LPL and Pred. off, and we say so in
-    slide 16's notes and footer, on slide 20 and in backup B6 (slide 16's figure itself shows
-    the VICReg readout, not dimensionality). In the exploratory STL-10 runs (backup B7, modified
+    slide 11's notes and footer, on slide 15 and in backup B12 (slide 11's figure itself shows
+    the VICReg readout, not dimensionality). In the exploratory STL-10 runs (backup B20, modified
     protocol) the paper's ordering does hold (Pred. off PR 165 against LPL's 37).
 
 **Q: Did you compare the two failures with the authors' own code?**
@@ -68,10 +68,10 @@ Neither verdict changes.
 No. Both are mean ± s.e.m. over 4 seeds: 59.7 ± 0.6 and 59.4 ± 0.4. A 0.3-point gap is inside
 the seed noise of either study. We claim agreement, nothing more.
 
-**Q: Slide 11 says supervised is 81.7 %, slide 15 says 87.1 %. Which is it?**
+**Q: Slide 7 says supervised is 81.7 %, slide 10 says 87.1 %. Which is it?**
 Both, for two different networks. 81.7 % is supervised training *layer by layer* (each block
 its own linear head, no gradient between blocks), the fair comparison for layer-local LPL;
-we get 82.0 ± 0.2 (backup B2). 87.1 % is supervised training *end to end* with backprop, the
+we get 82.0 ± 0.2 (backup B11). 87.1 % is supervised training *end to end* with backprop, the
 ceiling in Table 1; we get 87.1 too. Both are in the paper's Table 1 / Table S1.
 
 **Q: Your seeds ran on different GPUs. Does that matter?**
@@ -134,13 +134,13 @@ Only to the layer: it needs the covariance between neurons of the same layer.
 - The paper's spiking model implements it with inhibitory plasticity (lateral inhibition
   learning to decorrelate), which is local.
 - In the rate-based deep network it is a layer-wide loss.
-- We list this as a limitation of the paper (`results.md`, and the summary on slide 20).
+- We list this as a limitation of the paper (`results.md`, and the summary on slide 15).
 
 **Q: How does it relate to BCM?**
 Rewritten, LPL is a BCM-like rule. The plasticity threshold is the mean output, shifted by
 (σ²/λ)·dz/dt. If the output is rising, the threshold rises and the synapse is depressed,
 which slows the neuron. The 1/σ² factor is the BCM-like homeostasis that prevents collapse
-(slide 8).
+(slide 6; derivation in backup B4, SFA and VICReg mapping in B5).
 
 **Q: How is this different from VICReg or SimCLR?**
 - Objective: term by term it is close to VICReg (invariance, variance, covariance).
@@ -156,7 +156,7 @@ which slows the neuron. The 1/σ² factor is the BCM-like homeostasis that preve
 Without it, each layer only keeps variance high and decorrelated: a kind of whitening or
 PCA. Nothing asks for invariance, so the features keep whatever varies most, including
 nuisance variation such as colour and position. Readout peaks at block 2–3 and then decays to
-20.8 % (slide 15). Invariance at block 8 is 0.02 vs LPL's 0.59.
+20.8 % (backup B11). Invariance at block 8 is 0.02 vs LPL's 0.59.
 
 **Q: Why does shuffling the pairs hurt?**
 With shuffled pairs, the predictive term pulls together the responses to *unrelated* images.
@@ -184,9 +184,9 @@ A natural video stream would be the stronger test, and that is the main limitati
 **Q: What does the swap experiment show, and did yours reproduce it?**
 - The paper reproduces Li & DiCarlo 2008: after swap exposure, model IT units lose selectivity
   at the swap position only, with the same pattern as the monkey data: P falls, N rises
-  (slide 12). Selectivity ends near 0.3 of its starting value (an endpoint, i.e. a drop of
+  (slide 7; the paper's figure in backup B8). Selectivity ends near 0.3 of its starting value (an endpoint, i.e. a drop of
   about 0.7, read by eye).
-- Ours (slide 17, `results.md` §3) was pre-registered on a CIFAR-10 network, not STL-10,
+- Ours (slide 12, `results.md` §3) was pre-registered on a CIFAR-10 network, not STL-10,
   with 4 seeds and criteria fixed before the run. The short answer has two parts, and both
   are said:
   1. As pre-registered it is **not reproduced**, and that verdict stands.
@@ -250,7 +250,7 @@ A natural video stream would be the stronger test, and that is the main limitati
 
 **Q: What accuracy do your STL-10 networks reach? The paper has 63.2 %.**
 **64.46 ± 0.20 %** (s.e.m., 3 seeds: 64.73, 64.59, 64.06), from the separate, exploratory
-STL-10 Fig. 3 experiment (backup B7, `results.md` §8). It ran under a **modified protocol**
+STL-10 Fig. 3 experiment (backup B20, `results.md` §8). It ran under a **modified protocol**
 (`stl10/config.yaml`): batch 256 instead of 1 024, the full 100 000 unlabelled images, 400
 epochs instead of 800, 3 seeds, probe fitted on 4 000 labelled training images (1 000 held
 out for validation) and scored once on the 8 000 test images. Because the protocol differs,
@@ -272,7 +272,7 @@ networks, on 500 validation images (§3.6).
   validation split, not the test loader; four networks instead of one; different random
   streams; W1–W4 use selectivity relative to exposure 0, where the notebook plots raw values.
 
-**Q: Does it work with spikes?** (slides 18–19, backups B4 and B5; `results.md` §4–§5)
+**Q: Does it work with spikes?** (slides 13–14, backups B16–B19; `results.md` §4–§5)
 - The paper shows a spiking implementation that learns predictive features (Fig. 5) and gives
   an STDP window (Fig. 6). We ran both with the authors' released Auryn code, unchanged.
 - **Fig. 5 network: all 7 pre-registered criteria (K1–K7) are supported in each of the 4
@@ -296,7 +296,7 @@ networks, on 500 validation images (§3.6).
   - S1, the window: **falsified** at the pre-registered initial mean of 20, the authors'
     default (10 Hz, σ² = 0.1). Both the causal and the anti-causal band are depression; the
     peak is at +12.63 ms, so the shape is asymmetric but never turns positive. At lower
-    initial means the causal peak is positive (backup B4, slide 19), but we keep the
+    initial means the causal peak is positive (backup B18, slide 14, full map in B19), but we keep the
     pre-registered verdict.
   - **One deterministic run.** The 3 seeds give bit-identical curves, so this is one result,
     not three, and it carries no seed spread; we have not yet found out why the seed has no
@@ -305,7 +305,7 @@ networks, on 500 validation images (§3.6).
 **Q: All seven Fig. 5 criteria passed. Were the cutoffs too easy?**
 - The paper gives no numbers for these panels. The cutoffs are our reading of its qualitative
   claims, written on 2026-12-06 before Auryn was built and before any simulation. We
-  reviewed and adopted them on 2026-12-11; backup B5 says so.
+  reviewed and adopted them on 2026-12-11; backup B16 says so.
 - Most pass by a wide margin (`research/experiments/summary_tables/spiking_margins.csv`):
   - Inhib. off fires 5.7–6.4 times LPL's rate, against a cutoff of 3;
   - its PR is 0.21–0.27 of LPL's, against ≤ 0.5;
@@ -333,7 +333,7 @@ about that size (`spiking_per_seed.csv`).
 
 ## 4. The later workstreams and the two extensions
 
-**Q: What does STL-10 Fig. 3 show?** (backup B7, exploratory; `results.md` §8)
+**Q: What does STL-10 Fig. 3 show?** (backup B20, exploratory; `results.md` §8)
 - Exploratory, under a modified protocol (`stl10/config.yaml`): batch 256 instead of 1 024,
   the full 100 000 unlabelled images, 400 epochs instead of 800, probe fitted on 4 000
   labelled images. That is why it is a backup, not a main slide.
@@ -355,7 +355,7 @@ the full 100k unlabelled split are further departures from the paper's protocol 
 D-L7). That is exactly why STL-10 is presented as exploratory, in the backup, and why we do not
 compare its LPL number with Table 1 as a match.
 
-**Q: Did 3D Shapes reproduce?** (backup B8, exploratory; `results.md` §7,
+**Q: Did 3D Shapes reproduce?** (backup B21, exploratory; `results.md` §7,
 `shapes3d/figures/shapes3d_summary.csv`, `summary_tables/shapes3d_val_test.csv`)
 Partly, and we report the miss. It is exploratory: 78 epochs (the notebook trains 400).
 - 16 of 16 runs: LPL, Pred. off, Random, Pixels × 4 seeds. Every number below is given on
@@ -375,7 +375,7 @@ Partly, and we report the miss. It is exploratory: 78 epochs (the notebook train
   by the code that ran. The hue-only number covers three factors and was computed after the
   fact, so it describes the result but does not judge D3.
 
-**Q: And MNIST?** (backup B9, sound, as in `README.md`; `results.md` §6)
+**Q: And MNIST?** (backup B22, sound, as in `README.md`; `results.md` §6)
 M1, M2a and M2b are all supported, over 4 seeds. One linear neuron sees a 5 or a 6 in one of
 two corners:
 - When the corner is held constant over time, LPL's location selectivity is about 0.48 and
@@ -385,7 +385,7 @@ two corners:
   So what LPL learns depends on the order of the frames, though every single frame has the
   same distribution in both sequences.
 
-**Q: What is the STDP phase diagram, and why does S1 fail?** (slide 19; `results.md` §5.1)
+**Q: What is the STDP phase diagram, and why does S1 fail?** (slide 14, full map in backup B19; `results.md` §5.1)
 - Extension #1, **post hoc and descriptive**, chosen after S1 failed; no verdict, and S1 stays
   falsified. No new simulations were run: it relabels the 56 cells of the authors' own long
   sweep (initial mean × initial σ², ρ = 10 Hz) by the sign of the causal (+5 to +20 ms) and
@@ -415,7 +415,7 @@ two corners:
   tiny, so the predictive term, which depresses whatever drives a change in output, dominates
   at both timings, weakly.
 
-**Q: Why does layer-local VICReg, at default coefficients, score lower than LPL at block 8?** (slide 16, B10;
+**Q: Why does layer-local VICReg, at default coefficients, score lower than LPL at block 8?** (slide 11, B13;
 `summary_tables/vicreg_val10k_vs_lpl.csv`, `table_s2/runs/test-eval-vicreg-val10k/`)
 - Numbers, apples to apples: VICReg's probe fitted on the same 10 000 validation images as
   LPL's and scored on the same 10 000 test images. VICReg at its default coefficients
@@ -464,9 +464,9 @@ Every run we planned finished.
 ## 5. If something goes wrong on Zoom
 
 - Screen-share fails: share `presentation/lpl_talk.pdf` instead (same slides, no notes).
-- Running long: the script is 19:00, so a minute is already spare for screen-sharing. If
-  still behind, shorten slides 5, 6, 11 and 10, in that order, per `outline.md` §3; never cut
-  slides 13–20 (our results and the summary).
+- Running long: the script is 18:30, so 1:30 is already spare for screen-sharing and the
+  handover. If still behind, use the cuts in `outline.md` §3 (all on slides 2–7); never cut
+  the caveats on slides 9–16 (listed in `rehearsal.md`).
 - Asked for a number not on the slides: `research/experiments/results.md` (executive summary
   at the top); §2.1–2.3 and `convnet/figures/convnet_aggregates.csv` for CIFAR-10, §2.7 for
   Table 1's baselines, §4 and `spiking/figures/spiking_aggregates.csv` for the spiking

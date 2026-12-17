@@ -1,12 +1,14 @@
-// Builds the 20-minute talk deck (card r0020): presentation/lpl_talk.pptx.
+// Builds the 20-minute talk deck (card r0020): presentation/lpl_talk.pptx, and the speaker
+// script presentation/script.md.
 // Usage, from presentation/: npm install && node build_deck.js
-// Slide order and timings follow outline.md. Every number of ours is read at build time from a
+// Slide order follows outline.md; timings and speakers come from each slide's script object. Every number of ours is read at build time from a
 // recorded file (aggregate CSVs, verdict CSVs, run configs); the paper's published values live
 // in one place, PAPER below, each with its source.
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
+const SCRIPT = require("./deck_script");
 
 const ROOT = path.resolve(__dirname, "..");
 const ASSETS = path.join(__dirname, "assets");
@@ -18,6 +20,7 @@ const STDP_RUN = path.join(EXPERIMENTS, "stdp/runs/stdp-fig6-813941");
 const STDP = path.join(STDP_RUN, "figures");
 const SPIKING = path.join(EXPERIMENTS, "spiking");
 const OUT = path.join(__dirname, "lpl_talk.pptx");
+const SCRIPT_OUT = path.join(__dirname, "script.md");
 
 // Dark mode: one slate canvas on every master, off-white text, and brightened Okabe-Ito
 // accents so each term keeps the colour it has in the schematics while staying legible.
@@ -287,17 +290,21 @@ function inSection(section) {
 }
 
 // Every slide's notes and figure share, in deck order, for the timing check and build report.
+// Main slides pass a script object (deck_script.js); backup slides pass plain notes.
 const recordedNotes = [];
-function addNotes(slide, section, notes) {
-  slide.addNotes(notes);
-  recordedNotes.push({ section, notes, heroShare: 0 });
+function addNotes(slide, section, notes, title) {
+  const script = typeof notes === "string" ? null : notes;
+  if (script) SCRIPT.checkScript(script, title);
+  const text = script ? SCRIPT.formatNotes(script) : notes;
+  slide.addNotes(text);
+  recordedNotes.push({ section, title, notes: text, script, heroShare: 0 });
 }
 
 function content(section, title, notes) {
   const masterName = section === SEC_X ? "BACKUP" : "CONTENT";
   const slide = pres.addSlide({ masterName, sectionTitle: inSection(section) });
   slide.addText(title, { placeholder: "title" });
-  addNotes(slide, section, notes);
+  addNotes(slide, section, notes, title);
   return slide;
 }
 
@@ -357,6 +364,42 @@ function credit(slide, label) {
   });
 }
 
+// Figures of one height side by side, centred as a group, so no gap opens between them.
+function heroRow(slide, figures, y, h, gap = 0.3) {
+  const widths = figures.map(([file]) => {
+    const { w, h: pixelH } = pngSize(file);
+    return (w / pixelH) * (h - 2 * MAT_PAD) + 2 * MAT_PAD;
+  });
+  const total = widths.reduce((sum, w) => sum + w, 0) + gap * (figures.length - 1);
+  let x = (W - total) / 2;
+  figures.forEach(([file, name], i) => {
+    hero(slide, file, name, { x, y, w: widths[i], h });
+    x += widths[i] + gap;
+  });
+}
+
+// A math box: a white card with an accent border holding an equation image, a line that
+// defines the symbols, and a one-sentence reading. Text on the card is dark, like the figures.
+const CARD_INK = "1E293B";
+const CARD_MUTED = "475569";
+function mathBox(slide, box, { equation, eqHeight, symbols, meaning, accent = MUTED, name }) {
+  slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
+    ...box, fill: { color: MAT }, line: { color: accent, width: 2.5 }, rectRadius: 0.1,
+    objectName: `${name} card`,
+  });
+  const inner = { x: box.x + 0.25, w: box.w - 0.5 };
+  const { w, h } = pngSize(equation);
+  const eqWidth = Math.min(inner.w, (w / h) * eqHeight);
+  slide.addImage({ path: equation, x: box.x + (box.w - eqWidth) / 2, y: box.y + 0.2, w: eqWidth,
+    h: eqWidth * (h / w), altText: name, objectName: name });
+  const textTop = box.y + 0.3 + eqWidth * (h / w);
+  slide.addText([
+    { text: symbols, options: { color: CARD_MUTED, fontSize: 14, breakLine: true, paraSpaceAfter: 6 } },
+    { text: meaning, options: { color: CARD_INK, fontSize: 17, bold: true } },
+  ], { x: inner.x, y: textTop, w: inner.w, h: box.y + box.h - textTop - 0.1, fontFace: BODY,
+    valign: "top", margin: 0, isTextBox: true });
+}
+
 // Short statements in open space, no bullets and no boxes.
 function statements(slide, items, box, size = 22) {
   const runs = items.map((item, i) => ({
@@ -385,33 +428,27 @@ const SEC_D = "Wrap-up";
 const SEC_X = "Backup";
 
 // ---------- checks ----------
-// The talk has a fixed 20-minute slot. The script fills 19:00 of it, so a minute is left for
-// Zoom screen-sharing and slide changes. Every main slide's notes must open with an [m:ss] tag,
-// and the tags must add up to exactly 19:00. Backup slides are not timed.
-const TALK_SECONDS = 19 * 60;
+// The talk has a fixed 20-minute slot. The script fills 18:30 of it, so 1:30 is left for Zoom
+// screen-sharing, the speaker handover and pauses. Every main slide carries a script whose
+// times add up to exactly 18:30. Backup slides are not timed.
+const TALK_SECONDS = 18 * 60 + 30;
 // Spoken pace the notes are written for; outside the hard band a slide's notes do not fit its time.
 const PACE_TARGET = [120, 136];
 const PACE_LIMIT = [105, 150];
 
-function slideSeconds(notes, i) {
-  const tag = /^\[(\d+):([0-5]\d)\]/.exec(notes);
-  if (!tag) {
-    throw new Error(`slide ${i + 1}: speaker notes do not start with an [m:ss] time tag`);
-  }
-  return 60 * Number(tag[1]) + Number(tag[2]);
-}
+const mainSlides = () => recordedNotes.filter(({ section }) => section !== SEC_X);
 
 function checkTiming() {
   let total = 0;
-  recordedNotes.forEach(({ section, notes }, i) => {
-    if (section !== SEC_X) {
-      total += slideSeconds(notes, i);
-    }
+  mainSlides().forEach(({ script }, i) => {
+    if (!script) throw new Error(`main slide ${i + 1} has no script object`);
+    total += SCRIPT.seconds(script.time);
   });
   if (total !== TALK_SECONDS) {
-    const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    throw new Error(`main-slide time tags add up to ${clock(total)} (${total} s), not ${clock(TALK_SECONDS)} (${TALK_SECONDS} s)`);
+    const { clock } = SCRIPT;
+    throw new Error(`main-slide times add up to ${clock(total)} (${total} s), not ${clock(TALK_SECONDS)} (${TALK_SECONDS} s)`);
   }
+  SCRIPT.checkSpeakers(mainSlides());
   return total;
 }
 
@@ -419,18 +456,15 @@ function checkTiming() {
 // in their time.
 function checkPace() {
   const rows = [];
-  recordedNotes.forEach(({ section, notes, heroShare }, i) => {
-    if (section === SEC_X) {
-      return;
-    }
-    const seconds = slideSeconds(notes, i);
-    const words = notes.replace(/^\[\d+:\d\d\]\s*/, "").split(/\s+/).filter(Boolean).length;
+  mainSlides().forEach(({ script, heroShare }, i) => {
+    const seconds = SCRIPT.seconds(script.time);
+    const words = SCRIPT.spokenWords(script);
     const wpm = Math.round((60 * words) / seconds);
     if (wpm < PACE_LIMIT[0] || wpm > PACE_LIMIT[1]) {
       throw new Error(`slide ${i + 1}: ${words} words in ${seconds} s is ${wpm} wpm`);
     }
     const flag = wpm < PACE_TARGET[0] || wpm > PACE_TARGET[1] ? "  (off target pace)" : "";
-    rows.push(`slide ${String(i + 1).padStart(2)}  ${String(seconds).padStart(3)} s  ` +
+    rows.push(`slide ${String(i + 1).padStart(2)}  ${script.speaker}  ${String(seconds).padStart(3)} s  ` +
       `${String(words).padStart(3)} words  ${wpm} wpm  figure ${Math.round(100 * heroShare)} %${flag}`);
   });
   console.log(rows.join("\n"));
@@ -439,20 +473,23 @@ function checkPace() {
 
 module.exports = {
   pres, content, addNotes, checkTiming, checkPace, recordedNotes, inSection,
-  bullets, statements, takeaway, credit, hero, addFitted, pngSize,
+  bullets, statements, takeaway, credit, hero, heroRow, addFitted, mathBox, pngSize,
   N, agg, pct, f2, PAPER, TOYN, STDPN, SPIKES, SWAPS, swapAt, SWAP_PLANNED_FAILED, readCsv,
   ASSETS, TOY, CONV, SWAP, SWAP_STL10_DIR, STDP, OUT, W, H, HERO, HERO_LEFT, HERO_RIGHT,
-  CONTENT_BOX, PAPER_CREDIT, MAT_PAD,
+  CONTENT_BOX, PAPER_CREDIT, MAT_PAD, MAT, CARD_INK, CARD_MUTED,
   BG, INK, MUTED, RULE, DARK, LPL, PRED, HEBB, DECORR, MISMATCH, VICREG, HEAD, BODY,
   TABLE_HEAD_FILL, TABLE_ROW_FILLS, TABLE_TEXT,
   SEC_A, SEC_B, SEC_C, SEC_D, SEC_X,
 };
 
 if (require.main === module) {
-  require("./deck_slides").addAllSlides();
+  require("./deck_background").addSlides();
+  require("./deck_results").addSlides();
+  require("./deck_backup").addSlides();
   const total = checkTiming();
-  const mainSlides = checkPace();
-  console.log(`${mainSlides} main slides, ${total} s of time tags`);
+  const slideCount = checkPace();
+  SCRIPT.writeScript(mainSlides(), SCRIPT_OUT, total);
+  console.log(`${slideCount} main slides, ${total} s of time tags; wrote ${SCRIPT_OUT}`);
   pres.writeFile({ fileName: OUT }).then((file) => {
     // Folder entries in the zip break some cloud viewers; PowerPoint does not need them.
     require("child_process").execFileSync("python", ["strip_zip_dirs.py", file], { cwd: __dirname });

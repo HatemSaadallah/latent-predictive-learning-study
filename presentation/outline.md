@@ -8,12 +8,41 @@ paper, our own simulation results), then 10 minutes of questions.
 **Presenters:** Hatem Saadallah (slides 1–8) and Nour Jennane (slides 9–16).
 **Deck:** `presentation/lpl_talk.pptx` (PDF backup `lpl_talk.pdf`), built with
 `node build_deck.js` from `presentation/`. **16 main slides in exactly 18:30 (1 110 s)**, plus
-backups B1–B24 and references for the Q&A (not timed). The remaining 1:30 of the slot is for
+backups B1–B25 and references for the Q&A (not timed). The remaining 1:30 of the slot is for
 Zoom, the handover at slide 9 and pauses.
 **Speaker script:** `presentation/script.md`, written by the build from the same objects as the
 PowerPoint notes: per slide, the speaker, the time, SAY (the exact spoken words), → NEXT (the
 transition), MATH BOX, GRAPH and OPTIONAL (for questions). It also holds the per-slide timing
 table. Rehearsal checklist: `presentation/rehearsal.md`.
+
+## Revision (2026-12-17, second pass): theory depth and science-first framing
+
+An examiner-style review of the deck (graded as a course examiner would) found that the
+points were being lost on theory and framing, not on the work. Changes:
+
+1. **New slide 8, "Why it works"** (replaces the methods slide, which is now backup B25). For
+   one linear neuron the expected loss splits into a direction and a length: the weights point
+   where the input changes least per unit of variance (slow feature analysis with decay), and
+   the length is set by decay against the Hebbian push. A table shows why the noise level drops
+   out (fast noise costs as much as it pays), what Pred. off and Hebb. off do, and predicts
+   activity 3.43; slide 9 shows the measured value. The prediction is read from the toy
+   config and the build stops if it is more than 2 % from the measured activity.
+2. **Slide 5:** weight decay added to the objective; the Hebbian gradient (z − z̄)·x/σ² named
+   as a covariance rule; the locality claim narrowed (in the deep net, the statistics are
+   taken over a batch); the symmetric deep-net loss named in the math box.
+3. **Slide 6:** "BCM-like sliding threshold" instead of "the same rule"; BCM's threshold is
+   supralinear.
+4. **Slides 12–16 lead with the science, then the caveat:** swap mechanism said (prediction
+   pulls the responses to the swapped objects together), the failed pre-set protocol kept one
+   line down; slide 13 uses a three-panel spiking figure (`spiking_talk`) and defines P1/P2,
+   the neuron model and inhibitory plasticity; slide 14 is derived from slide 6's threshold;
+   slide 11's dimensionality footer removed; take-home 3 is about the rule, not about us.
+5. **Slide 7** defines χ and the swap number. **Q&A:** new answers on the derivation, what
+   bounds the weights, why −log σ² is Hebbian, locality, the spiking rule, the swap mechanism,
+   predictive coding, and MNIST as evidence that temporal order matters.
+
+Times changed: slide 8 0:45 → 1:20; slide 9 1:25 → 1:15; slide 12 1:35 → 1:20; slide 13
+1:35 → 1:25. Still 18:30; Hatem 8:55, Nour 9:35.
 
 ## Revision (2026-12-17): 16 slides, 18:30, structured script
 
@@ -72,12 +101,12 @@ words and pace: the table at the top of `script.md`.
 | Section | Slides | Speaker | Time | Ends at |
 |---|---|---|---|---|
 | A. Motivation and background | 1–4 | Hatem | 3:40 | **3:40** |
-| B. The LPL rule, the paper, our method | 5–8 | Hatem | 4:40 | **8:20** |
-| C. Our results and extensions | 9–14 | Nour | 8:25 | **16:45** |
+| B. The LPL rule, the paper, why it works | 5–8 | Hatem | 5:15 | **8:55** |
+| C. Our results and extensions | 9–14 | Nour | 7:50 | **16:45** |
 | D. Summary and take-home messages | 15–16 | Nour | 1:45 | **18:30** |
-| **Total** | **16** | Hatem 8:20, Nour 10:10 | **18:30** | |
+| **Total** | **16** | Hatem 8:55, Nour 9:35 | **18:30** | |
 | Slack (Zoom, handover, pauses) | – | – | 1:30 | 20:00 |
-| Backup (Q&A only) | B1–B24, references | – | – | – |
+| Backup (Q&A only) | B1–B25, references | – | – | – |
 
 ---
 
@@ -97,40 +126,49 @@ takeaway line; dark mode, figures on white mats, plain English.
 4. **Why each idea alone fails (1:10).** `why_fail`: Oja follows the largest variance; "make
    two views agree" collapses to a point.
 
-### B. The rule, the paper, our method (Hatem)
+### B. The rule, the paper, why it works (Hatem)
 
-5. **LPL objective (1:40).** Math box with the colour-coded objective; three columns, one per
-   term: what it does, its formula, what fails without it.
-6. **BCM and layer-local (1:15).** Math box with the BCM form and Θ(t); `layer_local`
-   schematic; autodiff gives the local gradient inside a block, nothing crosses a stop-grad.
+5. **LPL objective (1:40).** Math box with the colour-coded objective plus weight decay;
+   three columns, one per term: what it does, its formula, what fails without it. Takeaway:
+   the Hebbian gradient (z − z̄)·x/σ² is a covariance rule.
+6. **BCM-like threshold and layer-local (1:15).** Math box with the BCM form and Θ(t);
+   `layer_local` schematic; autodiff gives the local gradient inside a block, no gradient
+   crosses between blocks.
 7. **What the paper shows (1:00).** Four cards: single neuron χ ≈ 0.73; CIFAR-10 59.4 %
    (pixels 35.9 %, supervised layer-local 81.7 %); swap ≈ 0.3; spiking + STDP window.
-8. **How we tested it (0:45).** Pipeline strip; criteria fixed in advance; 3–4 seeds;
-   validation for choices, test once. Ends with the handover line.
+8. **Why it works (1:20).** Math box `eq_why_works`: the single-neuron loss, the direction
+   with the least (change + η_w/2)/variance, and the length 1/√(c + η_w/2). Table: slow x 0.08,
+   fast y > 1 at every σ_y. Pred. off flips at σ_y ≈ 1; Hebb. off goes silent; predicted
+   activity 3.43. Ends with the handover line.
 
 ### C. Our results and extensions (Nour)
 
-9. **Single neuron (1:25).** Our Fig. 2b: LPL χ 0.70–0.74 at every noise level; Hebbian-only
-   rules flip near σ<sub>y</sub> ≈ 1; predictive-only activity collapses (Fig. 2c in B9).
+9. **Single neuron (1:15).** Criteria and seeds in one sentence. Our Fig. 2b: LPL χ 0.70–0.74
+   at every noise level; Hebbian-only rules flip near σ<sub>y</sub> ≈ 1, as slide 8 predicts;
+   predictive-only activity collapses; LPL activity 3.41 against 3.43 predicted (Fig. 2c in
+   B9).
 10. **CIFAR-10 (1:30).** Readout by layer with the paper's points; Table 1 next to ours:
     59.7 / 59.4, 69.9 / 70.4, 66.0 / 67.4, 87.1 / 87.1, all within 1.5 points; labels only in
     the probe.
 11. **VICReg extension (1:05).** 54.5 % vs LPL 60.2 % (seeds 0–2, same 10k probe), +5.65 pp,
-    LPL ahead in every seed; untuned, no expander, no general claim. Footer: the
-    dimensionality mismatch (ours 34.2, paper ≈ 14.5).
-12. **Swap (1:35).** `swap_compact` schematic, the outcome statements and the STL-10 figure.
-    Fixed in advance: 1.10, failed. Authors' notebook protocol, post hoc: 0.67 CIFAR-10,
-    0.55 STL-10, about half the paper's drop.
-13. **Spiking network and STDP (1:35).** 7 of 7 criteria in 4 seeds; STDP: frequency
-    dependence and metaplasticity replicate, the window at the default 20 Hz is falsified.
+    LPL ahead in every seed; untuned, no expander, no general claim.
+12. **Swap (1:20).** `swap_compact` schematic, the outcome statements and the STL-10 figure.
+    Mechanism: prediction pulls the responses to the swapped objects together. Authors'
+    notebook protocol: 0.67 CIFAR-10, 0.55 STL-10, about half the paper's drop; post hoc,
+    because our protocol fixed in advance failed (1.10).
+13. **Spiking network and STDP (1:25).** `spiking_talk` (selectivity, rate, dimensionality)
+    and the STDP window; LIF network, P1/P2, online mean and variance, inhibitory plasticity
+    as decorrelation. 7 of 7 criteria in 4 seeds; STDP: frequency dependence and
+    metaplasticity replicate, the window at the default 20 Hz does not.
 14. **STDP extension (1:15).** `stdp_phase_slice` (σ² = 0.1, 7 initial means from the
     56-setting sweep): causal Δw changes sign between 15 and 20 Hz; 5–15 Hz is classic
-    Hebbian on this slice; 20 Hz depresses. BCM threshold reading: plausible, unverified,
-    post hoc.
+    Hebbian on this slice; 20 Hz depresses. Read from slide 6's threshold (a higher initial
+    rate estimate raises Θ), the same mechanism as the metaplasticity effect; post hoc,
+    untested.
 
 ### D. Summary (Nour)
 
-15. **What reproduced and what diverged (1:05).** Three columns: reproduced, diverged, in
+15. **The core claims reproduce; three details diverge (1:05).** Three columns: reproduced, diverged, in
     backup.
 16. **Take-home messages (0:40).** Three messages, "Thanks, questions?", the limitation line.
 
@@ -162,6 +200,7 @@ takeaway line; dark mode, figures on white mats, plain English.
 | B22 | MNIST toy digits, sound | `selectivity.png` |
 | B23 | Paper vs code differences | table |
 | B24 | Setup and compute | hyperparameters, exceptions, hardware |
+| B25 | How we tested it | `methods_pipeline.png`, criteria, seeds, probe |
 | – | References | |
 
 Main slides refer to backups by key (`bref` in `deck_backup.js`), so their numbers follow the
@@ -171,23 +210,23 @@ order above automatically.
 
 ## 3. Running long or short
 
-Checkpoints: **3:40** after slide 4, **8:20** after slide 8 (handover), **15:30** after
+Checkpoints: **3:40** after slide 4, **8:55** after slide 8 (handover), **15:30** after
 slide 13.
 
-- **Behind by more than 20 s at 3:40 or 8:20.** Hatem cuts, in this order:
-  1. Slide 5: drop "Two things to notice …" up to the last sentence (saves about 0:25).
+- **Behind by more than 20 s at 3:40 or 8:55.** Hatem cuts, in this order:
+  1. Slide 5: drop "Two things to notice …" to the end (saves about 0:25).
   2. Slide 2: drop the Hung and Yamins sentences (saves about 0:20).
   3. Slide 7: give only the four headline numbers, not the comparisons (saves about 0:15).
   4. Slide 6: drop the end-to-end sentence (saves about 0:05).
-- **Behind at 15:30.** Nour drops the "In short" sentence on slide 15 and the per-panel
-  description on slide 13. Never cut a caveat: the list in `rehearsal.md` is said every time.
+- **Behind at 15:30.** Nour drops the "In short" sentence on slide 15 and, on slide 13, the
+  sentence on how the spiking rule tracks its mean and variance. Never cut a caveat: the list in `rehearsal.md` is said every time.
 - **Ahead of time:** open B11 (full CIFAR-10 table) or B19 (the full phase map) only if asked.
 - **If a stated result changes when the deck is rebuilt:** the build stops with an error; the
   slide is rewritten, never patched.
 
 ## 4. Zoom practicalities
 
-- Slide numbers on every slide, so questions can refer to them; backups are numbered B1–B24.
+- Slide numbers on every slide, so questions can refer to them; backups are numbered B1–B25.
 - A visible timer next to the shared window; check the checkpoints above.
 - PDF backup of the deck in case the slide software fails during screen-share.
 - Q&A preparation: `presentation/qa-prep.md`.

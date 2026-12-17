@@ -121,6 +121,39 @@ same with all four.
 
 ## 2. The rule
 
+**Q: Why is LPL's selectivity independent of the noise level? Derive it.** (slide 8)
+One linear neuron, z = w·(x, y). x is the slow input (clusters ±1, jitter σ_x = 0.1), y fast
+noise, redrawn every step (σ_y).
+- With the stop-gradient, the predictive gradient is, on average, the gradient of
+  ½⟨(Δz)²⟩. So the expected loss is L(w) = ½⟨(Δz)²⟩ − log Var z + (η_w/2)‖w‖², η_w = 0.15.
+- Write w = r·u with u a unit vector, c_u = ½⟨(Δz_u)²⟩ and v_u = Var z_u. Then
+  L = r²c_u − log(r²v_u) + (η_w/2)r². Minimising over r: r² = 1/(c_u + η_w/2), and
+  L = 1 + log((c_u + η_w/2)/v_u). So u minimises the change per unit of variance: a
+  generalised eigenproblem, (½Ċ + (η_w/2)I)w = μCw. That is slow feature analysis with decay.
+- Slow x: c = σ_x² = 0.01, v = 1.01, ratio 0.08. Fast y: c = v = σ_y², ratio 1 + 0.075/σ_y²,
+  above 1 for every σ_y. The noise is penalised as much as it is rewarded, so σ_y drops out.
+- Pred. off (c = 0) maximises variance and flips to y once σ_y² > 1.01: σ_y ≈ 1, as in our
+  Fig. 2b. Hebb. off has no variance reward, so r → 0: the silent neuron.
+- Caveats: expectation only (ignores batch noise and ε); needs y uncorrelated with x.
+
+**Q: What stops the weights from growing without bound?** (slide 8)
+The Hebbian push falls like 1/‖w‖ (the gradient of −log(r²v) is −2/r), while prediction and
+decay grow like ‖w‖. They balance at r² = 1/(σ_x² + η_w/2) = 1/0.085, r ≈ 3.43. Mean |z| ≈ r,
+and our measured Fig. 2c plateau is 3.43 over the last 1 000 steps (3.41 at the last logged
+step; `results.md` T3). Without the decay the Pred.-off weights would grow forever, since
+−log σ² is unbounded below; that is why the objective on slide 5 shows the decay term.
+
+**Q: Why is −log σ² called Hebbian? How does it relate to Oja and BCM?**
+- Its negative gradient is (z − z̄)·x/σ² (times f′): presynaptic input times postsynaptic
+  activity minus its mean, a covariance rule (Sejnowski 1977), with a gain 1/σ² that grows
+  as the neuron goes quiet. That gain is what prevents collapse.
+- Oja: the paper's Supp. Note S2 shows the term behaves like z·x/⟨z²⟩, which has Oja's fixed
+  point (the first principal component). Without prediction, LPL is Oja-like: it follows the
+  variance (slide 9, Pred. off).
+- BCM: see the next answer. The honest wording is "BCM-like": LPL's threshold is linear in
+  z̄, BCM's is supralinear (E[z²]), and BCM's stability comes from that supralinearity. Here
+  stability comes from the 1/σ² gain and the decay.
+
 **Q: Is the stop-gradient biologically plausible?**
 - In the single-neuron rule, the stop-gradient just means the past output z(t−Δt) is a fixed
   target the current output moves towards. A synapse needs a trace of recent activity for
@@ -128,6 +161,37 @@ same with all four.
 - Note: the official deep-network code has no stop-gradient (symmetric MSE between the two
   views). We followed the code for the conv net, because the published numbers come from it,
   and kept the stop-gradient in the toy, as the toy notebook does.
+
+**Q: Is LPL really local?**
+The single-neuron rule is: it needs the input, the output now and a moment ago, and running
+estimates of the output's mean and variance. The deep-network version is less so:
+- the mean and variance are computed over a batch of 1 024 image pairs seen at once, not as
+  running averages over time;
+- convolutions share weights across positions, which no synapse can do;
+- decorrelation needs the covariance of all pairs of units in a layer;
+- the official code drops the stop-gradient (a symmetric loss between the two views).
+What survives is the spiking version: online moving averages of rate and variance, and
+inhibitory plasticity in place of the decorrelation term (next answers). The layer-local
+claim is about the absence of backprop between layers, not about every operation.
+
+**Q: How does the spiking version implement LPL?** (slide 13; the paper's Methods, Eq. 18–25)
+- Network: 100 excitatory and 25 inhibitory conductance-based LIF neurons, 500 Poisson
+  inputs, simulated in Auryn (C++). We ran the authors' simulator unchanged.
+- Rule: SuperSpike, a surrogate-gradient online rule, with the supervised loss replaced by
+  the LPL loss without its decorrelation term. Spike trains are filtered with
+  double-exponential kernels; the surrogate derivative makes it voltage-dependent.
+- The mean rate S̄ and variance σ² are exponential moving averages (τ_mean = 600 s,
+  τ_var = 20 s). That slow mean is what gives the rule metaplasticity, and is the "initial
+  rate estimate" of our STDP extension (slide 14).
+- A small transmitter-triggered term (δ = 10⁻⁵) slowly potentiates quiet neurons.
+- Decorrelation: inhibitory STDP (Vogels et al. 2011) on I→E synapses, target rate 10 Hz.
+  Switching it off is the "Inhib. off" condition: rates rise and dimensionality collapses.
+
+**Q: How is this different from predictive coding (Rao & Ballard)?**
+Predictive coding predicts the *input* from a higher layer: error neurons carry the
+mismatch and top-down connections reconstruct the image. LPL predicts the neuron's *own*
+output a moment ago: no error neurons, no top-down reconstruction, no decoder. Its
+"prediction" is a slowness constraint in the latent space, hence latent predictive learning.
 
 **Q: Is the decorrelation term local?**
 Only to the layer: it needs the covariance between neurons of the same layer.
@@ -137,7 +201,7 @@ Only to the layer: it needs the covariance between neurons of the same layer.
 - We list this as a limitation of the paper (`results.md`, and the summary on slide 15).
 
 **Q: How does it relate to BCM?**
-Rewritten, LPL is a BCM-like rule. The plasticity threshold is the mean output, shifted by
+Rewritten, LPL is a BCM-like rule (strictly, a covariance rule with a sliding threshold). The plasticity threshold is the mean output, shifted by
 (σ²/λ)·dz/dt. If the output is rising, the threshold rises and the synapse is depressed,
 which slows the neuron. The 1/σ² factor is the BCM-like homeostasis that prevents collapse
 (slide 6; derivation in backup B4, SFA and VICReg mapping in B5).
@@ -169,6 +233,11 @@ level (35.4 %) with very high dimensionality (116).
 Only partly. Two augmentations of one image are a stand-in for two moments of viewing the
 same object. The paper's 3D Shapes and swap experiments use more realistic transformations.
 A natural video stream would be the stronger test, and that is the main limitation we name.
+- Evidence that temporal order, not image statistics, drives what LPL learns: our MNIST test
+  (backup B22, `results.md` §6). Every frame has the same distribution in both sequences;
+  only the order differs. LPL becomes selective to whichever factor stays constant over time
+  (location ≈ 0.48 or digit ≈ 0.42), while Pred. off and Oja pick location, the larger
+  variance, whatever the order.
 
 **Q: Why is layer-local worse than end-to-end?**
 - End-to-end LPL on CIFAR-10 gets 70.4 % in Table 1; ours gets **69.9 ± 0.3 %** (4 seeds,
@@ -180,6 +249,15 @@ A natural video stream would be the stronger test, and that is the main limitati
   contrastive: 66.0 ± 0.5 % against 67.4 (E3), above layer-local LPL as in the paper.
 - Oddity (descriptive): contrastive peaks at block 6 (75.0 %) and drops 7.5–9.8 points by
   block 8 in every seed. Table 1 reports block 8, so we compare block 8.
+
+**Q: Why does swapping objects reduce selectivity, mechanistically?** (slide 12)
+The predictive term makes responses to consecutive images similar. At the swap position, the
+preferred object P is always followed by the non-preferred object N at the centre (and vice
+versa). So the response to P at that position is pulled down towards the response to N, and
+the response to N is pulled up: P − N falls. Only that position's transitions are altered,
+so the effect is position-specific. The paper reports both parts (P falls and N rises); our
+panel 4c shows the same. Why ours is about half the size is open; how position-invariant the
+dense layer is before the swap seems to matter (cosine 0.80 vs 0.90, below).
 
 **Q: What does the swap experiment show, and did yours reproduce it?**
 - The paper reproduces Li & DiCarlo 2008: after swap exposure, model IT units lose selectivity

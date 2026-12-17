@@ -17,7 +17,7 @@ cuts through ink at its edge.
 
 ## Slide map
 
-Current deck (2026-12-17: 16 main slides, backups B1–B24; see `../outline.md`). Our own result
+Current deck (2026-12-17: 16 main slides, backups B1–B25; see `../outline.md`). Our own result
 figures come from the experiment folders and are listed in `../deck_data.js`; only the assets
 in this folder are listed here.
 
@@ -26,11 +26,11 @@ in this folder are listed here.
 | 2 | `schematics/ventral_stream.png` | V1→V2→V4→IT, receptive fields grow, selectivity and tolerance both rise; tangled vs untangled object manifolds with a linear readout |
 | 3 | `schematics/slowness.png` | identity changes slowly while pixels change fast (trace rule, SFA) |
 | 4 | `schematics/why_fail.png` | left: Oja's rule follows the largest variance (synthetic points); right: healthy vs collapsed embeddings |
-| 5 | `schematics/eq_lpl_objective.png` | math box: L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr, one colour per term |
+| 5 | `schematics/eq_lpl_objective.png` | math box: L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr + weight decay, one colour per term |
 | 5 | `schematics/eq_term_pred.png`, `eq_term_hebb.png`, `eq_term_decorr.png` | each term's loss, in its colour |
 | 6 | `schematics/eq_bcm_threshold.png` | math box: the BCM form of LPL and Θ(t) = z̄ + (σ_z²/λ) dz/dt |
 | 6 | `schematics/layer_local.png` | layer-local LPL (a loss on each block's GAP output, stop-gradient between blocks) vs end-to-end |
-| 8 | `schematics/methods_pipeline.png` | two views → LPL without labels → frozen features → linear probe (labels only here) → readout accuracy |
+| 8 | `schematics/eq_why_works.png` | math box: the single-neuron loss, the direction with the least change per unit of variance, and the weight length |
 | 12 | `schematics/swap_compact.png` | one swap-position row of the Li & DiCarlo protocol: the object is swapped during the saccade |
 | B1 | `schematics/hebbian_bcm.png` | Oja's rule converges to PC1; BCM φ(z, θ_M) with LTD/LTP and the sliding threshold |
 | B2 | `schematics/ssl_collapse.png` | two views, shared encoder, "make them agree"; healthy vs complete vs dimensional collapse |
@@ -41,6 +41,7 @@ in this folder are listed here.
 | B7 | `paper/paper_edfig9b_cifar10_readout_by_layer.png` | ED Fig. 9b (CIFAR-10, the dataset we reproduce) |
 | B8 | `paper/paper_fig4_swap.png` | Fig. 4a–c, model vs monkey IT |
 | B12 | `schematics/eq_participation_ratio.png` | the participation ratio (Eq. 11) |
+| B25 | `schematics/methods_pipeline.png` | two views → LPL without labels → frozen features → linear probe (labels only here) → readout accuracy |
 | – | `schematics/swap_protocol.png`, `lpl_rule_takeaways.png`, `paper/paper_table1_readout.png`, `paper/paper_fig6a_stdp.png`, `paper/paper_edfig9_cifar10_full.png`, `paper/paper_fig5_snn.png`, `paper/paper_edfig8ab_noise.png` | built and tested, not on a slide of the current deck |
 
 Every schematic is in two formats: SVG, with text stored as paths so it does not depend on

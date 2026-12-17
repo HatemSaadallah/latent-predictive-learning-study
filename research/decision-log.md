@@ -437,3 +437,14 @@ Everything that shaped this project, newest at the bottom. Early entries were wr
   The threshold explanation stays labelled as a hypothesis, post hoc and unverified.
 - No number changed and nothing was re-run. One build guard added: slide 11 says LPL is ahead
   of VICReg in every seed, and the build now checks it against the per-seed CSV.
+- Second pass on the 16-slide deck after an examiner-style review, which found the work strong
+  and the points lost on theory depth and framing. Researchers' decisions: make the theory and
+  framing changes (tiers 1 and 2 of the review), and title results slides with the scientific
+  claim, with the caveat one line down. A new slide 8 derives, for one linear neuron, why LPL
+  is selective at every noise level (direction: least change per unit of variance; length:
+  decay against the Hebbian push) and predicts the LPL activity, 3.43 from the toy config,
+  against 3.41 measured (a new build guard checks they agree within 2 %). The methods slide
+  moves to backup B25 so that B1–B24 keep their numbers. Slides 5, 6 and 12–16 reworded (BCM-
+  like rather than BCM, locality narrowed, swap mechanism, spiking model defined); a
+  three-panel spiking figure (`spiking_talk`) is drawn from the same recorded runs. Still
+  18:30; Hatem 8:55, Nour 9:35. No number changed and nothing was re-run.

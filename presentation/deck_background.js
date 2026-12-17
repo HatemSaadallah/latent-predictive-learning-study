@@ -341,7 +341,7 @@ function whyItWorks() {
     fontFace: D.BODY, border: { type: "none" }, valign: "middle", margin: 0 });
   statements(s, [
     "LPL: x wins at every noise level",
-    `No prediction: largest variance wins, so it flips at σ_y ≈ ${T.flipSigma.toFixed(1)}, like Oja`,
+    `No prediction: largest variance wins, so it flips at σ_{y} ≈ ${T.flipSigma.toFixed(1)}, like Oja`,
     "No Hebb: nothing rewards variance, so w → 0 and the neuron goes silent",
   ], { x: 7.3, y: 3.15, w: 5.65, h: 3.3 }, 18);
   s.addText([

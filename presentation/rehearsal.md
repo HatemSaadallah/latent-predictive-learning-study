@@ -22,7 +22,7 @@ These are the caveats and numbers that keep the talk honest. Never cut them to s
 |---|---|
 | 7 | 81.7 % is supervised **layer-local**; supervised end to end is 87.1 % (slide 10). |
 | 8 | The argument is for one linear neuron, on average; the predicted activity (3.43) is checked on slide 9. |
-| 10 | 59.7 % (ours, 4 seeds) vs 59.4 % (paper); all four rows within 1.5 points; labels only enter through the probe. |
+| 10 | 59.7 % (ours, 4 seeds) vs 59.4 % (paper); all four rows within 1.5 points; labels only enter through the probe. The grey dashed curve is supervised **layer-local**, not the 87.1 % end-to-end row. |
 | 11 | VICReg 54.5 % vs LPL **60.2 % on the same three seeds**; the 59.7 % on slide 10 is over four seeds. Untuned, no expander: about this setting, not VICReg in general. |
 | 12 | The effect (0.67 CIFAR-10, 0.55 STL-10) is about half the paper's drop, and **post hoc**: our own protocol fixed in advance failed (1.10), and that verdict stands. |
 | 13 | 7 of 7 spiking criteria in 4 seeds. STDP: two effects replicate; the window at the default 20 Hz is **not reproduced** (both orders depress). |

@@ -20,12 +20,12 @@ for Zoom, the handover and pauses. Only SAY and → NEXT are spoken; the build c
 | 7 | What the paper shows: four findings | Hatem | 1:00 | 7:35 | 123 | 123 |
 | 8 | Why it works: LPL picks the least change per unit of variance | Hatem | 1:20 | 8:55 | 178 | 134 |
 | 9 | Our single neuron picks the slow feature; predictive-only goes silent | Nour | 1:15 | 10:10 | 162 | 130 |
-| 10 | CIFAR-10: all four Table 1 rows land within 1.5 points of the paper | Nour | 1:30 | 11:40 | 180 | 120 |
+| 10 | CIFAR-10: all four Table 1 rows land within 1.5 points of the paper | Nour | 1:30 | 11:40 | 190 | 127 |
 | 11 | Our extension: default layer-local VICReg reads out below LPL | Nour | 1:05 | 12:45 | 132 | 122 |
 | 12 | Swap: selectivity falls only at the swap position, half the paper's drop | Nour | 1:20 | 14:05 | 170 | 128 |
 | 13 | Spiking LPL learns the slow signals; STDP reproduces two of three effects | Nour | 1:25 | 15:30 | 174 | 123 |
 | 14 | Extension: the causal weight change flips sign between 15 and 20 Hz | Nour | 1:15 | 16:45 | 165 | 132 |
-| 15 | The core claims reproduce; three details diverge | Nour | 1:05 | 17:50 | 131 | 121 |
+| 15 | The core claims reproduce; three results diverge in part | Nour | 1:05 | 17:50 | 134 | 124 |
 | 16 | Take-home messages | Nour | 0:40 | 18:30 | 83 | 125 |
 | | **Total** | Hatem 8:55, Nour 9:35 | **18:30** | | | |
 
@@ -240,7 +240,7 @@ One LPL seed dips at a high noise level, which the paper does not show. Activity
 
 **SAY**
 
-> Second question: does LPL train a deep network layer by layer as well as the paper says? We trained a VGG-11 on CIFAR-10, 4 seeds per condition, and scored each condition once on the test set. On the left, the x-axis is the layer and the y-axis is linear readout accuracy. Our LPL curve, in pink, rises with depth, and the paper's points, the hollow circles, sit on it. Early layers stay close to pixels, and the later layers pull clearly ahead. On the right is the paper's Table 1 next to ours. Layer-local LPL reaches 59.7 percent; the paper reports 59.4, a gap inside the seed noise. End to end, LPL reaches 69.9 against 70.4. Layer-local contrastive learning reaches 66.0 against 67.4. And supervised end-to-end training, the ceiling, gives 87.1 against 87.1. So all four rows land within 1.5 points, in the same order. The representation itself is learned without labels; labels only enter through the probe. And as in the paper, without the Hebbian term readout drops to chance.
+> Second question: does LPL train a deep network layer by layer as well as the paper says? We trained a VGG-11 on CIFAR-10, 4 seeds per condition, and scored each condition once on the test set. On the left, the x-axis is the layer and the y-axis is linear readout accuracy. Our LPL curve, in pink, rises with depth, and the paper's points, the hollow circles, sit on it. The grey dashed line at the top is supervised training, also layer by layer, at 82.0 percent: the ceiling for a layer-local network. On the right is the paper's Table 1 next to ours. Layer-local LPL reaches 59.7 percent; the paper reports 59.4, a gap inside the seed noise. End to end, LPL reaches 69.9 against 70.4. Layer-local contrastive learning reaches 66.0 against 67.4. And supervised end-to-end training, the ceiling, gives 87.1 against 87.1. So all four rows land within 1.5 points, in the same order. The representation itself is learned without labels; labels only enter through the probe. And as in the paper, without the Hebbian term readout drops to chance.
 
 **→ NEXT**
 
@@ -248,7 +248,7 @@ Is LPL special, or would any similar objective do?
 
 **GRAPH: what to point at**
 
-Left: x-axis layer 1 to 8, y-axis readout accuracy. Pink line: our LPL, mean of 4 seeds; hollow circles: the paper. Right: Table 1, ours in the middle column.
+Left: x-axis layer 1 to 8, y-axis readout accuracy. Pink line: our LPL, mean of 4 seeds; hollow circles: the paper. Grey dashed: supervised layer-local (82.0 %), not the end-to-end 87.1 % in the table. Right: Table 1, ours in the middle column.
 
 **OPTIONAL: if asked**
 
@@ -350,13 +350,13 @@ Solid line: causal band, Δt from +5 to +20 ms. Dashed: anti-causal, −40 to �
 
 The paper already derives the BCM-like threshold; our contribution is the map of where each regime occurs, not a new mechanism. Across most variance settings, 10, 12 and 15 Hz are classic Hebbian; 5 Hz is only at σ² = 0.1 and 0.2. At σ² = 100 the whole row is anti-Hebbian. Full map: backup B19. The falsified verdict on the window stands.
 
-## 15. The core claims reproduce; three details diverge
+## 15. The core claims reproduce; three results diverge in part
 
 **Nour**, 1:05
 
 **SAY**
 
-> To sum up. What reproduced: the single neuron picks the slow feature, the deep network matches all four rows of Table 1 within 1.5 points, and the spiking network meets all 7 criteria. What diverged: first, dimensionality. The paper's published figure gives LPL's last layer a lower dimensionality than the network without the predictive term; we measure the opposite, and so does the authors' own notebook. Second, the STDP window fails at the default setting, which our map explains only after the fact. Third, the swap effect appears only with the authors' protocol, post hoc, at about half the size. The smaller studies on MNIST, STL-10 and 3D Shapes are in backup. In short, the core claims hold, and we flag the details that don't.
+> To sum up. What reproduced: the single neuron picks the slow feature, the deep network matches all four rows of Table 1 within 1.5 points, and the spiking network meets all 7 criteria. What diverged in part: first, dimensionality. The paper's published figure gives LPL's last layer a lower dimensionality than the network without the predictive term; we measure the opposite, and so does the authors' own notebook. Second, the STDP window fails at the default setting, which our map explains only after the fact. Third, the swap effect appears only with the authors' protocol, post hoc, at about half the size. The smaller studies on MNIST, STL-10 and 3D Shapes are in backup. In short, the core claims hold, and we've shown where they only partly do.
 
 **→ NEXT**
 

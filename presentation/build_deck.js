@@ -415,10 +415,13 @@ function mathBox(slide, box, { equation, eqHeight, symbols, meaning, accent = MU
 
 // Short statements in open space, no bullets and no boxes.
 function statements(slide, items, box, size = 22) {
-  const runs = items.map((item, i) => ({
-    text: item,
-    options: { breakLine: i < items.length - 1, paraSpaceAfter: 18 },
-  }));
+  const runs = items.flatMap((item, i) => {
+    const parts = subscriptRuns(item, {});
+    const last = parts[parts.length - 1];
+    last.options.breakLine = i < items.length - 1;
+    last.options.paraSpaceAfter = 18;
+    return parts;
+  });
   slide.addText(runs, {
     ...box, fontFace: BODY, fontSize: size, color: INK, valign: "top", margin: 0, isTextBox: true,
   });

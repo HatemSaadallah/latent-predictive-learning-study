@@ -149,7 +149,8 @@ takeaway line; dark mode, figures on white mats, plain English.
    B9).
 10. **CIFAR-10 (1:30).** Readout by layer with the paper's points; Table 1 next to ours:
     59.7 / 59.4, 69.9 / 70.4, 66.0 / 67.4, 87.1 / 87.1, all within 1.5 points; labels only in
-    the probe.
+    the probe. The grey dashed curve is supervised **layer-local** (82.0 %, labelled so in the
+    figure and said aloud), not the 87.1 % end-to-end row of the table.
 11. **VICReg extension (1:05).** 54.5 % vs LPL 60.2 % (seeds 0–2, same 10k probe), +5.65 pp,
     LPL ahead in every seed; untuned, no expander, no general claim.
 12. **Swap (1:20).** `swap_compact` schematic, the outcome statements and the STL-10 figure.
@@ -168,7 +169,7 @@ takeaway line; dark mode, figures on white mats, plain English.
 
 ### D. Summary (Nour)
 
-15. **The core claims reproduce; three details diverge (1:05).** Three columns: reproduced, diverged, in
+15. **The core claims reproduce; three results diverge in part (1:05).** Three columns: reproduced, diverged, in
     backup.
 16. **Take-home messages (0:40).** Three messages, "Thanks, questions?", the limitation line.
 

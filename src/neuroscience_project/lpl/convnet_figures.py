@@ -73,7 +73,7 @@ STYLE = {
     Condition.HEBB_OFF: SeriesStyle("Hebb. off", PREDICTIVE, "-"),
     Condition.DECORR_OFF: SeriesStyle("Decorr. off", DECORRELATION, "-"),
     Condition.LPL_SHUFFLED: SeriesStyle("LPL shuffled", "#7A4E8C", "--"),
-    Condition.SUPERVISED: SeriesStyle("Supervised", "#666666", "--"),
+    Condition.SUPERVISED: SeriesStyle("Supervised (layer-local)", "#666666", "--"),
     Condition.RANDOM_INIT: SeriesStyle("Random init", "#999999", ":"),
 }
 PLOTTED = tuple(STYLE)

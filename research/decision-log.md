@@ -448,3 +448,8 @@ Everything that shaped this project, newest at the bottom. Early entries were wr
   like rather than BCM, locality narrowed, swap mechanism, spiking model defined); a
   three-panel spiking figure (`spiking_talk`) is drawn from the same recorded runs. Still
   18:30; Hatem 8:55, Nour 9:35. No number changed and nothing was re-run.
+- Review fixes: slide 15 says the three divergent results "diverge in part" rather than calling
+  them details, since the swap and the STDP window are headline findings of the paper; the
+  supervised curve on slide 10's readout figure is labelled "Supervised (layer-local)" and the
+  script says so (figure redrawn from the same runs; its aggregate table is unchanged); σ_y in
+  slide text is set with a real subscript.

@@ -48,7 +48,7 @@ function singleNeuron() {
     { x: 0.4, y: 1.3, w: 8.4, h: 5.2 });
   statements(s, [
     `LPL stays selective: χ ${f2(TOYN.chiMin)}–${f2(TOYN.chiMax)} at every noise level (paper ≈ ${PAPER.chi})`,
-    "Hebbian-only and Oja flip to the noise near σ_y ≈ 1, as predicted",
+    "Hebbian-only and Oja flip to the noise near σ_{y} ≈ 1, as predicted",
     `Predictive-only goes silent: activity ${sci(TOYN.actHebbOff)}`,
     `LPL activity ${f2(TOYN.actLpl)}; predicted ${TOY_THEORY.norm.toFixed(2)} (slide 8)`,
   ], { x: 9.1, y: 1.6, w: 3.85, h: 4.8 }, 19);
@@ -84,8 +84,9 @@ function cifar() {
       `says? We trained a VGG-11 on CIFAR-10, ${T1.lpl.n} seeds per condition, and scored each ` +
       "condition once on the test set. On the left, the x-axis is the layer and the y-axis is " +
       "linear readout accuracy. Our LPL curve, in pink, rises with depth, and the paper's " +
-      "points, the hollow circles, sit on it. Early layers stay close to pixels, and the later " +
-      "layers pull clearly ahead. On the right is the paper's Table 1 next to ours. " +
+      "points, the hollow circles, sit on it. The grey dashed line at the top is supervised training, " +
+      `also layer by layer, at ${(100 * N.sup.mean).toFixed(1)} percent: the ceiling for a ` +
+      "layer-local network. On the right is the paper's Table 1 next to ours. " +
       `Layer-local LPL reaches ${T1.lpl.mean.toFixed(1)} percent; the paper reports ${PAPER.lpl}, ` +
       `a gap ${inside} the seed noise. End to end, LPL reaches ${T1.lplE2e.mean.toFixed(1)} ` +
       `against ${PAPER.endToEnd}. Layer-local contrastive learning reaches ` +
@@ -96,7 +97,9 @@ function cifar() {
       "through the probe. And as in the paper, without the Hebbian term readout drops to chance.",
     next: "Is LPL special, or would any similar objective do?",
     graph: "Left: x-axis layer 1 to 8, y-axis readout accuracy. Pink line: our LPL, mean of " +
-      `${T1.lpl.n} seeds; hollow circles: the paper. Right: Table 1, ours in the middle column.`,
+      `${T1.lpl.n} seeds; hollow circles: the paper. Grey dashed: supervised layer-local ` +
+      `(${(100 * N.sup.mean).toFixed(1)} %), not the end-to-end ${PAPER_MORE.supE2e} % in the table. ` +
+      "Right: Table 1, ours in the middle column.",
     optional: `Supervised layer-local: ours ${(100 * N.sup.mean).toFixed(1)} %, paper ${PAPER.sup} ` +
       `% (backup ${bref("testTable")}); that is slide 7's ${PAPER.sup}, while ${PAPER_MORE.supE2e} ` +
       `is end to end. Every ablation: backup ${bref("testTable")}. Hebb. off ends at ` +
@@ -300,17 +303,17 @@ function summaryColumn(slide, index, heading, colour, items) {
 }
 
 function summary() {
-  const s = content(D.SEC_D, "The core claims reproduce; three details diverge", {
+  const s = content(D.SEC_D, "The core claims reproduce; three results diverge in part", {
     speaker: "N", time: "1:05",
     say: "To sum up. What reproduced: the single neuron picks the slow feature, the deep " +
       `network matches all four rows of Table 1 within ${TABLE1_TOLERANCE} points, and the ` +
-      `spiking network meets all ${SPK.total} criteria. What diverged: first, dimensionality. ` +
+      `spiking network meets all ${SPK.total} criteria. What diverged in part: first, dimensionality. ` +
       "The paper's published figure gives LPL's last layer a lower dimensionality than the " +
       "network without the predictive term; we measure the opposite, and so does the authors' " +
       "own notebook. Second, the STDP window fails at the default setting, which our map " +
       "explains only after the fact. Third, the swap effect appears only with the authors' " +
       "protocol, post hoc, at about half the size. The smaller studies on MNIST, STL-10 and 3D " +
-      "Shapes are in backup. In short, the core claims hold, and we flag the details that don't.",
+      "Shapes are in backup. In short, the core claims hold, and we've shown where they only partly do.",
     next: "So, three things to take home.",
     graph: "Three columns: reproduced, diverged, in backup.",
     optional: `Dimensionality: backup ${bref("collapse")}. Swap runs: backup ${bref("swapTable")}. ` +
@@ -322,7 +325,7 @@ function summary() {
     ["Table 1, CIFAR-10", `all four rows within ${TABLE1_TOLERANCE} points`],
     ["Spiking network", `${SPK.supported} of ${SPK.total} criteria, ${SPK.nSeeds} seeds`],
   ]);
-  summaryColumn(s, 1, "Diverged", D.MISMATCH, [
+  summaryColumn(s, 1, "Diverged in part", D.MISMATCH, [
     ["Dimensionality", `ours ${N.prLpl.mean.toFixed(0)}, paper ≈ ${PAPER.dimLpl}; the authors' notebook agrees with us`],
     ["STDP window", `not reproduced at ${STDPN.s1Mean} Hz; the threshold explains it, post hoc`],
     ["Swap", "about half the paper's drop, with the authors' protocol (post hoc)"],

@@ -31,6 +31,8 @@ const PRED = "38BDF8";
 const HEBB = "FB923C";
 const DECORR = "34D399";
 const MISMATCH = "F87171";
+// VICReg is brown in its figure; a lighter tan of it reads on the dark canvas.
+const VICREG = "D4A373";
 // The figures have white backgrounds; a tight light mat frames them on the dark canvas.
 const MAT = "FFFFFF";
 const MAT_PAD = 0.06;
@@ -383,9 +385,10 @@ const SEC_D = "Wrap-up";
 const SEC_X = "Backup";
 
 // ---------- checks ----------
-// The talk has a fixed 20-minute slot: every main slide's notes must open with an [m:ss] tag,
-// and the tags must add up to exactly 20:00. Backup slides are not timed.
-const TALK_SECONDS = 20 * 60;
+// The talk has a fixed 20-minute slot. The script fills 19:00 of it, so a minute is left for
+// Zoom screen-sharing and slide changes. Every main slide's notes must open with an [m:ss] tag,
+// and the tags must add up to exactly 19:00. Backup slides are not timed.
+const TALK_SECONDS = 19 * 60;
 // Spoken pace the notes are written for; outside the hard band a slide's notes do not fit its time.
 const PACE_TARGET = [120, 136];
 const PACE_LIMIT = [105, 150];
@@ -406,8 +409,8 @@ function checkTiming() {
     }
   });
   if (total !== TALK_SECONDS) {
-    const clock = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-    throw new Error(`main-slide time tags add up to ${clock} (${total} s), not 20:00 (${TALK_SECONDS} s)`);
+    const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    throw new Error(`main-slide time tags add up to ${clock(total)} (${total} s), not ${clock(TALK_SECONDS)} (${TALK_SECONDS} s)`);
   }
   return total;
 }
@@ -439,8 +442,8 @@ module.exports = {
   bullets, statements, takeaway, credit, hero, addFitted, pngSize,
   N, agg, pct, f2, PAPER, TOYN, STDPN, SPIKES, SWAPS, swapAt, SWAP_PLANNED_FAILED, readCsv,
   ASSETS, TOY, CONV, SWAP, SWAP_STL10_DIR, STDP, OUT, W, H, HERO, HERO_LEFT, HERO_RIGHT,
-  CONTENT_BOX, PAPER_CREDIT,
-  BG, INK, MUTED, RULE, DARK, LPL, PRED, HEBB, DECORR, MISMATCH, HEAD, BODY,
+  CONTENT_BOX, PAPER_CREDIT, MAT_PAD,
+  BG, INK, MUTED, RULE, DARK, LPL, PRED, HEBB, DECORR, MISMATCH, VICREG, HEAD, BODY,
   TABLE_HEAD_FILL, TABLE_ROW_FILLS, TABLE_TEXT,
   SEC_A, SEC_B, SEC_C, SEC_D, SEC_X,
 };

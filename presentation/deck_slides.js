@@ -107,7 +107,7 @@ function sslCollapse() {
 
 function lplRule() {
   const s = content(D.SEC_B, "One local rule: stay predictable, keep variance, decorrelate",
-    "[1:45] Here's the rule. In its single-neuron form, the weight change is the presynaptic " +
+    "[1:40] Here's the rule. In its single-neuron form, the weight change is the presynaptic " +
     "input, times the postsynaptic gain, times two things. In blue, minus dz by dt. That's a " +
     "predictive term: it pulls the current output towards the previous one, so the neuron " +
     "becomes slow. In orange, a Hebbian term: z minus its running mean, divided by the output " +
@@ -120,8 +120,7 @@ function lplRule() {
     "decoder and there are no error neurons for the input. Second, every quantity is local, " +
     "either to the neuron or to its layer. So each term maps onto one failure from the " +
     "background: the predictive term alone would collapse, the Hebbian term alone would chase " +
-    "variance, and without decorrelation the units would be redundant. We'll use these three " +
-    "colours for the three terms for the rest of the talk.");
+    "variance, and without decorrelation the units would be redundant.");
   hero(s, A("schematics", "lpl_rule.png"), "LPL rule schematic");
   takeaway(s, [
     { text: "Predictive: be slow", options: { color: D.PRED, bold: true } },
@@ -155,18 +154,24 @@ function layerLocal() {
 
 function paperSingleNeuron() {
   const s = content(D.SEC_B, "A single LPL neuron picks the slow feature, at any noise level",
-    "[1:15] Now the paper's results, starting with the simplest case. This is the cleanest test " +
-    "of the idea, because we know exactly which feature is the slow one. The input is " +
-    "two-dimensional. x is the slow feature: it sits at plus or minus one and only rarely " +
-    "switches cluster. y is the fast feature: fresh noise at every time step, and its standard " +
-    `deviation, sigma y, is swept over ${sigmaOrders} orders of magnitude. Selectivity, chi, ` +
-    "measures how well the output separates the two x clusters. In panel b, LPL stays at about " +
-    `${PAPER.chi} at every noise level. The Hebbian-only rules, Pred. off and Oja, just track ` +
-    "whichever feature has more variance, so they flip over to y as soon as its variance passes " +
-    "that of x, near sigma y of one. In panel c, without the Hebbian term, the predictive term " +
-    "alone shrinks the output to zero: the neuron goes silent. So each term is needed, and each " +
-    "one prevents a different failure.");
-  hero(s, A("paper", "paper_fig2abc_single_neuron.png"), "paper Fig 2a-c");
+    "[0:50] Now the paper's results, starting with the simplest case. The input is " +
+    "two-dimensional. x is the slow feature: it sits at plus or minus one and rarely switches " +
+    "cluster. y is the fast feature, fresh noise at every step, and its standard deviation, " +
+    `sigma y, is swept over ${sigmaOrders} orders of magnitude. In the paper's figures LPL is ` +
+    "orange; in ours it will be pink. In panel b, LPL stays selective, at about " +
+    `${PAPER.chi}, at every noise level. The Hebbian-only rules, Pred. off and Oja, follow ` +
+    "whichever feature has more variance, so they flip to y near sigma y of one. In panel c, " +
+    "the predictive term alone makes the neuron go silent.");
+  const placed = hero(s, A("paper", "paper_fig2abc_single_neuron.png"), "paper Fig 2a-c");
+  // Said once here: the paper draws LPL orange, every plot of ours draws it pink.
+  s.addText([
+    { text: "In the paper's figures LPL is " },
+    { text: "orange", options: { color: D.HEBB, bold: true } },
+    { text: "; in ours it is " },
+    { text: "pink", options: { color: D.LPL, bold: true } },
+    { text: "." },
+  ], { x: placed.x, y: placed.y + placed.h + 0.15, w: 8, h: 0.35, fontFace: D.BODY, fontSize: 16,
+    color: D.MUTED, margin: 0, isTextBox: true });
   takeaway(s, "LPL stays selective; Hebbian-only rules follow the variance; predictive-only goes silent.");
   credit(s, "Fig. 2a–c");
 }
@@ -179,7 +184,7 @@ function paperDeepNets() {
     `dataset we reproduce, a linear readout of the last layer reaches ${PAPER.lpl} percent. ` +
     `That's well above the ${PAPER.pix} percent you get from raw pixels, and readout improves ` +
     "with depth. Early layers are close to pixels, and the later layers pull clearly ahead. It's " +
-    `still below supervised training, at ${PAPER.sup}, and below contrastive learning, but it's ` +
+    `still below supervised layer-local training, at ${PAPER.sup}, and below contrastive learning, but it's ` +
     "learned with a local rule and without a single label. The ablations are the interesting " +
     "part, because each one fails in its own way. Without the Hebbian term, the network " +
     "collapses and readout drops to chance. Without decorrelation, all units code the same " +
@@ -189,7 +194,7 @@ function paperDeepNets() {
     "the same object, otherwise there is nothing slow to learn. We'll put the paper's Table 1 " +
     "numbers next to ours in a few minutes.");
   hero(s, A("paper", "paper_edfig9b_cifar10_readout_by_layer.png"), "paper ED Fig 9b");
-  takeaway(s, `Below supervised (${PAPER.sup} %), but learned with a local rule and no labels.`);
+  takeaway(s, `Below supervised layer-local training (${PAPER.sup} %), but learned with a local rule and no labels.`);
   credit(s, "Extended Data Fig. 9b");
 }
 

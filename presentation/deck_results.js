@@ -93,7 +93,7 @@ const TABLE1 = {
   lplSeeds012: testBlock8("test-eval", "lpl", [0, 1, 2]),
 };
 
-// Table 1 rows of slide 16, from the summary table, checked against the raw test records.
+// Table 1 rows of slide 15, from the summary table, checked against the raw test records.
 function loadTable1Summary() {
   const file = requireFile(path.join(SUMMARY_TABLES, "e2e_contrastive_summary.csv"),
     "the summary-table script");
@@ -295,8 +295,8 @@ if (PHASE.firstNegative !== STDPN.s1Mean || !PHASE.topRowAllAnti ||
   ![10, 12, 15].every((mean) => PHASE.regimeOnSlice(mean) === "CLASSIC_HEBBIAN")) {
   throw new Error("STDP phase map changed: rewrite the phase-diagram slide before building");
 }
-// The dimensionality slide says Pred. off < LPL in every seed-mean, the opposite of ED Fig. 9c.
-if (!(N.prPred.mean < N.prLpl.mean)) throw new Error("slide 17 says Pred. off < LPL in dimensionality");
+// The VICReg slide says Pred. off < LPL in every seed-mean, the opposite of ED Fig. 9c.
+if (!(N.prPred.mean < N.prLpl.mean)) throw new Error("slide 16 says Pred. off < LPL in dimensionality");
 // The Table 1 slide says every row is within 1.5 points of the paper.
 const TABLE1_PAPER = { lpl: PAPER.lpl, lplE2e: PAPER.endToEnd, contrastive: PAPER.contrastive,
   supE2e: PAPER_MORE.supE2e };
@@ -318,7 +318,7 @@ if (STL.supported !== STL.total ||
   !(STL.at("pred_off", "dim_pr").mean > STL.at("lpl", "dim_pr").mean)) {
   throw new Error("STL-10 verdicts or the Pred. off > LPL ordering changed: rewrite backup B7");
 }
-// Extension #2: slide 17 says LPL is ahead in every seed on the 10k probe, and VICReg learns.
+// Extension #2: slide 16 says LPL is ahead in every seed on the 10k probe, and VICReg learns.
 if (!(VIC10K.seeds.every((s) => s.gap > 0) && VIC.min > N.pix.mean + 0.05)) {
   throw new Error("Extension #2 outcome changed: rewrite the VICReg wording");
 }
@@ -337,33 +337,10 @@ if (!(shapesLpl.max < D1_CUTOFF && shapesPix.min > shapesLpl.max &&
 if (MNIST_SUPPORTED !== MNIST_VERDICTS.length) throw new Error("MNIST verdicts changed: rewrite backup B9");
 
 // ---------- main slides ----------
-function pillars() {
-  const s = content(D.SEC_C, "Our results: four core pillars of the paper, rebuilt",
-    "[0:35] Here's the plan for our results. We rebuilt four core pieces of the paper, each " +
-    "with pass or fail criteria written before running. One, the single neuron. Two, the deep " +
-    "network on CIFAR-10, against Table 1. Three, the swap experiment, the link to monkey IT. " +
-    "Four, the spiking network and its STDP protocols. We also ran three smaller studies, in " +
-    "backup: MNIST, which is sound, and the exploratory STL-10 and 3D Shapes. Only ImageNet was " +
-    "out of reach.");
-  const pillar = (number, name, detail) => [
-    { text: `${number}   `, options: { color: D.LPL, bold: true } },
-    { text: name, options: { color: D.INK, bold: true } },
-    { text: `   ${detail}`, options: { color: D.MUTED, breakLine: true } },
-  ];
-  s.addText([
-    ...pillar(1, "A single neuron", "picks the slow feature (Fig. 2)"),
-    ...pillar(2, "A deep network on CIFAR-10", "VGG-11 against Table 1"),
-    ...pillar(3, "The IT swap experiment", "the link to monkey IT (Fig. 4)"),
-    ...pillar(4, "A spiking network and STDP", "the authors' simulator (Figs 5–6)"),
-  ], { x: 0.9, y: 1.7, w: 11.6, h: 3.6, fontFace: D.BODY, fontSize: 28, margin: 0,
-    valign: "top", paraSpaceAfter: 22, isTextBox: true });
-  statements(s, ["In backup: MNIST (sound); STL-10 and 3D Shapes (exploratory)."],
-    { x: 0.9, y: 5.7, w: 11.6, h: 0.5 }, 20);
-}
-
 function mySingleNeuron() {
   const s = content(D.SEC_C, "Our LPL neuron stays selective at every noise level",
-    "[1:00] Now our own results, starting again with the single neuron. This is our Figure 2b: " +
+    "[1:05] Now our own results. We rebuilt four core pieces of the paper, each with pass or fail " +
+    "criteria written before running. First, the single neuron. This is our Figure 2b: " +
     `selectivity against noise, with ${TOYN.seeds} seeds per point, and the paper's digitized ` +
     `curve as hollow markers. LPL, in pink, stays between ${f2(TOYN.chiMin)} and ` +
     `${f2(TOYN.chiMax)} across ${Math.round(Math.log10(TOYN.sigmaMax / TOYN.sigmaMin))} orders ` +
@@ -375,8 +352,11 @@ function mySingleNeuron() {
     "the first check passed.");
   hero(s, path.join(D.TOY, "fig2b_selectivity_vs_noise.png"), "our Fig 2b");
   takeaway(s, [
-    { text: `LPL χ ${f2(TOYN.chiMin)}–${f2(TOYN.chiMax)} at every σ_y`, options: { color: D.LPL, bold: true } },
-    { text: ` (paper ≈ ${PAPER.chi})  ·  Hebbian-only rules flip near σ_y ≈ 1` },
+    { text: `LPL χ ${f2(TOYN.chiMin)}–${f2(TOYN.chiMax)} at every σ`, options: { color: D.LPL, bold: true } },
+    { text: "y", options: { color: D.LPL, bold: true, subscript: true } },
+    { text: ` (paper ≈ ${PAPER.chi})  ·  Hebbian-only rules flip near σ` },
+    { text: "y", options: { subscript: true } },
+    { text: " ≈ 1" },
   ]);
 }
 
@@ -421,7 +401,7 @@ function myTable1() {
   const gap = Math.abs(T1.lpl.mean - Number(PAPER.lpl));
   const inside = gap <= 2 * Math.hypot(lplSem, Number(PAPER.lplSem)) ? "inside" : "outside";
   const s = content(D.SEC_C, "CIFAR-10: all four Table 1 rows land within 1.5 points of the paper",
-    "[1:05] Pillar two is the deep network: a VGG-11 trained on CIFAR-10, four seeds per " +
+    "[1:05] Second, the deep network: a VGG-11 trained on CIFAR-10, four seeds per " +
     "condition, every number scored once on the test set. On the left is linear readout at every " +
     "layer; the hollow circles are the paper's LPL values, and they sit on our pink curve. On the " +
     `right is Table 1. Trained layer by layer with LPL, we reach ${T1.lpl.mean.toFixed(1)} percent; ` +
@@ -465,7 +445,7 @@ function myCifarFindings() {
   hero(s, VIC_FIGURE, "VICReg against LPL, CIFAR-10");
   // Non-breaking spaces keep each unit on the line of its number.
   takeaway(s, [
-    { text: "VICReg (25, 25, 1): ", options: { color: D.LPL, bold: true } },
+    { text: "VICReg (25, 25, 1): ", options: { color: D.VICREG, bold: true } },
     { text: `${vic} % vs LPL ${lpl} %, +${gap} pp   ·   ` },
     { text: "Dimensionality (B6): ", options: { color: D.MISMATCH, bold: true } },
     { text: `ours ${prLpl}, paper ≈ ${PAPER.dimLpl}` },
@@ -476,7 +456,7 @@ function mySwap() {
   const planned = swapAt("planned");
   const dropPct = (run) => Math.round(100 * swapDrop(swapAt(run).mean));
   const s = content(D.SEC_C, "Swap: our planned protocol failed; the authors' works, post hoc",
-    "[1:05] Pillar three is the link to biology, the swap experiment. We fixed the protocol and " +
+    "[1:05] Third, the link to biology, the swap experiment. We fixed the protocol and " +
     "the pass criteria before running, reading the training of the added layer from the paper's " +
     `Methods. That run failed: selectivity at the swap position ended at ${f2(planned.mean)} of ` +
     `its starting value, where the paper shows about ${PAPER.swapEnd}. That verdict stands. ` +
@@ -498,11 +478,25 @@ function mySwap() {
   ]);
 }
 
+// Figures of one height side by side, centred as a group, so no gap opens between them.
+function heroRow(slide, figures, y, h, gap = 0.3) {
+  const widths = figures.map(([file]) => {
+    const { w, h: pixelH } = D.pngSize(file);
+    return (w / pixelH) * (h - 2 * D.MAT_PAD) + 2 * D.MAT_PAD;
+  });
+  const total = widths.reduce((sum, w) => sum + w, 0) + gap * (figures.length - 1);
+  let x = (D.W - total) / 2;
+  figures.forEach(([file, name], i) => {
+    hero(slide, file, name, { x, y, w: widths[i], h });
+    x += widths[i] + gap;
+  });
+}
+
 function mySpikingStdp() {
   const lplRate = SPK.at("lpl", "rate/exc_mean").mean;
   const rateRatio = Math.round(SPK.at("inhib_off", "rate/exc_mean").mean / lplRate);
   const s = content(D.SEC_C, "The spiking network reproduces; STDP replicates two effects of three",
-    "[1:10] Pillar four: does the rule still work with spikes? We ran both of the paper's " +
+    "[1:10] Fourth: does the rule still work with spikes? We ran both of the paper's " +
     "spiking experiments with the authors' own simulator, unchanged. On top is the Figure 5 " +
     `network: ${SPIKES.done} runs, five conditions times four seeds, and all ${SPK.total} criteria ` +
     "we fixed in advance hold in every seed. With LPL, the weights prefer the slow input signals. " +
@@ -515,10 +509,10 @@ function mySpikingStdp() {
     `window: its peak sits at ${STDPN.peakMs} milliseconds, still just below zero.`);
   hero(s, path.join(SPIKING_FIGURES, "spiking_summary.png"), "our Fig 5d-h spiking summary",
     { x: 0.4, y: 1.2, w: 12.53, h: 3.0 });
-  hero(s, path.join(D.STDP, "fig6a_stdp_window.png"), "our Fig 6a STDP window",
-    { x: 0.4, y: 4.3, w: 6.17, h: 2.25 });
-  hero(s, path.join(D.STDP, "fig6_frequency.png"), "our Fig 6 frequency dependence",
-    { x: 6.76, y: 4.3, w: 6.17, h: 2.25 });
+  heroRow(s, [
+    [path.join(D.STDP, "fig6a_stdp_window.png"), "our Fig 6a STDP window"],
+    [path.join(D.STDP, "fig6_frequency.png"), "our Fig 6 frequency dependence"],
+  ], 4.3, 2.25);
   takeaway(s, [
     { text: "Spiking network: ", options: { color: D.LPL, bold: true } },
     { text: `${SPK.supported} of ${SPK.total} criteria, ${SPK.nSeeds} seeds   ·   STDP: frequency, metaplasticity ✓   ·   ` },
@@ -543,12 +537,11 @@ function myPhaseDiagram() {
     { text: "10–15 Hz: biphasic Hebbian", options: { color: D.DECORR, bold: true } },
     { text: `   ·   ${STDPN.s1Mean} Hz: just past the boundary   ·   ` },
     { text: `σ² = ${PHASE.topSigma2}: anti-Hebbian`, options: { color: D.LPL, bold: true } },
-    { text: "   (post hoc, one run)" },
   ]);
 }
 
 function takeaways() {
-  const s = content(D.SEC_D, "Each term prevents one failure; together they learn without labels",
+  const s = content(D.SEC_D, "What reproduced, what diverged, and what is in backup",
     "[1:00] To sum up. What reproduced cleanly: the single neuron picks the slow feature, and " +
     "each term prevents its own failure. The deep network matches Table 1, within about a point " +
     "and a half on all four rows. And the spiking network passes all seven of its criteria. What " +
@@ -558,15 +551,41 @@ function takeaways() {
     "with the authors' protocol, post hoc, at about half the size. Three smaller studies are in " +
     "backup, with their own caveats: MNIST is sound; STL-10 and 3D Shapes are exploratory. " +
     "Augmentations still stand in for time. Thank you; we're happy to take questions.");
-  hero(s, path.join(D.ASSETS, "schematics", "lpl_rule_takeaways.png"), "takeaways schematic");
-  takeaway(s, [
-    { text: "Reproduced: ", options: { color: D.LPL, bold: true } },
-    { text: "single neuron, Table 1, spiking network   ·   " },
-    { text: "Diverged: ", options: { color: D.MISMATCH, bold: true } },
-    { text: "dimensionality, STDP window, swap   ·   " },
-    { text: "Backup: ", options: { color: D.MUTED, bold: true } },
-    { text: "MNIST (sound); STL-10, 3D Shapes (exploratory)" },
+  summaryColumn(s, 0, "Reproduced", D.LPL, [
+    ["Single neuron", `χ ${f2(TOYN.chiMin)}–${f2(TOYN.chiMax)} at every noise level`],
+    ["Table 1, CIFAR-10", `all four rows within ${TABLE1_TOLERANCE} points`],
+    ["Spiking network", `${SPK.supported} of ${SPK.total} criteria, ${SPK.nSeeds} seeds`],
   ]);
+  summaryColumn(s, 1, "Diverged", D.MISMATCH, [
+    ["Dimensionality", `ours ${N.prLpl.mean.toFixed(0)}, notebook ≈ ${NOTEBOOK_PR.lpl}, paper ≈ ${PAPER.dimLpl}`],
+    ["STDP window", `falsified at ${STDPN.s1Mean} Hz; post hoc map explains it`],
+    ["Swap", "authors' protocol only, post hoc, about half the paper's drop"],
+  ]);
+  summaryColumn(s, 2, "In backup", D.MUTED, [
+    ["MNIST", "sound"],
+    ["STL-10, 3D Shapes", "exploratory"],
+    ["B1–B13", "every table, protocol and difference"],
+  ]);
+  s.addText("Thanks, questions?", {
+    x: 0.6, y: 5.75, w: 12.1, h: 0.9, fontFace: D.HEAD, fontSize: 36, bold: true, color: D.INK,
+    align: "center", valign: "middle", margin: 0, isTextBox: true,
+  });
+}
+
+// One column of the summary slide: a coloured heading, then each item and its one-line detail.
+function summaryColumn(slide, index, heading, colour, items) {
+  const width = 3.85;
+  const runs = [{ text: heading, options: { color: colour, bold: true, fontSize: 26, breakLine: true,
+    paraSpaceAfter: 14 } }];
+  items.forEach(([name, detail], i) => {
+    runs.push({ text: name, options: { color: D.INK, bold: true, fontSize: 20, breakLine: true } });
+    runs.push({ text: detail, options: { color: D.MUTED, fontSize: 16, breakLine: i < items.length - 1,
+      paraSpaceAfter: 16 } });
+  });
+  slide.addText(runs, {
+    x: 0.6 + index * (width + 0.275), y: 1.5, w: width, h: 4.0, fontFace: D.BODY, margin: 0,
+    valign: "top", isTextBox: true,
+  });
 }
 
 // ---------- backup ----------
@@ -942,7 +961,7 @@ function references() {
 
 module.exports = {
   addResultSlides() {
-    for (const make of [pillars, mySingleNeuron, mySingleNeuronCollapse, myTable1, myCifarFindings,
+    for (const make of [mySingleNeuron, mySingleNeuronCollapse, myTable1, myCifarFindings,
       mySwap, mySpikingStdp, myPhaseDiagram, takeaways, backupCrossover, backupTestTable,
       backupSwapTable, backupStdp, backupSpiking, backupCollapse, backupStl10, backupShapes,
       backupMnist, backupVicreg, backupTraining, backupDifferences, backupCompute, references]) {

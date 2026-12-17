@@ -143,9 +143,10 @@ def _draw_screen(ax: Axes, corner: tuple[float, float], shown: ScreenObject) -> 
     ax.plot(*position, marker=shown.marker, color=shown.colour, markersize=22, ls="none")
 
 
-def _draw_exposure_row(
+def draw_exposure_row(
     ax: Axes, y_bottom: float, title: str, before: ScreenObject, after: ScreenObject
 ) -> None:
+    """One titled row: the display before a saccade, an arrow, the display after it."""
     ax.text(0.2, y_bottom + 1.65, title, fontsize=15, fontweight="bold")
     _draw_screen(ax, (0.3, y_bottom), before)
     arrow(ax, (2.45, y_bottom + 0.7), (3.65, y_bottom + 0.7), width=2)
@@ -172,8 +173,8 @@ def draw_swap_protocol(out_dir: Path) -> list[Path]:
     fig, ax = blank_canvas(13.0, 6.0)
     swap_side = ScreenObject(0.65, -0.3, PREFERRED.marker, PREFERRED.colour)
     normal_side = ScreenObject(-0.65, 0.3, PREFERRED.marker, PREFERRED.colour)
-    _draw_exposure_row(ax, 3.4, "Normal exposure (non-swap position)", normal_side, PREFERRED)
-    _draw_exposure_row(ax, 0.9, "Swap exposure (swap position)", swap_side, NON_PREFERRED)
+    draw_exposure_row(ax, 3.4, "Normal exposure (non-swap position)", normal_side, PREFERRED)
+    draw_exposure_row(ax, 0.9, "Swap exposure (swap position)", swap_side, NON_PREFERRED)
     ax.text(
         4.8,
         0.55,

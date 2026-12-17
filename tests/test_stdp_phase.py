@@ -3,7 +3,13 @@ import json
 import math
 from pathlib import Path
 
-from neuroscience_project.lpl.stdp_phase import CSV_NAME, FIGURE_STEM, main, write_outputs
+from neuroscience_project.lpl.stdp_phase import (
+    CSV_NAME,
+    FIGURE_STEM,
+    SLICE_FIGURE_STEM,
+    main,
+    write_outputs,
+)
 from neuroscience_project.lpl.stdp_regimes import (
     PhaseCell,
     Regime,
@@ -124,6 +130,13 @@ def test_figure_is_written_as_png_and_svg(tmp_path: Path) -> None:
     write_outputs(_synthetic_cells(tmp_path), tmp_path / "out")
     for suffix in (".png", ".svg"):
         figure = tmp_path / "out" / f"{FIGURE_STEM}{suffix}"
+        assert figure.stat().st_size > 0
+
+
+def test_slice_figure_is_written_next_to_the_phase_map(tmp_path: Path) -> None:
+    write_outputs(_synthetic_cells(tmp_path), tmp_path / "out")
+    for suffix in (".png", ".svg"):
+        figure = tmp_path / "out" / f"{SLICE_FIGURE_STEM}{suffix}"
         assert figure.stat().st_size > 0
 
 

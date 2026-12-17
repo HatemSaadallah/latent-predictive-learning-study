@@ -1,4 +1,4 @@
-"""Background schematics for slides 4-5: Oja and BCM, and representational collapse in SSL."""
+"""Background schematics: Oja and BCM, and representational collapse in SSL."""
 
 from pathlib import Path
 
@@ -28,9 +28,12 @@ LTP_FILL = "#56B4E9"
 LTD_FILL = "#BBBBBB"
 
 
-def _oja_panel(fig: Figure) -> None:
+OJA_RECT = (0.06, 0.14, 0.36, 0.66)
+
+
+def oja_panel(fig: Figure, rect: tuple[float, float, float, float] = OJA_RECT) -> Axes:
     """Elongated input cloud; Oja's weight vector converges to its first principal axis."""
-    panel = fig.add_axes((0.06, 0.14, 0.36, 0.66))
+    panel = fig.add_axes(rect)
     rng = np.random.default_rng(ILLUSTRATION_SEED)
     angle = np.deg2rad(30)
     rotation = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
@@ -55,6 +58,7 @@ def _oja_panel(fig: Figure) -> None:
     panel.set_xlabel("input $x_1$")
     panel.set_ylabel("input $x_2$")
     panel.set_title("Oja: $\\Delta w = \\eta\\, z\\,(x - z\\, w)$", fontsize=15)
+    return panel
 
 
 def _bcm_panel(fig: Figure) -> None:
@@ -101,7 +105,7 @@ def _bcm_panel(fig: Figure) -> None:
 def draw_hebbian_bcm(out_dir: Path) -> list[Path]:
     """Slide 4: Oja's rule finds PC1; BCM's sliding threshold separates LTD from LTP."""
     fig, ax = blank_canvas(13.0, 5.6)
-    _oja_panel(fig)
+    oja_panel(fig)
     _bcm_panel(fig)
     ax.text(
         0.3,
@@ -143,8 +147,11 @@ def _draw_views_pipeline(fig: Figure, ax: Axes) -> None:
     ax.text(5.55, 3.05, "make them\nagree", color=PREDICTIVE, fontsize=12, va="center")
 
 
-def _embedding_panel(fig: Figure, left: float, title: str, kind: str) -> None:
-    panel = fig.add_axes((left, 0.3, 0.13, 0.42))
+def embedding_panel(
+    fig: Figure, rect: tuple[float, float, float, float], title: str, kind: str
+) -> None:
+    """Synthetic embeddings of many images: a spread cloud, a point, or a line."""
+    panel = fig.add_axes(rect)
     rng = np.random.default_rng(ILLUSTRATION_SEED)
     cloud = rng.standard_normal((120, 2))
     if kind == "collapsed":
@@ -164,9 +171,9 @@ def draw_ssl_collapse(out_dir: Path) -> list[Path]:
     """Slide 5: two-view SSL, its two collapse modes, and VICReg's three terms."""
     fig, ax = blank_canvas(13.0, 6.0)
     _draw_views_pipeline(fig, ax)
-    _embedding_panel(fig, 0.535, "healthy", "spread")
-    _embedding_panel(fig, 0.69, "complete\ncollapse", "collapsed")
-    _embedding_panel(fig, 0.845, "dimensional\ncollapse", "line")
+    embedding_panel(fig, (0.535, 0.3, 0.13, 0.42), "healthy", "spread")
+    embedding_panel(fig, (0.69, 0.3, 0.13, 0.42), "complete\ncollapse", "collapsed")
+    embedding_panel(fig, (0.845, 0.3, 0.13, 0.42), "dimensional\ncollapse", "line")
     ax.text(9.3, 5.4, "embeddings of many images", ha="center", fontsize=13, color=MUTED)
     ax.text(
         0.3,

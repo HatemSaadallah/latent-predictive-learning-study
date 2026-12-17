@@ -15,9 +15,15 @@ from neuroscience_project.slides.schematics_background import (
     draw_swap_protocol,
     draw_ventral_stream,
 )
+from neuroscience_project.slides.schematics_equations import draw_equations
 from neuroscience_project.slides.schematics_lpl import draw_lpl_rule
 from neuroscience_project.slides.schematics_network import draw_layer_local, draw_lpl_mapping
 from neuroscience_project.slides.schematics_plasticity import draw_hebbian_bcm, draw_ssl_collapse
+from neuroscience_project.slides.schematics_talk import (
+    draw_methods_pipeline,
+    draw_swap_compact,
+    draw_why_fail,
+)
 from neuroscience_project.slides.style import apply_style
 
 log = logging.getLogger(__name__)
@@ -44,6 +50,10 @@ SCHEMATIC_BUILDERS: tuple[Callable[[Path], list[Path]], ...] = (
     draw_lpl_mapping,
     draw_layer_local,
     _draw_lpl_takeaways,
+    draw_why_fail,
+    draw_methods_pipeline,
+    draw_swap_compact,
+    draw_equations,
 )
 
 

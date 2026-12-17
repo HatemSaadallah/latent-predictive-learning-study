@@ -2,7 +2,8 @@
 
 Labels every (initial mean, initial σ²) cell with a plasticity regime (`stdp_regimes`) and
 writes `stdp_phase_diagram.csv` and the two-panel figure `stdp_phase_diagram.{png,svg}`:
-A, the regime map with the pre-registered S1 point marked; B, the σ² = 0.1 slice.
+A, the regime map with the pre-registered S1 point marked; B, the σ² = 0.1 slice. Panel B is
+also written on its own, larger, as `stdp_phase_slice.{png,svg}` for the main talk.
 Descriptive only: no pre-registered criterion is judged here.
 
     python -m neuroscience_project.lpl.stdp_phase --metrics <metrics.jsonl> --out-dir <dir>
@@ -42,6 +43,7 @@ SLICE_PAD_HZ = 1.0
 BRACKET_HEIGHT = 0.86
 CSV_NAME = "stdp_phase_diagram.csv"
 FIGURE_STEM = "stdp_phase_diagram"
+SLICE_FIGURE_STEM = "stdp_phase_slice"
 MEAN_LABEL = "initial mean rate estimate (Hz)"
 CAUSAL_LABEL = "causal band, Δt ∈ [+5, +20] ms"
 ANTICAUSAL_LABEL = "anti-causal band, Δt ∈ [−40, −20] ms"
@@ -137,7 +139,7 @@ def shade_regimes(ax: Axes, cells: list[PhaseCell]) -> None:
     ax.set_xlim(lefts[0], rights[-1])
 
 
-def mark_sign_change(ax: Axes, cells: list[PhaseCell]) -> None:
+def mark_sign_change(ax: Axes, cells: list[PhaseCell], font_size: float = 9) -> None:
     """Bracket the grid interval where the causal band changes sign; no interpolation."""
     axis_transform = ax.get_xaxis_transform()
     for left, right in pairwise(cells):
@@ -154,10 +156,12 @@ def mark_sign_change(ax: Axes, cells: list[PhaseCell]) -> None:
         middle = (left.initial_mean + right.initial_mean) / 2
         label_height = BRACKET_HEIGHT + 0.03
         label = f"causal Δw changes sign\n{interval}"
-        ax.text(middle, label_height, label, transform=axis_transform, ha="center", fontsize=9)
+        ax.text(
+            middle, label_height, label, transform=axis_transform, ha="center", fontsize=font_size
+        )
 
 
-def plot_slice(ax: Axes, cells: list[PhaseCell]) -> None:
+def plot_slice(ax: Axes, cells: list[PhaseCell], font_size: float = 10) -> None:
     slice_cells = [cell for cell in cells if math.isclose(cell.initial_sigma2, SLICE_SIGMA2)]
     if not slice_cells:
         raise ValueError(f"no cells at initial σ² = {SLICE_SIGMA2}")
@@ -168,9 +172,9 @@ def plot_slice(ax: Axes, cells: list[PhaseCell]) -> None:
     ax.axhline(0.0, color=MUTED, linewidth=1.0)
     ax.plot(means, causal, "-o", color=NEUTRAL, label=CAUSAL_LABEL)
     ax.plot(means, anticausal, "--s", color=NEUTRAL, label=ANTICAUSAL_LABEL)
-    mark_sign_change(ax, slice_cells)
+    mark_sign_change(ax, slice_cells, font_size=font_size - 1)
     style_axes(ax, MEAN_LABEL, f"{CHANGE_LABEL} (seed mean)")
-    ax.legend(frameon=False, fontsize=10, loc="lower left")
+    ax.legend(frameon=False, fontsize=font_size, loc="lower left")
     ax.set_title(f"B  Slice at σ² = {SLICE_SIGMA2:g}", loc="left", fontsize=13)
 
 
@@ -197,12 +201,56 @@ def render_figure(cells: list[PhaseCell], out_dir: Path) -> list[Path]:
     return save_figure(fig, out_dir, FIGURE_STEM)
 
 
+def mark_default(ax: Axes) -> None:
+    """Point at the paper's default setting, the one our pre-registered S1 window failed at."""
+    default_mean = S1_CELL[0]
+    ax.axvline(default_mean, color=NEUTRAL, linewidth=1.2, linestyle=":")
+    ax.text(
+        default_mean + 0.4,
+        0.5,
+        f"default\n({default_mean:g} Hz)",
+        transform=ax.get_xaxis_transform(),
+        fontsize=12,
+        color=NEUTRAL,
+    )
+
+
+def render_slice_figure(cells: list[PhaseCell], out_dir: Path) -> list[Path]:
+    """Panel B alone, at slide size: the simplest view of the sign change."""
+    fig, ax = plt.subplots(figsize=(11, 5.6))
+    plot_slice(ax, cells, font_size=13)
+    mark_default(ax)
+    slice_regimes = [
+        cell.regime for cell in cells if math.isclose(cell.initial_sigma2, SLICE_SIGMA2)
+    ]
+    shown = [regime for regime in Regime if regime in slice_regimes]
+    shading = [Patch(facecolor=REGIME_COLOURS[regime], alpha=0.3) for regime in shown]
+    fig.legend(
+        shading,
+        [REGIME_NAMES[regime] for regime in shown],
+        loc="lower left",
+        bbox_to_anchor=(0.1, 0.0),
+        ncol=len(shown),
+        frameon=False,
+        fontsize=12,
+    )
+    ax.set_title(f"Initial variance estimate σ² = {SLICE_SIGMA2:g}", loc="left", fontsize=15)
+    slice_count = sum(math.isclose(cell.initial_sigma2, SLICE_SIGMA2) for cell in cells)
+    note = (
+        f"Post hoc, descriptive: {slice_count} initial means from the {len(cells)}-setting "
+        "sweep. ρ = 10 Hz."
+    )
+    fig.text(0.98, 0.93, note, ha="right", va="bottom", fontsize=10, color=MUTED)
+    fig.subplots_adjust(left=0.11, right=0.98, top=0.9, bottom=0.22)
+    return save_figure(fig, out_dir, SLICE_FIGURE_STEM)
+
+
 def write_outputs(cells: list[PhaseCell], out_dir: Path) -> list[Path]:
     apply_style()
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_path = out_dir / CSV_NAME
     write_csv(csv_path, cell_rows(cells))
-    return [csv_path, *render_figure(cells, out_dir)]
+    return [csv_path, *render_figure(cells, out_dir), *render_slice_figure(cells, out_dir)]
 
 
 def main(argv: list[str] | None = None) -> None:

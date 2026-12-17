@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -6,11 +7,19 @@ from matplotlib import image as mpimg
 
 from neuroscience_project.slides.build_assets import DEFAULT_PDF, MANIFEST_PATH, verify_pdf_checksum
 from neuroscience_project.slides.paper_panels import PANELS, PanelCrop, crop_pixels, render_panel
+from neuroscience_project.slides.schematics_equations import EQUATIONS, Equation, draw_equation
 from neuroscience_project.slides.schematics_lpl import draw_lpl_rule
+from neuroscience_project.slides.schematics_talk import (
+    draw_methods_pipeline,
+    draw_swap_compact,
+    draw_why_fail,
+)
 from neuroscience_project.slides.style import apply_style
 
 INK_THRESHOLD = 200 / 255
 EDGE_PIXELS = 4
+# The crop pads 0.06 in at 200 dpi (12 px); allow for antialiasing.
+EQUATION_MAX_MARGIN = 30
 needs_paper_pdf = pytest.mark.skipif(not DEFAULT_PDF.exists(), reason="paper PDF not downloaded")
 
 
@@ -51,6 +60,26 @@ def test_lpl_rule_schematic_is_written_as_svg_and_png(tmp_path: Path) -> None:
     written = draw_lpl_rule(tmp_path)
     assert sorted(path.suffix for path in written) == [".png", ".svg"]
     assert all(path.stat().st_size > 0 for path in written)
+
+
+@pytest.mark.parametrize("draw", [draw_why_fail, draw_methods_pipeline, draw_swap_compact])
+def test_talk_schematic_is_written_as_svg_and_png(
+    draw: Callable[[Path], list[Path]], tmp_path: Path
+) -> None:
+    apply_style()
+    written = draw(tmp_path)
+    assert sorted(path.suffix for path in written) == [".png", ".svg"]
+
+
+@pytest.mark.parametrize("equation", EQUATIONS, ids=lambda equation: equation.stem)
+def test_equation_image_is_cropped_to_its_ink(equation: Equation, tmp_path: Path) -> None:
+    apply_style()
+    png = next(path for path in draw_equation(equation, tmp_path) if path.suffix == ".png")
+    pixels = mpimg.imread(png)[..., :3]
+    # Cropped: no column of the image is entirely blank margin more than the padding wide.
+    ink_columns = np.flatnonzero((pixels < INK_THRESHOLD).any(axis=(0, 2)))
+    assert ink_columns[0] < EQUATION_MAX_MARGIN
+    assert pixels.shape[1] - ink_columns[-1] < EQUATION_MAX_MARGIN
 
 
 @needs_paper_pdf

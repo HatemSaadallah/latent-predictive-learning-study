@@ -23,9 +23,9 @@ cuts through ink at its edge.
 | 2 | `schematics/ventral_stream.png` | V1→V2→V4→IT, receptive fields grow, selectivity and tolerance both rise; tangled vs untangled object manifolds with a linear readout |
 | 3 | `schematics/slowness.png` | identity changes slowly while pixels change fast (trace rule, SFA) |
 | 3 | `schematics/swap_protocol.png` | Li & DiCarlo (2008) normal vs swap exposure, with a **sketch** of the result (labelled "not data") |
-| 4 | `schematics/hebbian_bcm.png` | Oja's rule converges to PC1 (synthetic points); BCM φ(y, θ_M) with LTD/LTP and the sliding threshold |
+| 4 | `schematics/hebbian_bcm.png` | Oja's rule converges to PC1 (synthetic points); BCM φ(z, θ_M) with LTD/LTP and the sliding threshold; the output is written z, as in the LPL schematic |
 | 5 | `schematics/ssl_collapse.png` | two views, shared encoder, "make them agree"; healthy vs complete vs dimensional collapse; VICReg's three terms in the LPL term colours |
-| 6 | `schematics/lpl_rule.png` | **the LPL rule**: Eq. 1 with the predictive and Hebbian terms coloured; the three objective terms (predictive, Hebbian, decorrelation) with their losses; L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr, λ1 = 1, λ2 = 10; what is local to the neuron or layer |
+| 6 | `schematics/lpl_rule.png` | **the LPL rule**: Eq. 1, large across the top, with the predictive and Hebbian terms coloured; the three objective terms (predictive, Hebbian, decorrelation) with their losses; L_LPL = L_pred + λ1 L_Hebb + λ2 L_decorr, λ1 = 1, λ2 = 10; what is local to the neuron or layer |
 | 7 | `schematics/lpl_mapping.png` | Eq. 2 (BCM-like threshold shifted by dz/dt) and the SFA / VICReg / LPL term mapping |
 | 7 | `schematics/layer_local.png` | layer-local LPL (a loss on each block's GAP output, stop-gradient between blocks) vs end-to-end |
 | 8 | `paper/paper_fig2abc_single_neuron.png` | Fig. 2a–c |
@@ -34,7 +34,7 @@ cuts through ink at its edge.
 | 10 | `paper/paper_fig4_swap.png` | Fig. 4a–c, model vs monkey IT |
 | 11 | `paper/paper_fig6a_stdp.png` | Fig. 6a, STDP window from spiking LPL |
 | 15 | `paper/paper_edfig9_cifar10_full.png` | ED Fig. 9a–d; c–d are the paper's dimensionality and activity to set beside my collapse diagnostics |
-| 18 | `schematics/lpl_rule_takeaways.png` | the slide-6 schematic with each term tagged by what it does: learns invariant features / prevents complete collapse / prevents dimensional collapse |
+| – | `schematics/lpl_rule_takeaways.png` | the slide-6 schematic with each term tagged by what it does: learns invariant features / prevents complete collapse / prevents dimensional collapse. Not used since 2026-12-17: the closing slide is a text summary |
 | 11 backup | `paper/paper_fig5_snn.png` | Fig. 5a–h, the spiking network (Hebb. off collapses activity) |
 | B1 | `paper/paper_edfig8ab_noise.png` | ED Fig. 8a–b, noisy cluster transitions |
 

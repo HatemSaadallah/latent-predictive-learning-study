@@ -90,6 +90,9 @@ The deck is generated from source, so its numbers come from the recorded aggrega
     cd presentation && npm install && node build_deck.js
     soffice --headless --convert-to pdf lpl_talk.pptx
 
+The deck uses Calibri and Cambria. Without them, install Carlito and Caladea (same metrics) before
+exporting the PDF, or the line breaks change.
+
 ## Notebooks
 
 [`notebooks/`](notebooks/) holds executed notebooks that load the recorded metrics, show the

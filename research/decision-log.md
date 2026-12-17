@@ -402,3 +402,23 @@ Everything that shaped this project, newest at the bottom. Early entries were wr
   records; the `.rlab/` workflow folder is removed from the repository at HEAD. The history
   after `37e57a7` was rewritten to drop those paths from every earlier commit
   (`research/commit-map.md`).
+
+## 2026-12-17
+
+- Deck revised after a slide-by-slide visual review (numbers unchanged; every figure redrawn
+  from the recorded files, and no CSV or metrics file changed). The script now runs 19:00
+  rather than 20:00, leaving a minute of the 20-minute slot for Zoom: the four-pillars agenda
+  slide is cut and slide 10 trimmed from 1:15 to 0:50; `build_deck.js` checks for 19:00.
+- Colour policy: the predictive / Hebbian / decorrelation colours apply to slide 7 only and are
+  no longer promised for the whole talk. LPL is pink in every plot of ours (the VICReg figure
+  changed from blue to pink, VICReg itself to brown); slide 10 says once that the paper draws
+  LPL orange.
+- Notation and wording: the Oja/BCM schematic writes the neuron's output as z, as the LPL
+  schematic does; the paper's 81.7 % is called "supervised layer-local training" so it is not
+  confused with the 87.1 % end-to-end ceiling on slide 15.
+- Figure fixes: Eq. 1 about twice as large; σ_y, Δw / w_init and t_post − t_pre drawn as maths;
+  the overlapping Δt end labels removed from the frequency panel; cut-off axis labels in the
+  spiking summary fixed; the phase-map legend uses plain names (the CSV keeps its enum
+  values); the closing slide is a three-column summary with "Thanks, questions?".
+- The PDF was exported with LibreOffice using Carlito and Caladea, the metric-compatible
+  open versions of Calibri and Cambria, because this machine lacks the originals.

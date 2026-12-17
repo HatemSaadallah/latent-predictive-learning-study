@@ -45,6 +45,7 @@ from neuroscience_project.slides.style import (
 log = logging.getLogger(__name__)
 
 METRICS_FILE_NAME = "metrics.jsonl"
+TALK_FIGURE_STEM = "spiking_talk"
 LABELS = {
     SpikingCondition.LPL: "LPL",
     SpikingCondition.PRED_OFF: "Pred. off",
@@ -190,6 +191,28 @@ def build_figure(results: SpikingResults, run_dirs: list[Path]) -> Figure:
     return fig
 
 
+def build_talk_figure(results: SpikingResults) -> Figure:
+    """The talk's three-panel version: selectivity, firing rate and dimensionality only."""
+    apply_style()
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5.2))
+    draw_condition_metric(axes[0], results, [SELECTIVITY_P1, SELECTIVITY_P2])
+    axes[0].axhline(0.0, color=MUTED, linewidth=0.8, zorder=0)
+    style_axes(axes[0], "", "Selectivity\n(P1 solid, P2 hatched)")
+    axes[1].set_yscale("log")
+    draw_condition_metric(axes[1], results, [RATE])
+    style_axes(axes[1], "", "Excitatory firing rate (Hz)")
+    draw_condition_metric(axes[2], results, [PARTICIPATION_RATIO])
+    style_axes(axes[2], "", "Dimensionality\n(participation ratio)")
+    seeds = len(results.seeds())
+    title_block(
+        fig,
+        "Spiking LPL network (Fig. 5), the authors' simulator",
+        f"bars are means, dots the {seeds} seeds",
+    )
+    fig.subplots_adjust(top=0.8, bottom=0.26, left=0.1, right=0.96, wspace=0.42)
+    return fig
+
+
 def aggregate_rows(results: SpikingResults) -> list[dict[str, str | float]]:
     rows: list[dict[str, str | float]] = []
     metrics = sorted(set(results.metric_names()).union(PER_SEED_METRICS))
@@ -216,6 +239,8 @@ def main() -> None:
     results = load_spiking_results([run_dir / METRICS_FILE_NAME for run_dir in args.runs])
     judged = verdicts(results)
     for path in save_figure(build_figure(results, args.runs), args.out, "spiking_summary"):
+        log.info("wrote %s", path)
+    for path in save_figure(build_talk_figure(results), args.out, TALK_FIGURE_STEM):
         log.info("wrote %s", path)
     write_csv(args.out / "spiking_aggregates.csv", aggregate_rows(results))
     seed_rows: list[dict[str, str | float]] = [

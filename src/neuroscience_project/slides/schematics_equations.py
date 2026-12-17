@@ -62,6 +62,26 @@ THRESHOLD = (
     TextSegment(r"$\frac{\sigma_z^2}{\lambda}\,\frac{dz}{dt}$", PREDICTIVE),
 )
 
+# The single neuron's loss in expectation (stop-gradient: the predictive gradient is that of
+# half the mean squared change), and its minimiser: a direction u and a length.
+WHY_OBJECTIVE = (
+    _ink(r"$\mathcal{L}(w) = $"),
+    TextSegment(r"$\frac{1}{2}\langle(\Delta z)^2\rangle$", PREDICTIVE),
+    TextSegment(r"$\ -\ \log\,\mathrm{Var}\,z$", HEBBIAN),
+    _ink(r"$\ +\ \frac{\eta_w}{2}\,\|w\|^2$"),
+)
+WHY_DIRECTION = (
+    _ink(r"$\Rightarrow\ w$ points along the $u$ with the least $($"),
+    TextSegment(r"$c_u$", PREDICTIVE),
+    _ink(r"$\ +\ \eta_w/2)\ /\ $"),
+    TextSegment(r"$v_u$", HEBBIAN),
+)
+WHY_LENGTH = (
+    _ink(r"$\Rightarrow\ \|w\|^2 = 1\ /\ ($"),
+    TextSegment(r"$c_u$", PREDICTIVE),
+    _ink(r"$\ +\ \eta_w/2)$"),
+)
+
 EQUATIONS: tuple[Equation, ...] = (
     Equation(
         "eq_lpl_objective",
@@ -73,10 +93,12 @@ EQUATIONS: tuple[Equation, ...] = (
                 TextSegment(r"$\mathcal{L}_{\mathrm{Hebb}}$", HEBBIAN),
                 _ink(r"$\ +\ \lambda_2$"),
                 TextSegment(r"$\mathcal{L}_{\mathrm{decorr}}$", DECORRELATION),
+                _ink(r"$\ +\ \frac{\eta_w}{2}\,\|W\|^2$"),
             ),
         ),
         size=40,
     ),
+    Equation("eq_why_works", (WHY_OBJECTIVE, WHY_DIRECTION, WHY_LENGTH)),
     Equation(
         "eq_term_pred",
         (

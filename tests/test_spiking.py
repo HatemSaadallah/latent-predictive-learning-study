@@ -33,6 +33,7 @@ from neuroscience_project.lpl.spiking_figures import (
     RATE_DISPLAY_FLOOR_HZ,
     aggregate_rows,
     build_figure,
+    build_talk_figure,
     pooled_relative_selectivity,
 )
 from neuroscience_project.lpl.spiking_measure import (
@@ -324,6 +325,18 @@ def test_per_seed_rows_use_run_keys_and_include_undefined_metrics() -> None:
     assert str(silent[PARTICIPATION_RATIO]) == "nan"
 
 
+def test_talk_figure_has_selectivity_rate_and_dimensionality_panels(tmp_path: Path) -> None:
+    results = load_spiking_results([write_rows(tmp_path / METRICS_FILE_NAME, paper_like_rows(123))])
+
+    figure = build_talk_figure(results)
+    try:
+        figure.canvas.draw()
+        assert len(figure.axes) == 3
+        assert figure.axes[1].get_yscale() == "log"
+    finally:
+        plt.close(figure)
+
+
 @pytest.mark.filterwarnings("error::RuntimeWarning")
 def test_figure_marks_zero_rate_and_undefined_participation_ratio(tmp_path: Path) -> None:
     rows = paper_like_rows(123)
@@ -398,6 +411,8 @@ def test_figure_cli_exports_per_seed_csv_with_figure_and_other_tables(tmp_path: 
     expected = {
         "spiking_summary.svg",
         "spiking_summary.png",
+        "spiking_talk.svg",
+        "spiking_talk.png",
         "spiking_per_seed.csv",
         "spiking_aggregates.csv",
         "spiking_verdicts.csv",
